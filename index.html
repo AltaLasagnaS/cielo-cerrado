@@ -453,6 +453,7 @@ table.t sup{color:var(--blue);font-size:10px;margin-right:1px}
 .dbobj{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;margin-bottom:8px}.dbobj .hpbar{grid-column:1/-1}.dbobj .n{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
 .dbcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .dblist{list-style:none;padding:0!important;display:flex;flex-direction:column;gap:4px} .dblist b{font-family:var(--f-mono);font-weight:500;color:var(--fg)}
+.debrief .dbdiag summary{cursor:pointer} .debrief .dbdiag summary h3{display:inline}
 .dbgoals{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px} .goals{list-style:none;padding:0!important;margin-top:4px!important} .goals .ok{color:var(--ok)} .goals .no{color:#e58b83}
 .why li{margin-bottom:6px}
 .timeline{list-style:none;padding:0!important;font-family:var(--f-mono);font-size:12px;line-height:1.7;max-height:260px;overflow:auto} .timeline time{color:var(--accent)}
@@ -541,6 +542,7 @@ table.t.mc td.pc{white-space:nowrap}
       <div class="simbar">
         <button id="play" class="btn pri sm">▶ Iniciar</button>
         <button id="reset" class="btn sm">↺ Reiniciar</button>
+        <button id="undo" class="btn sm" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>↶</button><button id="redo" class="btn sm" title="Rehacer (Ctrl+Y)" aria-label="Rehacer" disabled>↷</button>
         <button id="mcBtn" class="btn sm" title="Correr la misma situación muchas veces y ver la distribución de resultados">Monte Carlo</button>
         <span class="clock" id="clock">T+00:00</span>
         <span class="tscale" id="tscale"></span>
@@ -2321,11 +2323,11 @@ table.t.mc td.pc{white-space:nowrap}
       sources: ["ms_lessons", "nv_l16"]
     }
   };
-  function gatewaysInto(key2) {
+  function gatewaysInto(key3) {
     const out = [];
     for (const [id2, G] of Object.entries(GATEWAYS)) {
-      if (G.a === key2) out.push({ from: G.b, G, id: id2 });
-      else if (G.b === key2) out.push({ from: G.a, G, id: id2 });
+      if (G.a === key3) out.push({ from: G.b, G, id: id2 });
+      else if (G.b === key3) out.push({ from: G.a, G, id: id2 });
     }
     return out;
   }
@@ -3319,9 +3321,9 @@ table.t.mc td.pc{white-space:nowrap}
     for (let q = 0; q < n2; q++) out[q] = bin.charCodeAt(q >> 3) >> (q & 7) & 1;
     return out;
   }
-  function builtinMap(key2) {
-    const t = TERRAIN[key2];
-    return { key: key2, name: t.name, W: t.W, H: t.H, cell: t.cell, latN: t.latN, lonW: t.lonW, dlat: t.dlat, dlon: t.dlon, places: t.places.filter((p) => p[1] >= 0 && p[1] <= t.W * t.cell / 1e3 && p[2] >= 0 && p[2] <= t.H * t.cell / 1e3), data: decodeB64(t.b64), water: t.water ? decodeBits(t.water, t.W * t.H) : null };
+  function builtinMap(key3) {
+    const t = TERRAIN[key3];
+    return { key: key3, name: t.name, W: t.W, H: t.H, cell: t.cell, latN: t.latN, lonW: t.lonW, dlat: t.dlat, dlon: t.dlon, places: t.places.filter((p) => p[1] >= 0 && p[1] <= t.W * t.cell / 1e3 && p[2] >= 0 && p[2] <= t.H * t.cell / 1e3), data: decodeB64(t.b64), water: t.water ? decodeBits(t.water, t.W * t.H) : null };
   }
   function isWater(x, y) {
     const w = MAP?.water;
@@ -3407,6 +3409,18 @@ table.t.mc td.pc{white-space:nowrap}
     wxZones: (
       /** @type {any[]} */
       []
+    ),
+    seed: (
+      /** @type {number | null} */
+      null
+    ),
+    nextSeed: (
+      /** @type {number | null} */
+      null
+    ),
+    diag: (
+      /** @type {Record<string, any>} */
+      {}
     ),
     gateways: (
       /** @type {any[]} */
@@ -3763,8 +3777,8 @@ table.t.mc td.pc{white-space:nowrap}
   }
   function integratedSnr50(pulses = 1, model = 1) {
     validate(pulses, model);
-    const key2 = `${pulses}/${model}`;
-    if (anchors.has(key2)) return anchors.get(key2);
+    const key3 = `${pulses}/${model}`;
+    if (anchors.has(key3)) return anchors.get(key3);
     let lo = 0, hi = 64;
     for (let j = 0; j < 80; j++) {
       const mid = (lo + hi) / 2;
@@ -3772,7 +3786,7 @@ table.t.mc td.pc{white-space:nowrap}
       else hi = mid;
     }
     const value = (lo + hi) / 2;
-    anchors.set(key2, value);
+    anchors.set(key3, value);
     return value;
   }
 
@@ -3973,12 +3987,12 @@ table.t.mc td.pc{white-space:nowrap}
       SEEN = /* @__PURE__ */ new Map();
       SEEN_MAP = MAP;
     }
-    const key2 = ux.toFixed(2) + "," + uy.toFixed(2) + "," + uz.toFixed(0) + "," + Math.round(x * 5) + "," + Math.round(y * 5);
-    let v = SEEN.get(key2);
+    const key3 = ux.toFixed(2) + "," + uy.toFixed(2) + "," + uz.toFixed(0) + "," + Math.round(x * 5) + "," + Math.round(y * 5);
+    let v = SEEN.get(key3);
     if (v === void 0) {
       if (SEEN.size > 2e5) SEEN.clear();
       v = los(ux, uy, uz, x, y, zs + LOS_MARGIN + 1);
-      SEEN.set(key2, v);
+      SEEN.set(key3, v);
     }
     return v;
   }
@@ -4006,8 +4020,8 @@ table.t.mc td.pc{white-space:nowrap}
       const zs = surf(x, y), sea = zs <= 0;
       const dh = Math.hypot(x - ux, y - uy) * 1e3;
       const psi = Math.atan2(uz - Math.max(zs, 0), Math.max(dh, 1)) - dh / (2 * KA);
-      const seen = sea ? psi > 0 : landSeen(ux, uy, uz, x, y, zs);
-      if (seen) {
+      const seen2 = sea ? psi > 0 : landSeen(ux, uy, uz, x, y, zs);
+      if (seen2) {
         const g2 = Math.exp(-8 * Math.LN2 * (delta / thEl) ** 2);
         const A = AZ_INT * dR * R * thAz / Math.cos(Math.min(Math.abs(psi), 1.2));
         let s0;
@@ -4099,13 +4113,13 @@ table.t.mc td.pc{white-space:nowrap}
       const JJ = JAMMERS[j.type];
       if (!j.on || j.dead || JJ.gnssJam || !JJ.bands.includes(r.band) || JAM_MODES[j.mode]?.coherent) continue;
       if (JJ.side !== "both" && sideOf(u) !== "both" && JJ.side === sideOf(u)) continue;
-      const key2 = u.id + "|" + u.x.toFixed(2) + "|" + u.y.toFixed(2) + "|" + j.x.toFixed(2) + "|" + j.y.toFixed(2) + "|" + (u.mast || 0) + "|" + (u.alt || 0) + "|" + (j.alt || 0);
+      const key3 = u.id + "|" + u.x.toFixed(2) + "|" + u.y.toFixed(2) + "|" + j.x.toFixed(2) + "|" + j.y.toFixed(2) + "|" + (u.mast || 0) + "|" + (u.alt || 0) + "|" + (j.alt || 0);
       j._losMap = j._losMap || {};
-      if (j._losMap[key2] === void 0) {
+      if (j._losMap[key3] === void 0) {
         const p2 = jamPos(j);
-        j._losMap[key2] = los(p2[0], p2[1], p2[2], u.x, u.y, uz);
+        j._losMap[key3] = los(p2[0], p2[1], p2[2], u.x, u.y, uz);
       }
-      if (!j._losMap[key2]) continue;
+      if (!j._losMap[key3]) continue;
       const p = jamPos(j);
       const dkm = Math.hypot(p[0] - u.x, p[1] - u.y, (p[2] - uz) / 1e3) + 1;
       const jaz = azOf(p[0] - u.x, p[1] - u.y), dd = angDiff(jaz, az);
@@ -4538,9 +4552,9 @@ table.t.mc td.pc{white-space:nowrap}
     if (!netOK) return keys2;
     const fresh = (n2, lag) => n2 && n2.first != null && t - n2.first >= L.lag + lag && t - n2.last <= L.window;
     const cp = cpOf(u);
-    for (const key2 of datalinksOf(d)) {
-      if (fresh(th.net?.[netKey(key2, cp)], 0)) keys2.push(netKey(key2, cp));
-      for (const { from, G, id: id2 } of gatewaysInto(key2)) if (gws.includes(id2) && fresh(th.net?.[netKey(from, cp)], G.gwLag)) keys2.push(netKey(from, cp));
+    for (const key3 of datalinksOf(d)) {
+      if (fresh(th.net?.[netKey(key3, cp)], 0)) keys2.push(netKey(key3, cp));
+      for (const { from, G, id: id2 } of gatewaysInto(key3)) if (gws.includes(id2) && fresh(th.net?.[netKey(from, cp)], G.gwLag)) keys2.push(netKey(from, cp));
     }
     return keys2;
   }
@@ -4549,14 +4563,14 @@ table.t.mc td.pc{white-space:nowrap}
     let best = 0;
     const fresh = (n2, lag) => n2 && n2.first != null && t - n2.first >= L.lag + lag && t - n2.last <= L.window;
     const cp = cpOf(u);
-    for (const key2 of datalinksOf(D(u))) {
-      if (fresh(th.net?.[netKey(key2, cp)], 0)) return 1;
-      for (const { from, G, id: id2 } of gatewaysInto(key2)) if (gws.includes(id2) && fresh(th.net?.[netKey(from, cp)], G.gwLag)) best = Math.max(best, G.gwPk);
+    for (const key3 of datalinksOf(D(u))) {
+      if (fresh(th.net?.[netKey(key3, cp)], 0)) return 1;
+      for (const { from, G, id: id2 } of gatewaysInto(key3)) if (gws.includes(id2) && fresh(th.net?.[netKey(from, cp)], G.gwLag)) best = Math.max(best, G.gwPk);
     }
     return best;
   }
   var cpOf = (u) => u?.cp || "";
-  var netKey = (key2, cp) => cp ? key2 + "@" + cp : key2;
+  var netKey = (key3, cp) => cp ? key3 + "@" + cp : key3;
   var cueOf = (th, cp) => cp ? th.cueCp?.[cp] ?? null : th.cueFirst;
   var unitC2 = (u, c2) => u.c2 && C2_ORDER.indexOf(u.c2) >= 0 && C2_ORDER.indexOf(u.c2) < C2_ORDER.indexOf(c2) ? u.c2 : c2;
   function reactionStart(th, t, c2, u = null) {
@@ -4712,9 +4726,9 @@ table.t.mc td.pc{white-space:nowrap}
   function uLabel(u) {
     return u.name || D(u).short;
   }
-  function event(text3, key2) {
-    if (key2 && S.events.some((e) => e.key === key2)) return;
-    S.events.push({ t: S.t, text: text3, key: key2 || null });
+  function event(text3, key3) {
+    if (key3 && S.events.some((e) => e.key === key3)) return;
+    S.events.push({ t: S.t, text: text3, key: key3 || null });
   }
 
   // src/sim/replay.js
@@ -4804,10 +4818,10 @@ table.t.mc td.pc{white-space:nowrap}
     if (th.seen && t - th.seen.t > 0.5) th.seenPrev = th.seen;
     th.seen = { x: p.x, y: p.y, z: p.z, t, by };
   }
-  function noteObs(th, key2, t) {
+  function noteObs(th, key3, t) {
     const p = th.p;
     if (!p) return;
-    const m = th.obs || (th.obs = {}), o = m[key2] || (m[key2] = { s: null, q: null });
+    const m = th.obs || (th.obs = {}), o = m[key3] || (m[key3] = { s: null, q: null });
     if (o.s && t - o.s.t > 0.5) o.q = o.s;
     o.s = { x: p.x, y: p.y, z: p.z, t };
   }
@@ -5091,6 +5105,61 @@ table.t.mc td.pc{white-space:nowrap}
     }
   }
 
+  // src/sim/diag.js
+  var WHY = {
+    moving: "estaba trasladándose",
+    launcher: "tenía el lanzador dañado",
+    ammo: "no le quedaba munición (o estaba recargando)",
+    channels: "tenía todos sus canales ocupados",
+    track: "no le llegó una pista que pudiera usar",
+    reaction: "todavía estaba en tiempo de reacción",
+    taken: "ya le estaba tirando otra batería",
+    decoy: "la pista estaba clasificada como señuelo",
+    drone: "tiene orden de no gastar en drones",
+    tbm: "no puede contra balísticos",
+    envelope: "nunca lo tuvo dentro de su alcance y altura",
+    fast: "el blanco era demasiado rápido para su misil",
+    silent: "tenía el radar apagado y su misil lo necesita para guiarse",
+    cover: "su radar no cubría el punto de encuentro (sector, relieve o alcance)",
+    better: "otra batería tenía un tiro mejor",
+    layer: "se lo dejó a una capa más barata"
+  };
+  var NEAR = 1.2;
+  function near(u, th) {
+    const sm = D(u).sam, s = th.seen;
+    return !!sm && th.alive && !!s && Math.hypot(s.x - u.x, s.y - u.y) <= Math.max(sm.maxR || 0, sm.maxRtbm || 0) * NEAR;
+  }
+  function entry(u, th) {
+    const byUnit = S.diag[u.id] || (S.diag[u.id] = {});
+    return byUnit[th.id] || (byUnit[th.id] = { fired: false, why: {} });
+  }
+  function noShot(u, th, why) {
+    if (!S.diag || !near(u, th)) return;
+    const e = entry(u, th);
+    e.why[why] = (e.why[why] || 0) + 1;
+  }
+  function didShoot(u, th) {
+    if (S.diag) entry(u, th).fired = true;
+  }
+  function diagSummary() {
+    const out = [];
+    for (const u of S.units) {
+      const d = S.diag?.[u.id];
+      if (!d) continue;
+      const count = {};
+      let threats = 0;
+      for (const e of Object.values(d)) {
+        if (e.fired) continue;
+        const main = Object.entries(e.why).sort((a, b) => b[1] - a[1])[0];
+        if (!main) continue;
+        threats++;
+        count[main[0]] = (count[main[0]] || 0) + 1;
+      }
+      if (threats) out.push({ name: u.name, threats, reasons: Object.entries(count).sort((a, b) => b[1] - a[1]).map(([why, n2]) => ({ why, text: WHY[why], n: n2 })) });
+    }
+    return out.sort((a, b) => b.threats - a.threats);
+  }
+
   // src/sim/engine.js
   function startSim() {
     S.units = S.setup.defs.map((d) => ({ ...d, moves: d.moves ? structuredClone(d.moves) : void 0, mob: null, alive: true, hp: d.hp ?? UNIT_TARGET.hp, dmgRadar: !!d.dmgRadar, dmgLauncher: !!d.dmgLauncher, magLeft: d.mag, reserveLeft: d.reserve ?? 0, reloadUntil: null, nextScan: rnd() * 2, avail: {}, active: 0, nextEval: 0 }));
@@ -5110,6 +5179,7 @@ table.t.mc td.pc{white-space:nowrap}
     S.log = [];
     S.events = [];
     S.arrivals = [];
+    S.diag = {};
     S.pending = [];
     recReset();
     for (const sv of S.setup.salvos) {
@@ -5149,6 +5219,7 @@ table.t.mc td.pc{white-space:nowrap}
     S.impacts = [];
     S.stats = newStats();
     S.log = [];
+    S.diag = {};
   }
   var runOver = () => !S.pending.length && S.threats.every((th) => !th.alive) && S.ints.every((i) => i.done) && (S.hoj || []).every((h) => h.done);
   function step(dt) {
@@ -5292,8 +5363,8 @@ table.t.mc td.pc{white-space:nowrap}
               if (m[cp] == null) m[cp] = t;
             }
           }
-          if (u.link !== false && inNet) for (const key2 of datalinksOf(D(u))) {
-            const nk = netKey(key2, cp), n2 = th.net[nk] || (th.net[nk] = { first: null, last: -1e9 });
+          if (u.link !== false && inNet) for (const key3 of datalinksOf(D(u))) {
+            const nk = netKey(key3, cp), n2 = th.net[nk] || (th.net[nk] = { first: null, last: -1e9 });
             if (n2.first === null) n2.first = t;
             n2.last = t;
             noteObs(th, nk, t);
@@ -5351,7 +5422,15 @@ table.t.mc td.pc{white-space:nowrap}
       log("x", it.shot + " de " + uLabel(it.u) + " aborta: " + label(it.th) + " bajó de su piso de enfrentamiento.", "def", it.shot + " de " + uLabel(it.u) + " aborta: la " + pista(it.th) + " bajó de su piso de enfrentamiento.");
     }
     for (const u of S.units) {
-      if (!u.alive || !D(u).sam || u.mob || u.dmgLauncher || u.magLeft <= 0) continue;
+      if (!u.alive || !D(u).sam) continue;
+      if (u.mob || u.dmgLauncher || u.magLeft <= 0) {
+        if (t >= (u.diagAt ?? 0)) {
+          u.diagAt = t + 1;
+          const why = u.mob ? "moving" : u.dmgLauncher ? "launcher" : "ammo";
+          for (const th of S.threats) noShot(u, th, why);
+        }
+        continue;
+      }
       if (t < u.nextEval) continue;
       u.nextEval = t + 1;
       engage(u, t);
@@ -5405,43 +5484,53 @@ table.t.mc td.pc{white-space:nowrap}
       }
     }
   }
+  var lastWhy = "";
   function canEngage(u, th, t, c2, probe) {
+    const no = (w) => {
+      lastWhy = w;
+      return null;
+    };
     const d = D(u), sm = d.sam;
-    if (!u.alive || !sm || u.mob || u.dmgLauncher || u.magLeft <= 0 || u.active >= sm.ch) return null;
+    if (!u.alive || !sm || u.mob || u.dmgLauncher || u.magLeft <= 0) return no("ammo");
+    if (u.active >= sm.ch) return no("channels");
     if (!th.alive || !th.p || th.firstDet === null) return null;
     const maxR = isTBM(th) ? sm.maxRtbm : sm.maxR;
-    if (!maxR) return null;
-    if (u.noDrones && th.cls === "dron") return null;
+    if (!maxR) return no("tbm");
+    if (u.noDrones && th.cls === "dron") return no("drone");
     const sn = th.seen ?? th.p;
-    if (Math.hypot(sn.x - u.x, sn.y - u.y) > maxR + 120) return null;
+    if (Math.hypot(sn.x - u.x, sn.y - u.y) > maxR + 120) return no("envelope");
     if (!trackOK(u, th, t, c2, S.gateways)) {
       if (!probe) delete u.avail[th.id];
-      return null;
+      return no("track");
     }
     let av = u.avail[th.id];
     if (av === void 0) {
       av = reactionStart(th, t, c2, u);
       if (!probe) u.avail[th.id] = av;
     }
-    if (t - av < sm.react * (u.dmgRadar ? UNIT_DAMAGE.react : 1)) return null;
+    if (t - av < sm.react * (u.dmgRadar ? UNIT_DAMAGE.react : 1)) return no("reaction");
     const flying = (th.fly || []).filter((i) => !i.done);
-    if (C2_LEVELS[c2].deconf ? flying.some((i) => cpOf(i.u) === cpOf(u)) : flying.some((i) => i.u === u)) return null;
+    if (C2_LEVELS[c2].deconf ? flying.some((i) => cpOf(i.u) === cpOf(u)) : flying.some((i) => i.u === u)) return no("taken");
     const ign = u.decoyDoc === "ignorar" ? true : u.decoyDoc === "tirar" ? false : S.ignoreDecoys;
-    if (ign && th.clsAs === "señuelo") return null;
+    if (ign && th.clsAs === "señuelo") return no("decoy");
     return { pre: true };
   }
   function solveFor(u, th, t, c2) {
     const sm = D(u).sam, r = D(u).radar;
+    const no = (w) => {
+      lastWhy = w;
+      return null;
+    };
     const sol = solve(u, th, t, S.fireRange ?? 1, trackKeys(u, th, t, c2, S.gateways));
-    if (!sol) return null;
-    if ((sol.v ?? speedAt(th, t + sol.tau)) > sm.vmaxT) return null;
+    if (!sol) return no("envelope");
+    if ((sol.v ?? speedAt(th, t + sol.tau)) > sm.vmaxT) return no("fast");
     const remote = !(r && t - (th.det[u.id] ?? -1e9) <= r.scan * 2 + 0.6);
-    if (GUIDED.includes(sm.guid) && !emitting(u, t)) return null;
+    if (GUIDED.includes(sm.guid) && !emitting(u, t)) return no("silent");
     if (RADAR_GUID.includes(sm.guid) && sm.guid !== "cañón") {
-      if (!los(u.x, u.y, antZ(u), sol.p.x, sol.p.y, sol.p.z)) return null;
+      if (!los(u.x, u.y, antZ(u), sol.p.x, sol.p.y, sol.p.z)) return no("cover");
       if (remote) {
         const az = azOf(sol.p.x - u.x, sol.p.y - u.y), dk = Math.hypot(sol.p.x - u.x, sol.p.y - u.y, (sol.p.z - antZ(u)) / 1e3);
-        if (!inSector(u, az) || dk > detR(u, th, jamJ(u, az, S.jamsLive), 1, wxPath(u.x, u.y, sol.p.x, sol.p.y))) return null;
+        if (!inSector(u, az) || dk > detR(u, th, jamJ(u, az, S.jamsLive), 1, wxPath(u.x, u.y, sol.p.x, sol.p.y))) return no("cover");
       }
     }
     return { sol, remote };
@@ -5479,25 +5568,35 @@ table.t.mc td.pc{white-space:nowrap}
   function engage(u, t) {
     const d = D(u), sm = d.sam;
     const ch = sm.ch;
-    if (u.active >= ch) return;
+    if (u.active >= ch) {
+      for (const th of S.threats) noShot(u, th, "channels");
+      return;
+    }
     const cp = cpOf(u), c2net = effectiveC2(S.c2, S.objs, cp), c2 = unitC2(u, c2net), L = C2_LEVELS[c2];
     const cand = [];
     const eta = (th) => {
       const s = th.seen, v = trackVel(th);
       return s ? Math.hypot(s.x - u.x, s.y - u.y) * 1e3 / Math.max(1, v ? v.v : 1) : Infinity;
     };
-    for (const th of S.threats) if (canEngage(u, th, t, c2, false)) cand.push([th, eta(th)]);
+    for (const th of S.threats) {
+      if (canEngage(u, th, t, c2, false)) cand.push([th, eta(th)]);
+      else if (th.alive) noShot(u, th, lastWhy);
+    }
     cand.sort((a, b) => a[1] - b[1]);
     const ph = Math.round((u.fake || 0) * JAM_MODES.drfm.fooled);
     if (ph > 0 && u.active < ch && u.magLeft > 0 && rnd() < ph / (ph + cand.length)) phantomShot(u, t);
     for (const [th] of cand) {
       if (u.active >= ch || u.magLeft <= 0) {
+        noShot(u, th, u.magLeft <= 0 ? "ammo" : "channels");
         const k = uLabel(u), sat = u.magLeft <= 0 ? S.stats.satMag : S.stats.satChannels;
         sat[k] = (sat[k] || 0) + 1;
         break;
       }
       const f = solveFor(u, th, t, c2);
-      if (!f) continue;
+      if (!f) {
+        noShot(u, th, lastWhy);
+        continue;
+      }
       if (L.best && u.link !== false) {
         const mine = shooterScore(u, th, t, f.sol.f);
         const better = S.units.some((v) => {
@@ -5505,11 +5604,17 @@ table.t.mc td.pc{white-space:nowrap}
           const fv = solveFor(v, th, t, unitC2(v, c2net));
           return !!fv && shooterScore(v, th, t, fv.sol.f) > mine * (th.cls === "dron" ? 0.999 : 1.001);
         });
-        if (better) continue;
+        if (better) {
+          noShot(u, th, "better");
+          continue;
+        }
         if (th.cls === "dron") {
           const cpk = costPerKill(u, th, t), keys2 = trackKeys(u, th, t, c2, S.gateways);
           const layer = S.units.some((v) => v !== u && v.link !== false && cpOf(v) === cp && canTakeOver(v, th, t, c2net) && D(v).sam.maxR > 0 && costPerKill(v, th, t) * 2 <= cpk && reaches(v, th, t, keys2));
-          if (layer) continue;
+          if (layer) {
+            noShot(u, th, "layer");
+            continue;
+          }
         }
       }
       const { sol, remote } = f;
@@ -5528,6 +5633,7 @@ table.t.mc td.pc{white-space:nowrap}
         noteFix(u, t);
         S.stats.byUnit[uLabel(u)] = (S.stats.byUnit[uLabel(u)] || 0) + 1;
       }
+      didShoot(u, th);
       event("Primer interceptor lanzado: " + uLabel(u) + " contra " + label(th), "firstShot");
       if (u.magLeft === 0) {
         log("w", uLabel(u) + " se queda sin munición.", "def");
@@ -7149,7 +7255,7 @@ table.t.mc td.pc{white-space:nowrap}
     condition: ["componentId", "condition"]
   };
   function exact(value, keys2, label2) {
-    if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key2) => !keys2.includes(key2))) throw Error(`${label2}: campos inválidos`);
+    if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key3) => !keys2.includes(key3))) throw Error(`${label2}: campos inválidos`);
   }
   function list(value, label2, max = 200) {
     if (!Array.isArray(value) || value.length > max) throw Error(`${label2}: lista inválida`);
@@ -7208,7 +7314,7 @@ table.t.mc td.pc{white-space:nowrap}
       exact(row, ["id", "kind", "componentId", "configurationId", "launchDependencies"], "Ubicación");
       const locationId = id(row.id, "locationId");
       if (row.kind === "depot") {
-        if (["componentId", "configurationId", "launchDependencies"].some((key2) => Object.hasOwn(row, key2))) {
+        if (["componentId", "configurationId", "launchDependencies"].some((key3) => Object.hasOwn(row, key3))) {
           throw Error("Depósito no es un lanzador");
         }
         return { id: locationId, kind: "depot" };
@@ -7236,7 +7342,7 @@ table.t.mc td.pc{white-space:nowrap}
     for (const ammunitionId of ammunitionIds) stock3.filter((row) => row.ammunitionId === ammunitionId).reduce((total, row) => safeSum(total, row.quantity), 0);
     return { sideId, ammunitionIds, components, locations, configurations, stock: stock3 };
   }
-  function entry(state, locationId, ammunitionId) {
+  function entry2(state, locationId, ammunitionId) {
     let row = state.stock.find((value) => value.locationId === locationId && value.ammunitionId === ammunitionId);
     if (!row) {
       row = { locationId, ammunitionId, quantity: 0 };
@@ -7275,8 +7381,8 @@ table.t.mc td.pc{white-space:nowrap}
       atSeconds: seconds(raw.atSeconds, "atSeconds"),
       kind: raw.kind
     };
-    for (const key2 of fields[raw.kind]) {
-      event2[key2] = key2 === "quantity" ? integer(raw[key2], key2, 1) : key2 === "condition" ? raw[key2] : id(raw[key2], key2);
+    for (const key3 of fields[raw.kind]) {
+      event2[key3] = key3 === "quantity" ? integer(raw[key3], key3, 1) : key3 === "condition" ? raw[key3] : id(raw[key3], key3);
     }
     if (event2.sideId !== state.sideId) throw Error("Evento de otro bando");
     const previous = state.events.find((row) => row.eventId === event2.eventId);
@@ -7308,19 +7414,19 @@ table.t.mc td.pc{white-space:nowrap}
       const initialTotal = next2.initial.stock.filter((row2) => row2.ammunitionId === event2.ammunitionId).reduce((sum2, row2) => safeSum(sum2, row2.quantity), 0);
       total.acquired = safeSum(total.acquired, event2.quantity);
       safeSum(initialTotal, total.acquired);
-      const row = entry(next2, destination.id, event2.ammunitionId);
+      const row = entry2(next2, destination.id, event2.ammunitionId);
       row.quantity = safeSum(row.quantity, event2.quantity);
     } else {
       const source2 = next2.initial.locations.find((row2) => row2.id === event2.fromId);
       if (!source2 || !next2.initial.ammunitionIds.includes(event2.ammunitionId)) throw Error("Origen o munición inexistente");
-      const row = entry(next2, source2.id, event2.ammunitionId);
+      const row = entry2(next2, source2.id, event2.ammunitionId);
       if (row.quantity < event2.quantity) throw Error("Existencias insuficientes");
       if (event2.kind === "transfer") {
         const target = next2.initial.locations.find((value) => value.id === event2.toId);
         if (!target || target.id === source2.id) throw Error("Destino inválido");
         if (target.kind === "launcher" && !["operational", "degraded"].includes(next2.components.find((value) => value.id === target.componentId).condition)) throw Error("Lanzador destino no operativo");
         row.quantity -= event2.quantity;
-        const destination = entry(next2, target.id, event2.ammunitionId);
+        const destination = entry2(next2, target.id, event2.ammunitionId);
         destination.quantity = safeSum(destination.quantity, event2.quantity);
         if (!fits(next2, target)) {
           const error = Error("Carga mixta o capacidad no admitida");
@@ -7335,8 +7441,8 @@ table.t.mc td.pc{white-space:nowrap}
         }
         row.quantity -= event2.quantity;
         const total = next2.totals.find((value) => value.ammunitionId === event2.ammunitionId);
-        const key2 = event2.kind === "expend" ? "expended" : "lost";
-        total[key2] = safeSum(total[key2], event2.quantity);
+        const key3 = event2.kind === "expend" ? "expended" : "lost";
+        total[key3] = safeSum(total[key3], event2.quantity);
       }
     }
     next2.atSeconds = event2.atSeconds;
@@ -7359,7 +7465,7 @@ table.t.mc td.pc{white-space:nowrap}
   };
   var MAX = 1e4;
   function exact2(value, allowed, label2) {
-    if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key2) => !allowed.includes(key2))) throw Error(`${label2}: campos inválidos`);
+    if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key3) => !allowed.includes(key3))) throw Error(`${label2}: campos inválidos`);
   }
   function list2(value, label2, limit = 200) {
     if (!Array.isArray(value) || value.length > limit) throw Error(`${label2}: lista inválida`);
@@ -7427,7 +7533,7 @@ table.t.mc td.pc{white-space:nowrap}
         basis: basis(row.basis, unit, "Evidencia de servicio")
       };
       if (row.kind === "transfer") {
-        for (const key2 of ["fromId", "toId", "transitId", "recoveryId"]) service[key2] = id(row[key2], key2);
+        for (const key3 of ["fromId", "toId", "transitId", "recoveryId"]) service[key3] = id(row[key3], key3);
         if (!depot(service.transitId) || !depot(service.recoveryId) || !inventory.locations.some((location) => location.id === service.fromId) || !inventory.locations.some((location) => location.id === service.toId) || (/* @__PURE__ */ new Set([service.fromId, service.toId, service.transitId])).size !== 3) throw Error("Ruta logística inválida");
         service.ammunitionIds = list2(row.ammunitionIds, "municiones del servicio").map((value) => id(value));
         if (!service.ammunitionIds.length || service.ammunitionIds.some((value) => !inventory.ammunitionIds.includes(value))) throw Error("Munición del servicio desconocida");
@@ -7542,12 +7648,12 @@ table.t.mc td.pc{white-space:nowrap}
     if (!Object.hasOwn(keys, raw?.kind)) throw Error("Comando desconocido");
     exact2(raw, ["commandId", "sideId", "atSeconds", "kind", ...keys[raw.kind]], "Comando");
     const command2 = { commandId: id(raw.commandId), sideId: id(raw.sideId), atSeconds: seconds(raw.atSeconds, "tiempo"), kind: raw.kind };
-    for (const key2 of keys[raw.kind]) command2[key2] = key2 === "quantity" ? integer(raw[key2], "cantidad", 1) : key2 === "outcome" ? structuredClone(raw[key2]) : id(raw[key2], key2);
+    for (const key3 of keys[raw.kind]) command2[key3] = key3 === "quantity" ? integer(raw[key3], "cantidad", 1) : key3 === "outcome" ? structuredClone(raw[key3]) : id(raw[key3], key3);
     if (command2.kind === "outcome") {
       const fields2 = command2.outcome?.kind === "condition" ? ["componentId", "condition"] : ["fromId", "ammunitionId", "quantity"];
       if (!["condition", "expend", "loss"].includes(command2.outcome?.kind)) throw Error("Resultado de combate inválido");
       exact2(command2.outcome, ["kind", ...fields2], "Resultado");
-      command2.outcome = { kind: command2.outcome.kind, ...Object.fromEntries(fields2.map((key2) => [key2, command2.outcome[key2]])) };
+      command2.outcome = { kind: command2.outcome.kind, ...Object.fromEntries(fields2.map((key3) => [key3, command2.outcome[key3]])) };
       if (command2.outcome.kind === "condition" && !["degraded", "disabled", "destroyed"].includes(command2.outcome.condition)) throw Error("Recuperación requiere reparación");
     }
     return command2;
@@ -7731,7 +7837,7 @@ table.t.mc td.pc{white-space:nowrap}
 
   // experimentos/catalogo-presupuesto/lib/briefing.mjs
   function record2(value, keys2, name) {
-    if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key2) => !keys2.includes(key2))) throw new Error(`${name}: campos no admitidos`);
+    if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key3) => !keys2.includes(key3))) throw new Error(`${name}: campos no admitidos`);
     return value;
   }
   function text(value, name) {
@@ -8199,7 +8305,7 @@ table.t.mc td.pc{white-space:nowrap}
 
   // experimentos/catalogo-presupuesto/lib/mission-adapter.mjs
   function exact4(value, keys2, name) {
-    if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key2) => !keys2.includes(key2))) throw Error(`${name}: campos inválidos`);
+    if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key3) => !keys2.includes(key3))) throw Error(`${name}: campos inválidos`);
   }
   function normalizeBindings(campaign, raw) {
     if (!Array.isArray(raw) || raw.length > 200) throw Error("Asignaciones inválidas");
@@ -9099,11 +9205,11 @@ table.t.mc td.pc{white-space:nowrap}
   }
   var JAM_TABLE_KM = 100;
   function jamTable(j) {
-    const seen = /* @__PURE__ */ new Set(), rows = [];
+    const seen2 = /* @__PURE__ */ new Set(), rows = [];
     for (const d of Object.values(DEFENSES)) {
       const r = d.radar;
-      if (!r || !j.bands.includes(r.band) || seen.has(r.name)) continue;
-      seen.add(r.name);
+      if (!r || !j.bands.includes(r.band) || seen2.has(r.name)) continue;
+      seen2.add(r.name);
       const R = (lobe, mg) => burnThrough(r, singleJam(r, j.P, JAM_TABLE_KM, lobe, mg)).toFixed(0) + " km";
       const ec = [r.agile ? "agilidad" : "", r.lowSL ? "lóbulos bajos" : "", r.slc ? r.slc + " SLC" : ""].filter(Boolean).join(", ") || "—";
       rows.push(`<tr><td>${esc(d.short)} · ${esc(r.name)} (${r.band})</td><td>${ec}</td><td>${r.R1} km</td><td>${R("main", JAM_MODES.barrage.gain)}</td><td>${R("near", JAM_MODES.barrage.gain)}</td><td>${R("main", r.agile ? JAM_MODES.spot.agileGain : JAM_MODES.spot.gain)}</td></tr>`);
@@ -9381,7 +9487,7 @@ table.t.mc td.pc{white-space:nowrap}
     const typeRows = Object.entries(a.byType).map(([k, b]) => `<tr><td>${esc(k)}</td><td>${b.launched}</td><td>${b.killed}</td><td>${b.arrived}</td><td>${b.shotsAt}</td></tr>`).join("");
     const tl = d.timeline.map((e) => `<li><time>${fmtT(e.t)}</time> — ${esc(e.text)}</li>`).join("") || "<li>Sin eventos.</li>";
     openModal(`<header><div><span class="chip">${esc(d.scen?.name || "Escenario libre")}</span><h2>Debrief</h2></div><button class="btn x">Cerrar</button></header><div class="bd debrief">
-    <div class="dbres ${resCls}"><b>${esc(d.outcome.side ? SIDE2[d.outcome.side] + ": " : "")}${esc(d.outcome.text)}</b><span>Duración ${fmtT(d.t).slice(2)} de tiempo simulado</span></div>
+    <div class="dbres ${resCls}"><b>${esc(d.outcome.side ? SIDE2[d.outcome.side] + ": " : "")}${esc(d.outcome.text)}</b><span>Duración ${fmtT(d.t).slice(2)} de tiempo simulado${S.seed != null ? " · semilla <b>" + S.seed + "</b>" : ""}</span></div>
     ${goalRows ? `<div><h3>Metas del escenario</h3><div class="dbgoals">${goalRows}</div></div>` : ""}
     <div><h3>Objetivos</h3>${objRows}</div>
     <div class="dbcols">
@@ -9403,13 +9509,25 @@ table.t.mc td.pc{white-space:nowrap}
         ${f.avgDetKm != null ? `<li>Primera detección, en promedio: <b>${f.avgDetKm.toFixed(0)} km</b> antes del blanco</li>` : ""}</ul></div>
     </div>
     <div><h3>¿Por qué pasó lo que pasó?</h3><ul class="why">${d.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>
+    ${diagHtml()}
     <div><h3>Línea de tiempo</h3><ol class="timeline">${tl}</ol></div>
     <div><h3>Por tipo de arma</h3><div class="tblwrap"><table class="t"><thead><tr><th>Arma</th><th>Lanzadas</th><th>Derribadas</th><th>Llegaron</th><th>Interceptores recibidos</th></tr></thead><tbody>${typeRows}</tbody></table></div></div>
     <p class="hint">Todo lo de arriba sale de lo que registró el motor durante la corrida. Corré de nuevo con otra disposición: el azar (detección, Pk, dispersión) cambia el resultado de una corrida a otra.</p>
-    <div class="row"><button class="btn pri" id="dbReplay" title="Volver a ver la corrida sobre el mapa, con una línea de tiempo">Ver repetición</button><button class="btn" id="dbMc">¿Fue suerte? Repetir muchas veces (Monte Carlo)</button></div>
+    <div class="row"><button class="btn pri" id="dbReplay" title="Volver a ver la corrida sobre el mapa, con una línea de tiempo">Ver repetición</button>${S.seed != null ? '<button class="btn" id="dbSame" title="La misma corrida, tiro por tiro: mismo escenario y misma semilla (si no das órdenes distintas)">Repetir esta misma corrida</button>' : ""}<button class="btn" id="dbMc">¿Fue suerte? Repetir muchas veces (Monte Carlo)</button></div>
   </div>`, openDebrief);
     $("#dbMc").onclick = openMonteCarlo;
     $("#dbReplay").onclick = () => openReplay(0);
+    if ($("#dbSame")) $("#dbSame").onclick = () => {
+      closeModal();
+      replaySeed();
+    };
+  }
+  function diagHtml() {
+    const rows = diagSummary();
+    if (!rows.length) return "";
+    return `<details class="dbdiag"><summary><h3>¿Por qué no disparó cada defensa?</h3></summary>
+    <p class="hint">Por cada defensa: los blancos que la defensa vio pasar cerca de su alcance y a los que esa batería nunca les tiró, con el motivo que más pesó. Lo anota el motor cuando decide. Que una batería no tire no siempre es un error: a veces otra lo tenía mejor.</p>
+    <ul class="dblist">${rows.map((r) => `<li><b>${esc(r.name)}</b> — ${r.threats} blanco${r.threats > 1 ? "s" : ""} sin tirarle${r.threats > 1 ? "s" : ""}: ${r.reasons.map((x) => `${esc(x.text)} (${x.n})`).join(" · ")}</li>`).join("")}</ul></details>`;
   }
 
   // src/ui/panels/results.js
@@ -9461,6 +9579,8 @@ table.t.mc td.pc{white-space:nowrap}
   // src/ui/campaign.js
   var operation = null;
   var combat = null;
+  var guard = null;
+  var GUARD_FORMAT = "cielo-cerrado/guardia";
   var serial = 0;
   var message = "";
   var nextId2 = (p) => `${p}-${Date.now()}-${++serial}`;
@@ -9552,20 +9672,21 @@ table.t.mc td.pc{white-space:nowrap}
     if (v.phase === "planning") body += planning(v);
     if (v.debrief) body += `<h3>Parte de cierre</h3><p><b>${RESULT[v.debrief.result] || esc(v.debrief.result)}</b>. ${esc(v.debrief.summary || "")}</p><ul>${v.assets.map((a) => `<li>${esc(a.engineName)}: ${a.hp}/${a.maxHp} HP</li>`).join("")}</ul>`;
     const btns = [];
+    if (v.phase === "active" && campaignBattle()) btns.push('<button class="btn" id="cSaveMid">Guardar la guardia a mitad de camino</button>');
     if (v.phase === "planning") btns.push('<button class="btn pri" id="cStart">Iniciar guardia en el mapa</button>');
     if (v.phase === "debrief") btns.push('<button class="btn pri" id="cNext">Continuar campaña</button>');
     if (v.phase !== "active") btns.push('<button class="btn" id="cSave">Descargar partida</button><label class="btn" for="cLoad">Cargar partida</label><input id="cLoad" type="file" accept=".json,application/json" hidden><button class="btn danger" id="cQuit">Abandonar campaña</button>');
     openModal(`${head}<div class="bd">${note}${err}${body}<div class="row">${btns.join("")}</div></div>`, openCampaign);
-    if ($("#cStart")) $("#cStart").onclick = () => act(startBattle);
+    if ($("#cStart")) $("#cStart").onclick = () => act(() => startBattle());
     if ($("#cNext")) $("#cNext").onclick = () => act(() => {
       operation = continueOperations(operation, nextId2("continue"));
     });
+    if ($("#cSaveMid")) $("#cSaveMid").onclick = () => {
+      if (!guard) return;
+      download(JSON.stringify({ format: GUARD_FORMAT, operation: guard.operation, seed: guard.seed, t: S.t }), "cielo-guardia-odesa.json");
+    };
     if ($("#cSave")) $("#cSave").onclick = () => act(() => {
-      const url = URL.createObjectURL(new Blob([saveOperations(operation)], { type: "application/json" })), a = document.createElement("a");
-      a.href = url;
-      a.download = "cielo-campana-odesa.json";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1e3);
+      download(saveOperations(operation), "cielo-campana-odesa.json");
     });
     if ($("#cQuit")) $("#cQuit").onclick = () => {
       if (window.confirm("¿Abandonar la campaña? Lo que no hayas descargado se pierde.")) {
@@ -9577,6 +9698,38 @@ table.t.mc td.pc{white-space:nowrap}
     bindLoad();
     bindPlanning(v);
   }
+  function download(text3, name) {
+    const url = URL.createObjectURL(new Blob([text3], { type: "application/json" })), a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1e3);
+  }
+  function midGuard(txt) {
+    try {
+      const v = JSON.parse(txt);
+      return v?.format === GUARD_FORMAT ? v : null;
+    } catch {
+      return null;
+    }
+  }
+  function restoreGuard(v) {
+    if (typeof v.operation !== "string" || !Number.isSafeInteger(v.seed) || v.seed < 1 || !(v.t >= 0 && v.t <= 36e3)) throw Error("La partida a mitad de guardia está incompleta.");
+    const r = loadOperations(v.operation, "ua");
+    if (r.definition.id !== "odessa-resource-campaign" || r.phase !== "planning") throw Error("Esta pantalla no puede rehacer esa guardia.");
+    operation = r;
+    startBattle(v.seed);
+    while (combat && S.t < v.t - 1e-9) if (!combat.step()) break;
+    if (combat) {
+      operation = combat.getOperation();
+      if (operation.phase !== "active") combat = null;
+    }
+    S.running = false;
+    markLogDirty();
+    renderAll();
+    updatePlay();
+    if (combat) toast("Guardia recuperada, en pausa. Tocá Seguir.");
+  }
   function bindLoad() {
     const inp = (
       /** @type {HTMLInputElement | null} */
@@ -9587,9 +9740,14 @@ table.t.mc td.pc{white-space:nowrap}
       const f = inp.files?.[0];
       if (!f) return;
       const txt = await f.text();
+      const mid = midGuard(txt);
       act(() => {
+        if (mid) {
+          restoreGuard(mid);
+          return;
+        }
         const r = loadOperations(txt, "ua");
-        if (r.phase === "active") throw Error("Esta pantalla no restaura una guardia en curso: guardá en preparación o en el parte.");
+        if (r.phase === "active") throw Error('Ese archivo quedó a mitad de guardia sin semilla: usá "Guardar la guardia a mitad de camino".');
         if (r.definition.id !== "odessa-resource-campaign") throw Error("Esta pantalla admite la campaña de Odesa.");
         operation = r;
       });
@@ -9658,10 +9816,11 @@ table.t.mc td.pc{white-space:nowrap}
       command("advance", {}, due);
     });
   }
-  function startBattle() {
-    const key2 = operationMission(operation).mapKey;
-    if (MAP?.key !== key2) applyMap(builtinMap(key2));
-    combat = startPortCombat(operation, operation.history.length + 1);
+  function startBattle(seed = operation.history.length + 1) {
+    guard = { operation: saveOperations(operation), seed };
+    const key3 = operationMission(operation).mapKey;
+    if (MAP?.key !== key3) applyMap(builtinMap(key3));
+    combat = startPortCombat(operation, seed);
     operation = combat.getOperation();
     if (MAP) applyMap(MAP);
     const view = (
@@ -10436,7 +10595,7 @@ table.t.mc td.pc{white-space:nowrap}
         return;
       }
       setMode("select");
-      startSim();
+      startRun();
       S.running = true;
       schedCov();
     } else if (runOver()) {
@@ -10444,6 +10603,20 @@ table.t.mc td.pc{white-space:nowrap}
       return;
     } else S.running = !S.running;
     updatePlay();
+  }
+  function startRun() {
+    S.seed = S.nextSeed ?? 1 + Math.floor(Math.random() * 999999);
+    S.nextSeed = null;
+    setRandom(seeded(S.seed));
+    startSim();
+  }
+  function replaySeed() {
+    const seed = S.seed;
+    if (seed == null) return;
+    resetSim();
+    S.nextSeed = seed;
+    renderAll();
+    togglePlay();
   }
   function updatePlay() {
     $("#play").textContent = S.running ? "❚❚ Pausa" : S.started ? campaignBattle() || !runOver() ? "▶ Seguir" : "↺ Nueva corrida" : "▶ Iniciar";
@@ -10649,8 +10822,8 @@ table.t.mc td.pc{white-space:nowrap}
   // src/ui/panels/defense.js
   var WIND_DIRS = [["Norte", 0], ["Noreste", 45], ["Este", 90], ["Sudeste", 135], ["Sur", 180], ["Sudoeste", 225], ["Oeste", 270], ["Noroeste", 315]];
   var windTxt = () => S.wind.v ? `${S.wind.v} m/s (${Math.round(S.wind.v * 3.6)} km/h) desde ${String((WIND_DIRS.find(([, a]) => a === S.wind.from) || [S.wind.from + "°"])[0]).toLowerCase()}` : "calma";
-  function unitBtn(key2, def, act2, cls) {
-    return `<button class="ub ${cls} ${act2 ? "act" : ""}" data-k="${key2}" title="${esc(def.name)}"><span>${esc(def.short)}</span><i data-info="${key2}" role="button" aria-label="Ficha">i</i></button>`;
+  function unitBtn(key3, def, act2, cls) {
+    return `<button class="ub ${cls} ${act2 ? "act" : ""}" data-k="${key3}" title="${esc(def.name)}"><span>${esc(def.short)}</span><i data-info="${key3}" role="button" aria-label="Ficha">i</i></button>`;
   }
   function renderDef() {
     const el = $("#tab-def");
@@ -10909,9 +11082,9 @@ table.t.mc td.pc{white-space:nowrap}
     schedCov();
     renderSel();
   }
-  function loadScenario(key2) {
+  function loadScenario(key3) {
     resetSim();
-    const sc2 = SCENARIOS[key2];
+    const sc2 = SCENARIOS[key3];
     if (MAP?.key !== sc2.map) applyMap(builtinMap(sc2.map));
     S.setup = { objs: [], defs: [], salvos: [], jams: [] };
     S.sel = null;
@@ -10919,6 +11092,92 @@ table.t.mc td.pc{white-space:nowrap}
     applyScenario(sc2);
     renderAll();
     schedCov();
+  }
+
+  // src/ui/history.js
+  var MAX2 = 80;
+  var past = (
+    /** @type {string[]} */
+    []
+  );
+  var future = (
+    /** @type {string[]} */
+    []
+  );
+  var seen = "";
+  var key2 = "";
+  var snapshot = () => JSON.stringify({ setup: S.setup, wxZones: S.wxZones || [] });
+  var scenKey = () => (MAP?.key ?? "") + "|" + (S.scen?.name ?? "");
+  function watchSetup() {
+    if (S.started) return;
+    const k = scenKey(), now = snapshot();
+    if (k !== key2) {
+      key2 = k;
+      past = [now];
+      future = [];
+      seen = now;
+      paint();
+      return;
+    }
+    if (now !== seen) {
+      seen = now;
+      return;
+    }
+    if (now !== past[past.length - 1]) {
+      past.push(now);
+      if (past.length > MAX2) past.shift();
+      future = [];
+      paint();
+    }
+  }
+  function restore(snap) {
+    const v = JSON.parse(snap);
+    S.setup = v.setup;
+    S.wxZones = v.wxZones;
+    S.sel = null;
+    S.multi = [];
+    seen = snap;
+    renderAll();
+    schedCov();
+    paint();
+  }
+  function blocked() {
+    if (!S.started) return false;
+    toast("Reiniciá la simulación para deshacer cambios del armado.");
+    return true;
+  }
+  function undo() {
+    if (blocked()) return;
+    watchSetup();
+    watchSetup();
+    if (past.length < 2) return;
+    future.push(
+      /** @type {string} */
+      past.pop()
+    );
+    restore(past[past.length - 1]);
+  }
+  function redo() {
+    if (blocked()) return;
+    const s = future.pop();
+    if (!s) return;
+    past.push(s);
+    restore(s);
+  }
+  function paint() {
+    const u = (
+      /** @type {HTMLButtonElement | null} */
+      $("#undo")
+    ), r = (
+      /** @type {HTMLButtonElement | null} */
+      $("#redo")
+    );
+    if (u) u.disabled = S.started || past.length < 2;
+    if (r) r.disabled = S.started || !future.length;
+  }
+  function initHistory() {
+    $("#undo").onclick = undo;
+    $("#redo").onclick = redo;
   }
 
   // src/ui/input.js
@@ -11150,6 +11409,17 @@ table.t.mc td.pc{white-space:nowrap}
         /** @type {HTMLElement} */
         e.target.closest?.('input,select,textarea,[contenteditable]:not([contenteditable="false"]),[role="textbox"]')
       ) return;
+      if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")) {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === "y" || e.key === "Y")) {
+        e.preventDefault();
+        redo();
+        return;
+      }
       if (e.key === "Delete") {
         if (deleteSelected()) e.preventDefault();
         return;
@@ -11783,6 +12053,7 @@ table.t.mc td.pc{white-space:nowrap}
     if (S.replay) tickReplay(dtr);
     draw();
     if (uiTick % 4 === 0) watchCoverage();
+    if (uiTick % 15 === 0 && !pressedBtn && !pointerDown) watchSetup();
     if (++uiTick % 10 === 0) {
       const free = (id2) => !(pressedBtn && document.querySelector(id2)?.contains(pressedBtn));
       if (free("#stats")) renderStats();
@@ -11793,10 +12064,20 @@ table.t.mc td.pc{white-space:nowrap}
     requestAnimationFrame(loop);
   }
   var pressedBtn = null;
+  var pointerDown = false;
   var release = () => setTimeout(() => {
     pressedBtn = null;
   }, 0);
   function startLoop() {
+    document.addEventListener("pointerdown", () => {
+      pointerDown = true;
+    }, true);
+    document.addEventListener("pointerup", () => {
+      pointerDown = false;
+    }, true);
+    document.addEventListener("pointercancel", () => {
+      pointerDown = false;
+    }, true);
     document.addEventListener("pointerdown", (e) => {
       pressedBtn = /** @type {HTMLElement} */
       e.target.closest?.("button") || null;
@@ -11833,6 +12114,7 @@ table.t.mc td.pc{white-space:nowrap}
   initRelief();
   initAcademy();
   $("#mcBtn").onclick = openMonteCarlo;
+  initHistory();
   var sc = $("#scenario");
   sc.innerHTML = Object.entries(SCENARIOS).map(([k, s]) => `<option value="${k}">${esc(s.name)}</option>`).join("");
   sc.onchange = (e) => {

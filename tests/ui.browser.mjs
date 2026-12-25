@@ -169,6 +169,23 @@ try {
   assert.equal(await page.evaluate(() => window.__S.wxZones[0].r), 25);
   await page.click('[data-zx="0"]');
   assert.equal(await page.evaluate(() => window.__S.wxZones.length), 0, 'se quita');
+  // deshacer y rehacer el armado (ui/history.js): quitar una defensa, volver y rehacer
+  await page.evaluate(() => { window.__dbg.loadScenario('mb_noche'); });
+  if (await page.locator('#modal').isVisible()) await page.locator('#sheet .x').click();
+  await page.waitForTimeout(700);
+  const n0 = await page.evaluate(() => window.__S.setup.defs.length);
+  await page.evaluate(() => { window.__S.setup.defs = window.__S.setup.defs.slice(1); });
+  await page.waitForTimeout(700);
+  await page.click('#undo'); assert.equal(await page.evaluate(() => window.__S.setup.defs.length), n0, 'deshacer devuelve la defensa');
+  await page.click('#redo'); assert.equal(await page.evaluate(() => window.__S.setup.defs.length), n0 - 1, 'rehacer la vuelve a quitar');
+  await page.keyboard.press('Control+z'); assert.equal(await page.evaluate(() => window.__S.setup.defs.length), n0, 'Ctrl+Z');
+  // semilla: "Repetir esta misma corrida" da el mismo resultado
+  const runToEnd = () => page.evaluate(() => { window.__S.running = false; let n = 0; while (!(!window.__S.pending.length && window.__S.threats.every(t => !t.alive) && window.__S.ints.every(i => i.done)) && n++ < 40000) window.__dbg.step(0.25); return [window.__S.seed, JSON.stringify(window.__S.stats)]; });
+  await page.click('#play'); const first = await runToEnd();
+  await page.evaluate(async () => { const { replaySeed } = await import('/ui/controls.js'); replaySeed(); });
+  const again = await runToEnd();
+  assert.ok(first[0] >= 1); assert.deepEqual(again, first, 'misma semilla, misma corrida');
+  await page.evaluate(() => window.__dbg.resetSim());
   // campaña (lógica de Codex, experimentos/catalogo-presupuesto): asignar, pedir y cargar munición, jugar la
   // guardia en el mapa y llegar al parte de cierre y a la guardia siguiente
   page.on('dialog', d => d.accept());
@@ -212,6 +229,19 @@ try {
   await page.click('#play');
   assert.deepEqual(await page.evaluate(() => [window.__S.running, window.__S.started]), [!run0, true], 'el botón pausa sin reiniciar');
   await page.click('#play');
+  // guardar a mitad de guardia y recuperarla: queda en el mismo instante, con el mismo estado
+  await page.evaluate(() => { for (let k = 0; k < 2400; k++) window.__dbg.campaignStep(); window.__S.running = false; });
+  const mid = await page.evaluate(() => JSON.stringify([window.__S.t, window.__S.stats, window.__S.units.map(u => u.magLeft)]));
+  await page.click('#campBtn');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#cSaveMid')]);
+  const saved = await dl.path();
+  await page.locator('#sheet .x').click();
+  await page.evaluate(() => { for (let k = 0; k < 40; k++) window.__dbg.campaignStep(); });
+  await page.reload(); await page.waitForFunction(() => window.__dbg);
+  if (await page.locator('#modal').isVisible()) await page.locator('#sheet .x').click();
+  await page.click('#campBtn'); await page.setInputFiles('#cLoad', saved);
+  await page.waitForFunction(() => window.__S.started);
+  assert.equal(await page.evaluate(() => JSON.stringify([window.__S.t, window.__S.stats, window.__S.units.map(u => u.magLeft)])), mid, 'la guardia vuelve igual');
   await page.evaluate(() => { let k = 0; while (window.__dbg.campaignStep() && k < 40000) k++; });
   assert.match(await page.locator('#sheet').innerText(), /Parte de cierre/i);
   await page.click('#cNext');
@@ -222,5 +252,5 @@ try {
   await page.click('#cNext');
   assert.match(await page.locator('#sheet').innerText(), /Tercera guardia/i, 'con "Tres guardias" llega a la tercera');
   assert.deepEqual(errors, []);
-  console.log('Interfaz: valores numéricos, atajos, Monte Carlo, Academia de pulsos, regla, selección múltiple y por rectángulo, traslado, zonas de clima, campaña OK');
+  console.log('Interfaz: valores numéricos, atajos, Monte Carlo, Academia de pulsos, regla, selección múltiple y por rectángulo, traslado, zonas de clima, deshacer, semilla, guardia a mitad, campaña OK');
 } finally { await browser.close(); }

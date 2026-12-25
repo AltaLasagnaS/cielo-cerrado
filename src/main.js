@@ -28,6 +28,7 @@ import { initTabs, renderAll } from './ui/panels/index.js';
 import { markLogDirty, renderStats } from './ui/panels/results.js';
 import { openDebrief } from './ui/debrief.js';
 import { openMonteCarlo } from './ui/montecarlo.js';
+import { initHistory } from './ui/history.js';
 import { openBriefing } from './ui/panels/scenario.js';
 import { startLoop } from './ui/loop.js';
 import { openCampaign, campaignBattle, campaignStep } from './ui/campaign.js';
@@ -54,6 +55,7 @@ initScenarioFile();
 initRelief();
 initAcademy();
 $('#mcBtn').onclick = openMonteCarlo;
+initHistory();
 
 const sc = $('#scenario');
 sc.innerHTML = Object.entries(SCENARIOS).map(([k, s]) => `<option value="${k}">${esc(s.name)}</option>`).join('');

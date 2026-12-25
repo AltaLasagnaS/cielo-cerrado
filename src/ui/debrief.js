@@ -9,6 +9,8 @@ import { $ } from './dom.js';
 import { openModal } from './fichas.js';
 import { openMonteCarlo } from './montecarlo.js';
 import { openReplay } from './replay.js';
+import { replaySeed } from './controls.js';
+import { closeModal } from './fichas.js';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
 const SIDE = { ataque: 'Ataque', defensa: 'Defensa' };
@@ -24,7 +26,7 @@ export function openDebrief() {
   const typeRows = Object.entries(a.byType).map(([k, b]) => `<tr><td>${esc(k)}</td><td>${b.launched}</td><td>${b.killed}</td><td>${b.arrived}</td><td>${b.shotsAt}</td></tr>`).join('');
   const tl = d.timeline.map(e => `<li><time>${fmtT(e.t)}</time> — ${esc(e.text)}</li>`).join('') || '<li>Sin eventos.</li>';
   openModal(`<header><div><span class="chip">${esc(d.scen?.name || 'Escenario libre')}</span><h2>Debrief</h2></div><button class="btn x">Cerrar</button></header><div class="bd debrief">
-    <div class="dbres ${resCls}"><b>${esc(d.outcome.side ? SIDE[d.outcome.side] + ': ' : '')}${esc(d.outcome.text)}</b><span>Duración ${fmtT(d.t).slice(2)} de tiempo simulado</span></div>
+    <div class="dbres ${resCls}"><b>${esc(d.outcome.side ? SIDE[d.outcome.side] + ': ' : '')}${esc(d.outcome.text)}</b><span>Duración ${fmtT(d.t).slice(2)} de tiempo simulado${S.seed != null ? ' · semilla <b>' + S.seed + '</b>' : ''}</span></div>
     ${goalRows ? `<div><h3>Metas del escenario</h3><div class="dbgoals">${goalRows}</div></div>` : ''}
     <div><h3>Objetivos</h3>${objRows}</div>
     <div class="dbcols">
@@ -50,10 +52,11 @@ export function openDebrief() {
     <div><h3>Línea de tiempo</h3><ol class="timeline">${tl}</ol></div>
     <div><h3>Por tipo de arma</h3><div class="tblwrap"><table class="t"><thead><tr><th>Arma</th><th>Lanzadas</th><th>Derribadas</th><th>Llegaron</th><th>Interceptores recibidos</th></tr></thead><tbody>${typeRows}</tbody></table></div></div>
     <p class="hint">Todo lo de arriba sale de lo que registró el motor durante la corrida. Corré de nuevo con otra disposición: el azar (detección, Pk, dispersión) cambia el resultado de una corrida a otra.</p>
-    <div class="row"><button class="btn pri" id="dbReplay" title="Volver a ver la corrida sobre el mapa, con una línea de tiempo">Ver repetición</button><button class="btn" id="dbMc">¿Fue suerte? Repetir muchas veces (Monte Carlo)</button></div>
+    <div class="row"><button class="btn pri" id="dbReplay" title="Volver a ver la corrida sobre el mapa, con una línea de tiempo">Ver repetición</button>${S.seed != null ? '<button class="btn" id="dbSame" title="La misma corrida, tiro por tiro: mismo escenario y misma semilla (si no das órdenes distintas)">Repetir esta misma corrida</button>' : ''}<button class="btn" id="dbMc">¿Fue suerte? Repetir muchas veces (Monte Carlo)</button></div>
   </div>`, openDebrief);
   $('#dbMc').onclick = openMonteCarlo;
   $('#dbReplay').onclick = () => openReplay(0);
+  if ($('#dbSame')) $('#dbSame').onclick = () => { closeModal(); replaySeed(); };
 }
 
 /** Por qué cada defensa no les tiró a algunos blancos que le pasaron cerca (sim/diag.js). */

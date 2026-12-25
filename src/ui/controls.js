@@ -4,6 +4,7 @@
 import { fmtT } from '../util/format.js';
 import { S } from '../sim/state.js';
 import { startSim, runOver } from '../sim/engine.js';
+import { setRandom, seeded } from '../util/rng.js';
 import { isMonteCarloRunning } from '../sim/montecarlo.js';
 import { draw } from '../render/draw.js';
 import { $ } from './dom.js';
@@ -35,10 +36,26 @@ export function togglePlay() {
   if (isMonteCarloRunning()) return;
   // en una guardia, el botón solo pausa y sigue: la corrida la arma y la cierra la campaña
   if (campaignBattle()) { S.running = !S.running; updatePlay(); return; }
-  if (!S.started) { if (!S.setup.salvos.length) { toast('Agregá al menos un ataque en la pestaña Ataque.'); return; } setMode('select'); startSim(); S.running = true; schedCov(); }
+  if (!S.started) { if (!S.setup.salvos.length) { toast('Agregá al menos un ataque en la pestaña Ataque.'); return; } setMode('select'); startRun(); S.running = true; schedCov(); }
   else if (runOver()) { resetSim(); return; }
   else S.running = !S.running;
   updatePlay();
+}
+
+/**
+ * Arranca una corrida con semilla a la vista: el mismo escenario con la misma semilla (y las mismas órdenes)
+ * da exactamente el mismo resultado. S.nextSeed la fija (repetir); si no, se sortea.
+ */
+function startRun() {
+  S.seed = S.nextSeed ?? 1 + Math.floor(Math.random() * 999999); S.nextSeed = null;
+  setRandom(seeded(S.seed));
+  startSim();
+}
+
+/** Vuelve a correr el escenario actual con la semilla de la corrida que terminó. */
+export function replaySeed() {
+  const seed = S.seed; if (seed == null) return;
+  resetSim(); S.nextSeed = seed; renderAll(); togglePlay();
 }
 
 /** Refresca el botón principal, la velocidad marcada y el reloj. */

@@ -16,6 +16,7 @@ import { cv, V, toS, toW, fitView } from '../render/view.js';
 import { $, isDefenderView, isAttackerView } from './dom.js';
 import { schedCov } from './coverage.js';
 import { togglePlay } from './controls.js';
+import { undo, redo } from './history.js';
 import { setMode, updateModebar, finishRoute, finishRelocate, toast, proposePlacement, confirmPlacement, cancelPlacement } from './modes.js';
 import { closeModal } from './fichas.js';
 import { renderSel, deleteSelected } from './panels/selection.js';
@@ -159,6 +160,8 @@ $('#zrule').onclick = () => setMode(S.mode === 'measure' ? 'select' : 'measure')
 document.addEventListener('keydown', e => {
   if (!$('#modal').hidden) { if (e.key === 'Escape') { e.preventDefault(); closeModal(); } return; }
   if (/** @type {HTMLElement} */ (e.target).closest?.('input,select,textarea,[contenteditable]:not([contenteditable="false"]),[role="textbox"]')) return;
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); return; }
   if (e.key === 'Delete') { if (deleteSelected()) e.preventDefault(); return; }
   if (e.key === 'Escape') { if (S.preview) cancelPlacement(); else { if (S.multi.length) { S.multi = []; renderSel(); } setMode('select'); } }
   if (e.key === 'Enter') { if (S.preview) confirmPlacement(); else if (S.mode === 'route') finishRoute(); else if (S.mode === 'relocate') finishRelocate(); }

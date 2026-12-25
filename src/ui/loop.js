@@ -16,6 +16,7 @@ import { currentSpeed, renderTimeScale } from './controls.js';
 import { tickReplay } from './replay.js';
 import { campaignBattle, campaignStep } from './campaign.js';
 import { watchCoverage } from './coverage.js';
+import { watchSetup } from './history.js';
 
 const clock = createSimClock();
 let runUnits = null;
@@ -41,6 +42,7 @@ function loop(now) {
   if (S.replay) tickReplay(dtr);
   draw();
   if (uiTick % 4 === 0) watchCoverage();
+  if (uiTick % 15 === 0 && !pressedBtn && !pointerDown) watchSetup();
   // refresco de paneles cada 10 cuadros, salvo el panel que tiene un botón apretado: si el botón se
   // reemplaza entre que se aprieta y se suelta, el clic se pierde (Ficha, Ver debrief, Briefing)
   if (++uiTick % 10 === 0) {
@@ -56,10 +58,13 @@ function loop(now) {
 // Botón apretado (entre pointerdown y el clic). Se suelta en la tarea siguiente al pointerup para que
 // el clic, que llega justo después, todavía encuentre el botón. A diferencia de :hover, no queda
 // "pegado" en pantallas táctiles después del toque.
-let pressedBtn = null;
+let pressedBtn = null, pointerDown = false;
 const release = () => setTimeout(() => { pressedBtn = null; }, 0);
 
 export function startLoop() {
+  document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
+  document.addEventListener('pointerup', () => { pointerDown = false; }, true);
+  document.addEventListener('pointercancel', () => { pointerDown = false; }, true);
   document.addEventListener('pointerdown', e => { pressedBtn = /** @type {HTMLElement} */ (e.target).closest?.('button') || null; }, true);
   document.addEventListener('pointerup', release, true);
   document.addEventListener('pointercancel', release, true);
