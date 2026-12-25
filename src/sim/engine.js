@@ -26,13 +26,14 @@ import { ewStep } from './ew.js';
 import { wxNow, wxReset, wxStep, wxPath } from './weather-now.js';
 import { noteSeen, noteObs, emitting, isEmitter, noteFix } from './contacts.js';
 import { mobStep } from './mobility.js';
+import { noShot, didShoot } from './diag.js';
 
 /** Arma la corrida a partir de S.setup: copia unidades y jammers y programa todos los lanzamientos. */
 export function startSim() {
   S.units = S.setup.defs.map(d => ({ ...d, moves: d.moves ? structuredClone(d.moves) : undefined, mob: null, alive: true, hp: d.hp ?? UNIT_TARGET.hp, dmgRadar: !!d.dmgRadar, dmgLauncher: !!d.dmgLauncher, magLeft: d.mag, reserveLeft: d.reserve ?? 0, reloadUntil: null, nextScan: rnd() * 2, avail: {}, active: 0, nextEval: 0 }));
   S.jamsLive = S.setup.jams.map(j => ({ ...j, _losMap: {}, hp: UNIT_TARGET.hp })); S.hoj = []; S.ewNext = 0; wxReset();
   S.objs = S.setup.objs.map(g => { const hp = g.hpNow ?? g.maxHp; return { ...g, hp, status: targetStatus(hp, g.maxHp), hits: 0, dmgBy: {} }; });
-  S.threats = []; S.ints = []; S.fx = []; S.impacts = []; S.stats = newStats(); S.log = []; S.events = []; S.arrivals = [];
+  S.threats = []; S.ints = []; S.fx = []; S.impacts = []; S.stats = newStats(); S.log = []; S.events = []; S.arrivals = []; S.diag = {};
   S.pending = []; recReset();
   for (const sv of S.setup.salvos) {
     let t0 = sv.tStart || 0;
@@ -45,7 +46,7 @@ export function startSim() {
 }
 
 /** Vuelve al modo edición: descarta la corrida (el setup queda intacto). */
-export function resetState() { S.rec = null; S.replay = null; S.autoPhase = 'calm'; S.running = false; S.started = false; S.t = 0; S.units = []; S.jamsLive = []; S.hoj = []; S.ewNext = 0; S.wxLive = null; S.wxIdx = 0; S.objs = []; S.events = []; S.arrivals = []; S.pending = []; S.threats = []; S.ints = []; S.fx = []; S.impacts = []; S.stats = newStats(); S.log = []; }
+export function resetState() { S.rec = null; S.replay = null; S.autoPhase = 'calm'; S.running = false; S.started = false; S.t = 0; S.units = []; S.jamsLive = []; S.hoj = []; S.ewNext = 0; S.wxLive = null; S.wxIdx = 0; S.objs = []; S.events = []; S.arrivals = []; S.pending = []; S.threats = []; S.ints = []; S.fx = []; S.impacts = []; S.stats = newStats(); S.log = []; S.diag = {}; }
 
 /**
  * ¿Terminó la corrida? Sin lanzamientos pendientes, amenazas en vuelo ni misiles propios por llegar
@@ -196,7 +197,12 @@ export function step(dt) {
   }
   // enfrentamientos (cada 1 s simulado por unidad)
   for (const u of S.units) {
-    if (!u.alive || !D(u).sam || u.mob || u.dmgLauncher || u.magLeft <= 0) continue;
+    if (!u.alive || !D(u).sam) continue;
+    if (u.mob || u.dmgLauncher || u.magLeft <= 0) {
+      // no puede tirar: se anota para el diagnóstico (con su propio reloj, para no mover el de tiro)
+      if (t >= (u.diagAt ?? 0)) { u.diagAt = t + 1; const why = u.mob ? 'moving' : u.dmgLauncher ? 'launcher' : 'ammo'; for (const th of S.threats) noShot(u, th, why); }
+      continue;
+    }
     if (t < u.nextEval) continue; u.nextEval = t + 1;
     engage(u, t);
   }
@@ -229,6 +235,9 @@ export function step(dt) {
   }
 }
 
+/** Motivo del último "no puede" de canEngage o solveFor (claves de sim/diag.js#WHY). */
+let lastWhy = '';
+
 /**
  * ¿Puede u enfrentar a th ahora? Revisa pista (propia o de red), tiempo de reacción, coordinación,
  * solución de tiro, velocidad máxima y, para los guiados por radar, que su radar cubra el punto de
@@ -236,39 +245,42 @@ export function step(dt) {
  * de inicio de la reacción. → { sol, remote } o null.
  */
 function canEngage(u, th, t, c2, probe) {
+  const no = w => { lastWhy = w; return null; };
   const d = D(u), sm = d.sam;
-  if (!u.alive || !sm || u.mob || u.dmgLauncher || u.magLeft <= 0 || u.active >= sm.ch) return null;   // trasladándose o con el lanzador dañado: no lanza
+  if (!u.alive || !sm || u.mob || u.dmgLauncher || u.magLeft <= 0) return no('ammo');
+  if (u.active >= sm.ch) return no('channels');   //   // trasladándose o con el lanzador dañado: no lanza
   if (!th.alive || !th.p || th.firstDet === null) return null;
-  const maxR = isTBM(th) ? sm.maxRtbm : sm.maxR; if (!maxR) return null;
-  if (u.noDrones && th.cls === 'dron') return null;
-  const sn = th.seen ?? th.p; if (Math.hypot(sn.x - u.x, sn.y - u.y) > maxR + 120) return null;   // filtro grueso con la última posición vista
-  if (!trackOK(u, th, t, c2, S.gateways)) { if (!probe) delete u.avail[th.id]; return null; }
+  const maxR = isTBM(th) ? sm.maxRtbm : sm.maxR; if (!maxR) return no('tbm');
+  if (u.noDrones && th.cls === 'dron') return no('drone');
+  const sn = th.seen ?? th.p; if (Math.hypot(sn.x - u.x, sn.y - u.y) > maxR + 120) return no('envelope');   // filtro grueso con la última posición vista
+  if (!trackOK(u, th, t, c2, S.gateways)) { if (!probe) delete u.avail[th.id]; return no('track'); }
   let av = u.avail[th.id];
   if (av === undefined) { av = reactionStart(th, t, c2, u); if (!probe) u.avail[th.id] = av; }
-  if (t - av < sm.react * (u.dmgRadar ? UNIT_DAMAGE.react : 1)) return null;   // radar de tiro dañado: reacción más lenta
+  if (t - av < sm.react * (u.dmgRadar ? UNIT_DAMAGE.react : 1)) return no('reaction');   // radar de tiro dañado: reacción más lenta
   const flying = (th.fly || []).filter(i => !i.done);
-  if (C2_LEVELS[c2].deconf ? flying.some(i => cpOf(i.u) === cpOf(u)) : flying.some(i => i.u === u)) return null;   // la coordinación es dentro del puesto de mando
+  if (C2_LEVELS[c2].deconf ? flying.some(i => cpOf(i.u) === cpOf(u)) : flying.some(i => i.u === u)) return no('taken');   // la coordinación es dentro del puesto de mando
   // doctrina de señuelos: la de la unidad (u.decoyDoc) o, si hereda, la general; decide con la clasificación
   // conocida (th.clsAs), no con la identidad real
   const ign = u.decoyDoc === 'ignorar' ? true : u.decoyDoc === 'tirar' ? false : S.ignoreDecoys;
-  if (ign && th.clsAs === 'señuelo') return null;
+  if (ign && th.clsAs === 'señuelo') return no('decoy');
   return { pre: true };
 }
 
 /** Segunda mitad de canEngage (lo caro): solución de tiro y cobertura del punto de encuentro. */
 function solveFor(u, th, t, c2) {
   const sm = D(u).sam, r = D(u).radar;
-  const sol = solve(u, th, t, S.fireRange ?? 1, trackKeys(u, th, t, c2, S.gateways)); if (!sol) return null;
-  if ((sol.v ?? speedAt(th, t + sol.tau)) > sm.vmaxT) return null;   // velocidad medida (la verdadera solo en balísticos)
+  const no = w => { lastWhy = w; return null; };
+  const sol = solve(u, th, t, S.fireRange ?? 1, trackKeys(u, th, t, c2, S.gateways)); if (!sol) return no('envelope');
+  if ((sol.v ?? speedAt(th, t + sol.tau)) > sm.vmaxT) return no('fast');   // velocidad medida (la verdadera solo en balísticos)
   const remote = !(r && t - (th.det[u.id] ?? -1e9) <= r.scan * 2 + 0.6);
   // TVM, SARH y mando necesitan su radar encendido para guiar: en silencio no se lanza (aunque llegue una pista)
-  if (GUIDED.includes(sm.guid) && !emitting(u, t)) return null;
+  if (GUIDED.includes(sm.guid) && !emitting(u, t)) return no('silent');
   if (RADAR_GUID.includes(sm.guid) && sm.guid !== 'cañón') {
-    if (!los(u.x, u.y, antZ(u), sol.p.x, sol.p.y, sol.p.z)) return null;
+    if (!los(u.x, u.y, antZ(u), sol.p.x, sol.p.y, sol.p.z)) return no('cover');
     // con pista ajena (C2 integrada), su radar tiene que cubrir el punto de encuentro: sector y alcance
     if (remote) {
       const az = azOf(sol.p.x - u.x, sol.p.y - u.y), dk = Math.hypot(sol.p.x - u.x, sol.p.y - u.y, (sol.p.z - antZ(u)) / 1000);
-      if (!inSector(u, az) || dk > detR(u, th, jamJ(u, az, S.jamsLive), 1, wxPath(u.x, u.y, sol.p.x, sol.p.y))) return null;
+      if (!inSector(u, az) || dk > detR(u, th, jamJ(u, az, S.jamsLive), 1, wxPath(u.x, u.y, sol.p.x, sol.p.y))) return no('cover');
     }
   }
   return { sol, remote };
@@ -339,32 +351,32 @@ function reaches(v, th, t, keys) {
  */
 export function engage(u, t) {
   const d = D(u), sm = d.sam; const ch = sm.ch;
-  if (u.active >= ch) return;
+  if (u.active >= ch) { for (const th of S.threats) noShot(u, th, 'channels'); return; }
   const cp = cpOf(u), c2net = effectiveC2(S.c2, S.objs, cp), c2 = unitC2(u, c2net), L = C2_LEVELS[c2];
   const cand = [];
   // prioridad: el contacto que antes llega a la batería, según lo que ve la defensa (última posición y
   // velocidad medida); no el tiempo que le falta al arma hasta su blanco, que la defensa no conoce
   const eta = th => { const s = th.seen, v = trackVel(th); return s ? Math.hypot(s.x - u.x, s.y - u.y) * 1000 / Math.max(1, v ? v.v : 1) : Infinity; };
-  for (const th of S.threats) if (canEngage(u, th, t, c2, false)) cand.push([th, eta(th)]);
+  for (const th of S.threats) { if (canEngage(u, th, t, c2, false)) cand.push([th, eta(th)]); else if (th.alive) noShot(u, th, lastWhy); }
   cand.sort((a, b) => a[1] - b[1]);
   // falsos blancos DRFM que pasan la clasificación (JAM_MODES.drfm.fooled): compiten con las pistas reales
   // por los disparos de esta evaluación; si sale uno, la batería gasta una salva en la nada
   const ph = Math.round((u.fake || 0) * JAM_MODES.drfm.fooled);
   if (ph > 0 && u.active < ch && u.magLeft > 0 && rnd() < ph / (ph + cand.length)) phantomShot(u, t);
   for (const [th] of cand) {
-    if (u.active >= ch || u.magLeft <= 0) { const k = uLabel(u), sat = u.magLeft <= 0 ? S.stats.satMag : S.stats.satChannels; sat[k] = (sat[k] || 0) + 1; break; }
-    const f = solveFor(u, th, t, c2); if (!f) continue;
+    if (u.active >= ch || u.magLeft <= 0) { noShot(u, th, u.magLeft <= 0 ? 'ammo' : 'channels'); const k = uLabel(u), sat = u.magLeft <= 0 ? S.stats.satMag : S.stats.satChannels; sat[k] = (sat[k] || 0) + 1; break; }
+    const f = solveFor(u, th, t, c2); if (!f) { noShot(u, th, lastWhy); continue; }
     if (L.best && u.link !== false) {
       // mejor tirador ahora: otra batería con enlace que también puede tirar ya y es mejor
       const mine = shooterScore(u, th, t, f.sol.f);
       const better = S.units.some(v => { if (v === u || v.link === false || cpOf(v) !== cp || !canEngage(v, th, t, unitC2(v, c2net), true)) return false; const fv = solveFor(v, th, t, unitC2(v, c2net)); return !!fv && shooterScore(v, th, t, fv.sol.f) > mine * (th.cls === 'dron' ? 0.999 : 1.001); });
-      if (better) continue;
+      if (better) { noShot(u, th, 'better'); continue; }
       // defensa por capas: un dron se le deja a una capa al menos 2 veces más barata por derribo que
       // tenga munición y por cuya envolvente vaya a pasar antes de llegar
       if (th.cls === 'dron') {
         const cpk = costPerKill(u, th, t), keys = trackKeys(u, th, t, c2, S.gateways);   // la prevé quien decide, con sus pistas
         const layer = S.units.some(v => v !== u && v.link !== false && cpOf(v) === cp && canTakeOver(v, th, t, c2net) && D(v).sam.maxR > 0 && costPerKill(v, th, t) * 2 <= cpk && reaches(v, th, t, keys));
-        if (layer) continue;
+        if (layer) { noShot(u, th, 'layer'); continue; }
       }
     }
     const { sol, remote } = f;
@@ -375,6 +387,7 @@ export function engage(u, t) {
       S.rec?.ints.push(it); u.magLeft--; u.active++; S.stats.shots++; S.stats.defCost += sm.cost; recUnit(u); u.revealed ??= t; noteFix(u, t);   // el lanzamiento la delata (vista del atacante)
       S.stats.byUnit[uLabel(u)] = (S.stats.byUnit[uLabel(u)] || 0) + 1;
     }
+    didShoot(u, th);
     event('Primer interceptor lanzado: ' + uLabel(u) + ' contra ' + label(th), 'firstShot');
     if (u.magLeft === 0) { log('w', uLabel(u) + ' se queda sin munición.', 'def'); event(uLabel(u) + ' se queda sin munición', 'empty:' + u.id); }
     const how = ' — intercepción a ' + sol.r.toFixed(1) + ' km en ' + sol.tau.toFixed(0) + ' s' + (remote ? ' (con pista de la red)' : '') + '.';

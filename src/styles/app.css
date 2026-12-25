@@ -155,6 +155,7 @@ table.t sup{color:var(--blue);font-size:10px;margin-right:1px}
 .dbobj{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;margin-bottom:8px}.dbobj .hpbar{grid-column:1/-1}.dbobj .n{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
 .dbcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .dblist{list-style:none;padding:0!important;display:flex;flex-direction:column;gap:4px} .dblist b{font-family:var(--f-mono);font-weight:500;color:var(--fg)}
+.debrief .dbdiag summary{cursor:pointer} .debrief .dbdiag summary h3{display:inline}
 .dbgoals{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px} .goals{list-style:none;padding:0!important;margin-top:4px!important} .goals .ok{color:var(--ok)} .goals .no{color:#e58b83}
 .why li{margin-bottom:6px}
 .timeline{list-style:none;padding:0!important;font-family:var(--f-mono);font-size:12px;line-height:1.7;max-height:260px;overflow:auto} .timeline time{color:var(--accent)}
