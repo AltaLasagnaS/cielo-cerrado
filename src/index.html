@@ -11,15 +11,18 @@
 
 <div class="app">
   <header class="top">
-    <div class="brand"><h1>Cielo <span>Cerrado</span></h1><small>Simulador táctico de defensa aérea · datos públicos aproximados</small></div>
+    <div class="brand"><i class="emblem" aria-hidden="true"></i><h1>Cielo Cerrado</h1><small>Defensa aérea · simulación educativa</small></div>
     <div class="topctl">
       <select id="scenario" class="sel" aria-label="Escenario"></select>
-      <button id="saveScen" class="btn" title="Descargar el escenario armado como archivo .json">Guardar</button>
-      <label class="btn" for="loadScen" title="Abrir un escenario guardado (.json)">Cargar</label>
+      <details class="menu" id="fileMenu"><summary class="btn">Archivo</summary><div class="menubody">
+        <button id="saveScen" class="btn" title="Descargar el escenario armado como archivo .json">Guardar escenario</button>
+        <label class="btn" for="loadScen" title="Abrir un escenario guardado (.json)">Cargar escenario</label>
+        <label class="btn" for="hgt" title="Cargar un tile SRTM .hgt descomprimido">Cargar relieve .hgt</label>
+      </div></details>
       <input id="loadScen" type="file" accept=".json,application/json" hidden>
-      <label class="btn" for="hgt" title="Cargar un tile SRTM .hgt descomprimido">Cargar relieve .hgt</label>
       <input id="hgt" type="file" accept=".hgt" hidden>
       <button id="campBtn" class="btn" title="Campaña experimental: varias guardias seguidas con presupuesto, munición limitada y daño que se arrastra">Campaña</button>
+      <button id="hintsBtn" class="btn" aria-pressed="false" title="Mostrar las explicaciones de cada control">Ayudas</button>
       <button id="helpBtn" class="btn">Cómo se usa</button>
     </div>
   </header>
@@ -41,22 +44,31 @@
     <section class="mapwrap" id="mapwrap">
       <canvas id="map"></canvas>
       <div class="simbar">
-        <button id="play" class="btn pri sm">▶ Iniciar</button>
-        <button id="reset" class="btn sm">↺ Reiniciar</button>
-        <button id="mcBtn" class="btn sm" title="Correr la misma situación muchas veces y ver la distribución de resultados">Monte Carlo</button>
-        <span class="clock" id="clock">T+00:00</span>
-        <span class="tscale" id="tscale"></span>
-        <div class="speeds" id="speeds"></div>
-        <select id="view" class="sel" style="font-size:12px;width:auto" aria-label="Qué se muestra en el mapa" title="Completa: la verdad. Defensor: solo sus pistas. Atacante: sus armas y las defensas que conoce."><option value="all">Vista completa</option><option value="def">Vista del defensor</option><option value="atk">Vista del atacante</option></select>
+        <div class="grpbar transport"><button id="play" class="btn pri sm">▶ Iniciar</button><button id="reset" class="btn sm">↺ Reiniciar</button></div>
+        <div class="grpbar"><span class="clock" id="clock">T+00:00</span><div class="speeds" id="speeds"></div></div>
+        <div class="grpbar"><button id="undo" class="btn sm" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>↶</button><button id="redo" class="btn sm" title="Rehacer (Ctrl+Y)" aria-label="Rehacer" disabled>↷</button><button id="mcBtn" class="btn sm" title="Correr la misma situación muchas veces y ver la distribución de resultados">Monte Carlo</button></div>
+        <div class="grpbar"><button id="view3d" class="btn sm" aria-pressed="false" title="Vista en perspectiva: relieve, alturas y alcances">3D</button><select id="view" class="sel" aria-label="Qué se muestra en el mapa" title="Completa: la verdad. Defensor: solo sus pistas. Atacante: sus armas y las defensas que conoce."><option value="all">Vista completa</option><option value="def">Vista del defensor</option><option value="atk">Vista del atacante</option></select>
+          <details class="menu" id="layersMenu"><summary class="btn sm">Capas</summary><div class="menubody">
+            <div class="relief" id="relief" role="group" aria-label="Lectura del relieve"><span>Relieve</span></div>
+            <label class="check"><input type="checkbox" id="layCov" checked> Cobertura de radar</label>
+            <label class="check"><input type="checkbox" id="layRings" checked> Anillos de alcance</label>
+            <label class="check"><input type="checkbox" id="layStr" checked> Interferencia (strobes)</label>
+            <label class="check"><input type="checkbox" id="layLegend"> Leyenda</label>
+          </div></details></div>
+      </div>
+      <span class="tscale" id="tscale"></span>
+      <div class="wrap3d" id="wrap3d" hidden>
+        <canvas id="gl3d"></canvas><canvas id="ov3d" aria-label="Vista 3D: arrastrá para girar, botón derecho o dos dedos para mover, rueda o pellizco para acercar"></canvas>
+        <div class="ctl3d"><label for="zx3d">Altura <b id="zx3dVal">×6</b></label><input id="zx3d" type="range" min="1" max="20" value="6"><button class="btn sm" id="home3d">Encuadrar</button></div>
       </div>
       <div class="replaybar" id="replayBar" role="group" aria-label="Repetición de la corrida" hidden></div>
-      <div class="relief" id="relief" role="group" aria-label="Lectura del relieve"><span>Relieve</span></div>
-      <div class="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="zfit" aria-label="Encuadrar" style="font-size:12px">⤢</button><button id="zrule" aria-label="Regla para medir distancias (M)" title="Regla para medir distancias (M)" style="font-size:12px">📏</button></div>
-      <div class="legend" id="legend">
-        <span><i class="sw" style="background:#62b6ff"></i>Defensa (Ucrania/OTAN)</span>
-        <span><i class="sw" style="background:#ff9f5a"></i>Defensa (Rusia)</span>
-        <span><i class="sw" style="background:#ff5b4d"></i>Amenaza</span>
-        <span><i class="sw" style="background:#c58cff"></i>Guerra electrónica</span>
+      <div class="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="zfit" aria-label="Encuadrar">⤢</button><button id="zrule" aria-label="Regla para medir distancias (M)" title="Regla para medir distancias (M)">↔</button></div>
+      <div class="legend" id="legend" hidden>
+        <span><i class="sym friend"></i>Defensa (Ucrania/OTAN)</span>
+        <span><i class="sym friend ru"></i>Defensa (Rusia)</span>
+        <span><i class="sym hostile"></i>Arma atacante</span>
+        <span><i class="sym unknown"></i>Pista sin identificar</span>
+        <span><i class="sym ew"></i>Guerra electrónica</span>
         <span><i class="sw" style="background:rgba(79,209,197,.55)"></i>Cobertura radar</span>
       </div>
       <div class="modebar" id="modebar" hidden></div>

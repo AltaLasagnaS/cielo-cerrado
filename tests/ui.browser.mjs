@@ -155,6 +155,66 @@ try {
   assert.equal(await page.evaluate(id => window.__S.units.find(v => v.id === id).mob?.phase, mv), 'stow', 'se repliega');
   assert.match(await page.locator('#modebar').textContent(), /se repliega/);
   await page.evaluate(async id => { const { DEFENSES } = await import('/data/index.js'); delete DEFENSES[window.__S.units.find(v => v.id === id).type].mob; window.__dbg.loadScenario('mb_noche'); }, mv);
+  // zonas de clima (sim/weather-now.js): se agregan desde Defensa → Clima tocando el mapa, se editan y se quitan
+  await page.evaluate(() => { window.__dbg.loadScenario('mb_noche'); });
+  if (await page.locator('#modal').isVisible()) await page.locator('#sheet .x').click();
+  await page.locator('[data-tab="def"]').click();
+  await page.locator('#tab-def h3', { hasText: 'Clima' }).click();   // sección plegada por defecto
+  await page.selectOption('#optZw', 'niebla');
+  await page.click('#optZadd');
+  const zc = await page.evaluate(async () => { const { toS } = await import('/render/view.js'); const r = document.querySelector('canvas').getBoundingClientRect(); const [a, b] = toS(40, 60); return [r.left + a, r.top + b]; });
+  await page.mouse.click(zc[0], zc[1]);
+  const z = await page.evaluate(() => window.__S.wxZones);
+  assert.equal(z.length, 1); assert.equal(z[0].weather, 'niebla'); assert.ok(Math.abs(z[0].x - 40) < 1 && Math.abs(z[0].y - 60) < 1, JSON.stringify(z));
+  await page.fill('[data-zr="0"]', '25'); await page.locator('[data-zr="0"]').dispatchEvent('change');
+  assert.equal(await page.evaluate(() => window.__S.wxZones[0].r), 25);
+  await page.click('[data-zx="0"]');
+  assert.equal(await page.evaluate(() => window.__S.wxZones.length), 0, 'se quita');
+  // deshacer y rehacer el armado (ui/history.js): quitar una defensa, volver y rehacer
+  await page.evaluate(() => { window.__dbg.loadScenario('mb_noche'); });
+  if (await page.locator('#modal').isVisible()) await page.locator('#sheet .x').click();
+  await page.waitForTimeout(700);
+  const n0 = await page.evaluate(() => window.__S.setup.defs.length);
+  await page.evaluate(() => { window.__S.setup.defs = window.__S.setup.defs.slice(1); });
+  await page.waitForTimeout(700);
+  await page.click('#undo'); assert.equal(await page.evaluate(() => window.__S.setup.defs.length), n0, 'deshacer devuelve la defensa');
+  await page.click('#redo'); assert.equal(await page.evaluate(() => window.__S.setup.defs.length), n0 - 1, 'rehacer la vuelve a quitar');
+  await page.keyboard.press('Control+z'); assert.equal(await page.evaluate(() => window.__S.setup.defs.length), n0, 'Ctrl+Z');
+  // semilla: "Repetir esta misma corrida" da el mismo resultado
+  const runToEnd = () => page.evaluate(() => { window.__S.running = false; let n = 0; while (!(!window.__S.pending.length && window.__S.threats.every(t => !t.alive) && window.__S.ints.every(i => i.done)) && n++ < 40000) window.__dbg.step(0.25); return [window.__S.seed, JSON.stringify(window.__S.stats)]; });
+  await page.click('#play'); const first = await runToEnd();
+  await page.evaluate(async () => { const { replaySeed } = await import('/ui/controls.js'); replaySeed(); });
+  const again = await runToEnd();
+  assert.ok(first[0] >= 1); assert.deepEqual(again, first, 'misma semilla, misma corrida');
+  await page.evaluate(() => window.__dbg.resetSim());
+  // mirar una ficha durante la corrida (la de un ataque arma una trayectoria de muestra) no gasta su azar
+  await page.evaluate(seed => { window.__S.nextSeed = seed; window.__S.sel = { kind: 'salvo', id: window.__S.setup.salvos[0].id }; }, first[0]);
+  await page.click('#play');
+  await page.evaluate(() => { for (let i = 0; i < 20; i++) window.__dbg.renderAll(); });
+  assert.deepEqual(await runToEnd(), first, 'con una ficha abierta, la misma semilla da lo mismo');
+  await page.evaluate(() => { window.__S.sel = null; window.__dbg.resetSim(); });
+  // vista 3D: se abre, dibuja el relieve y los símbolos, se puede girar y elegir una unidad, y se cierra
+  await page.evaluate(() => { window.__dbg.loadScenario('mb_noche'); });
+  if (await page.locator('#modal').isVisible()) await page.locator('#sheet .x').click();
+  await page.click('#view3d');
+  if (await page.locator('#wrap3d').isVisible()) {
+    await page.waitForTimeout(300);
+    const box = await page.locator('#ov3d').boundingBox();
+    await page.mouse.move(box.x + 100, box.y + 200); await page.mouse.down(); await page.mouse.move(box.x + 180, box.y + 230, { steps: 4 }); await page.mouse.up();
+    await page.waitForTimeout(200);
+    const pick = await page.evaluate(async () => { const { picks, C3 } = await import('/render/view3d.js'); const p = picks.find(k => k.kind === 'def'); return { p, yaw: C3.yaw, n: picks.length }; });
+    assert.ok(pick.yaw !== 0 && pick.n > 10, 'gira y dibuja símbolos: ' + JSON.stringify(pick));
+    await page.mouse.click(box.x + pick.p.sx, box.y + pick.p.sy);
+    assert.equal(await page.evaluate(() => window.__S.sel?.kind), 'def', 'se elige una unidad en 3D');
+    await page.click('#view3d'); assert.equal(await page.locator('#wrap3d').isVisible(), false, 'vuelve al mapa');
+  } else console.log('(sin WebGL: la vista 3D avisa y no se abre)');
+  // supuesto del ejercicio: escribir los tres tiempos habilita "Trasladar" al iniciar
+  await page.evaluate(() => { window.__dbg.loadScenario('mb_noche'); window.__S.sel = { kind: 'def', id: window.__S.setup.defs.find(u => u.type === 'nasams').id }; window.__dbg.renderAll(); });
+  if (await page.locator('#modal').isVisible()) await page.locator('#sheet .x').click();
+  for (const [id, v] of [['#sStow', '5'], ['#sDep', '10'], ['#sVmax', '50']]) { await page.fill(id, v); await page.locator(id).dispatchEvent('change'); }
+  await page.evaluate(() => { window.__dbg.startSim(); const u = window.__S.units.find(v => v.type === 'nasams'); window.__S.sel = { kind: 'def', id: u.id }; window.__dbg.renderAll(); });
+  assert.equal(await page.locator('#sMove').count(), 1, 'con el supuesto se puede trasladar');
+  await page.evaluate(() => window.__dbg.resetSim());
   // campaña (lógica de Codex, experimentos/catalogo-presupuesto): asignar, pedir y cargar munición, jugar la
   // guardia en el mapa y llegar al parte de cierre y a la guardia siguiente
   page.on('dialog', d => d.accept());
@@ -198,6 +258,24 @@ try {
   await page.click('#play');
   assert.deepEqual(await page.evaluate(() => [window.__S.running, window.__S.started]), [!run0, true], 'el botón pausa sin reiniciar');
   await page.click('#play');
+  // guardar a mitad de guardia y recuperarla: queda en el mismo instante, con el mismo estado
+  await page.evaluate(() => { for (let k = 0; k < 1200; k++) window.__dbg.campaignStep(); });
+  // órdenes en plena guardia: se anotan y la partida guardada las rehace en su instante
+  await page.evaluate(() => { const d = document.querySelector('#optDoc'); d.value = 'sls'; d.onchange({ target: d }); const f = document.querySelector('#optFR'); f.value = '70'; f.oninput({ target: f }); });
+  await page.evaluate(() => { for (let k = 0; k < 1200; k++) window.__dbg.campaignStep(); window.__S.running = false; });
+  assert.equal(await page.evaluate(() => window.__S.orders.length), 2);
+  const mid = await page.evaluate(() => JSON.stringify([window.__S.t, window.__S.stats, window.__S.units.map(u => u.magLeft)]));
+  await page.click('#campBtn');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#cSaveMid')]);
+  const saved = await dl.path();
+  await page.locator('#sheet .x').click();
+  await page.evaluate(() => { for (let k = 0; k < 40; k++) window.__dbg.campaignStep(); });
+  await page.reload(); await page.waitForFunction(() => window.__dbg);
+  if (await page.locator('#modal').isVisible()) await page.locator('#sheet .x').click();
+  await page.click('#campBtn'); await page.setInputFiles('#cLoad', saved);
+  await page.waitForFunction(() => window.__S.started);
+  assert.equal(await page.evaluate(() => JSON.stringify([window.__S.t, window.__S.stats, window.__S.units.map(u => u.magLeft)])), mid, 'la guardia vuelve igual');
+  assert.deepEqual(await page.evaluate(() => [window.__S.doctrine, window.__S.fireRange, window.__S.seed]), ['sls', 0.7, null], 'con las órdenes dadas y sin semilla de otra corrida');
   await page.evaluate(() => { let k = 0; while (window.__dbg.campaignStep() && k < 40000) k++; });
   assert.match(await page.locator('#sheet').innerText(), /Parte de cierre/i);
   await page.click('#cNext');
@@ -208,5 +286,5 @@ try {
   await page.click('#cNext');
   assert.match(await page.locator('#sheet').innerText(), /Tercera guardia/i, 'con "Tres guardias" llega a la tercera');
   assert.deepEqual(errors, []);
-  console.log('Interfaz: valores numéricos, atajos, Monte Carlo, Academia de pulsos, regla, selección múltiple y por rectángulo, traslado, campaña OK');
+  console.log('Interfaz: valores numéricos, atajos, Monte Carlo, Academia de pulsos, regla, selección múltiple y por rectángulo, traslado, zonas de clima, deshacer, semilla, guardia a mitad, 3D, campaña OK');
 } finally { await browser.close(); }

@@ -24,8 +24,8 @@ export function paintCoverage(cov, W, H) {
       const fx = clamp((x + 0.5) / k - 0.5, 0, W - 1.001);
       const a1 = smooth(at(one, fx, fy)), a2 = smooth(at(two, fx, fy)), o = (y * RW + x) * 4;
       // mezcla entre "hueco" (10,4,12 α150) y "cubierto" (79,209,197 α62, o α105 con 2+ sensores)
-      const aCov = 62 + 43 * a2;
-      px[o] = 10 + 69 * a1; px[o + 1] = 4 + 205 * a1; px[o + 2] = 12 + 185 * a1; px[o + 3] = 150 + (aCov - 150) * a1;
+      const aCov = 38 + 30 * a2;
+      px[o] = 10 + 69 * a1; px[o + 1] = 4 + 205 * a1; px[o + 2] = 12 + 185 * a1; px[o + 3] = 120 + (aCov - 120) * a1;
     }
   }
   cx.putImageData(img, 0, 0);

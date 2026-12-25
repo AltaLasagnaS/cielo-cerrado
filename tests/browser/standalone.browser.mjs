@@ -108,7 +108,7 @@ try {
 
   await check('guardar y cargar JSON mediante descarga/input, sin perder recursos', async () => {
     const downloadPromise = page.waitForEvent('download');
-    await page.locator('#saveScen').click();
+    await page.locator('#fileMenu summary').click(); await page.locator('#saveScen').click();
     const download = await downloadPromise;
     const bytes = await readFile(await download.path());
     const saved = JSON.parse(bytes.toString('utf8'));

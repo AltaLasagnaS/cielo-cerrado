@@ -5,14 +5,15 @@
 //   route    trazar la ruta de una salva
 // Regla: nada se crea con un click. El click propone una posición (S.preview) y recién
 // "Confirmar" (o Enter) crea la unidad; "Cancelar" (o Esc) descarta la propuesta.
-import { DEFENSES, THREATS, JAMMERS, TARGET_TYPES } from '../data/index.js';
+import { DEFENSES, THREATS, JAMMERS, TARGET_TYPES, WEATHER } from '../data/index.js';
 import { esc } from '../util/format.js';
 import { isOffmap } from '../physics/kinematics.js';
 import { surf } from '../physics/terrain.js';
 import { terrainClass } from '../physics/terrain-analysis.js';
 import { S } from '../sim/state.js';
 import { addDef, addJam, addObj, addSalvo } from '../sim/setup.js';
-import { orderMove, mobData } from '../sim/mobility.js';
+import { mobData } from '../sim/mobility.js';
+import { giveMove } from '../sim/orders.js';
 import { draw, measureOf } from '../render/draw.js';
 import { $ } from './dom.js';
 import { schedCov } from './coverage.js';
@@ -60,6 +61,8 @@ export function updateModebar() {
     ok = confirmPlacement; cancel = cancelPlacement; cancelTxt = 'Cancelar';
   } else if (P) {
     html = `Tocá el mapa donde quieras ubicar <b>${esc(P.name(S.placeType))}</b>; vas a poder confirmar o cancelar.`;
+  } else if (S.mode === 'placeWx') {
+    html = `Tocá el mapa donde va el centro de la zona de <b>${esc(WEATHER[S.placeType]?.name ?? '')}</b> (radio inicial 10 km; se cambia en Defensa → Clima).`;
   } else if (S.mode === 'relocate') {
     const r = S.relocate, n = r?.pts.length ?? 0, u = r && S.units.find(v => v.id === r.id), vmax = u ? mobData(u)?.vmax : null;
     html = n ? `Ruta de <b>${n} punto${n > 1 ? 's' : ''}</b>: el último es el destino. Tocá más puntos o confirmá.` : 'Tocá el mapa para marcar la <b>ruta del traslado</b> (el último punto es el destino).';
@@ -98,7 +101,7 @@ export function finishRoute() {
 export function finishRelocate() {
   const r = S.relocate, u = r && S.units.find(v => v.id === r.id); if (!u || !r.pts.length) return;
   if (!(r.kmh > 0)) { toast('Escribí la velocidad de marcha (km/h).'); return; }
-  const why = orderMove(u, r.pts, r.kmh);
+  const why = giveMove(u, r.pts, r.kmh);
   setMode('select'); renderSel();
   toast(why ? 'No se puede trasladar: ' + why + '.' : `${u.name} se repliega para trasladarse.`);
 }

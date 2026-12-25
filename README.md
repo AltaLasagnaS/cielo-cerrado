@@ -12,7 +12,7 @@ Primeros pasos:
 1. Elegí un escenario arriba a la derecha y leé el **briefing**. Hay ocho jugables: la noche de ataque combinado sobre Monterey, el ataque a la base con S-400 en Gotemburgo, la **defensa de la refinería de Hisingen** (Gotemburgo), el **ataque al puente de Moss Landing** (Monterey), la **noche contra la energía de Kiev**, las **bombas planeadoras sobre Járkov**, la **noche de los puertos de Odesa** y el **corredor de granos de Odesa** (barcos bajo misiles balísticos), los cuatro últimos sobre el relieve real de cada ciudad. Con el botón **Metas** podés elegir de qué bando jugás y cambiar las metas de cada uno.
 2. Tocá **▶ Iniciar**. La velocidad **Auto** acelera cuando no pasa nada y frena cuando hay combate.
 3. Al terminar se abre el **debrief**, con un botón para **ver la repetición** de la corrida sobre el mapa con una línea de tiempo. ¿Fue suerte? El botón **Monte Carlo** corre la misma situación muchas veces y muestra la probabilidad de que cada objetivo sobreviva.
-4. Probá cambiar cosas: mové defensas (antes de iniciar), agregá ataques en la pestaña **Ataque** o activá la capa **Relieve → Puntos altos** para ubicar radares en cotas dominantes.
+4. Probá cambiar cosas: mové defensas (antes de iniciar), agregá ataques en la pestaña **Ataque** o activá la capa **Capas → Relieve → Puntos altos** para ubicar radares en cotas dominantes.
 5. **Campaña** (experimental): varias guardias seguidas en Odesa, con presupuesto, munición que hay que pedir y cargar, y daño que se arrastra de una noche a la otra.
 6. **Guardar** descarga lo que armaste como archivo `.json`; **Cargar** lo vuelve a abrir (también en otra computadora).
 7. ¿No sabés qué es la RCS o por qué un radar VHF ve misiles furtivos? Pestaña **Academia** o los botones **ⓘ**.
@@ -20,6 +20,7 @@ Primeros pasos:
 ## Qué modela
 
 - **Radar:** ecuación del radar (R ∝ σ^¼), RCS por banda (VHF a Ku), sectores de antena y probabilidad de detección por barrido.
+- **Vista 3D** del relieve con alturas, estelas y alcances, y simbología táctica en el mapa.
 - **Terreno:** relieve real con línea de vista, curvatura terrestre con refracción estándar (Tierra 4/3), horizonte de radar y altura de mástil. Mapa de cobertura y capas de lectura del relieve (puntos altos, curvas de nivel, sombreado).
 - **Guerra electrónica:** interferencia de ruido con lóbulos principal y laterales y margen ECCM; engaño DRFM con falsos blancos; triangulación de jammers y home-on-jam; supresión y engaño GNSS. Sistemas rusos y ucranianos.
 - **Clutter y clima:** eco del suelo, del mar y de la lluvia; lluvia, nieve y niebla; día y noche; viento según la altura.

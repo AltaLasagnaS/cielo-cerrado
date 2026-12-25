@@ -25,7 +25,8 @@ const finite = (v, lo) => typeof v === 'number' && Number.isFinite(v) && v >= lo
 
 /** Datos de movilidad completos de la ficha de u, o null (un hueco null de la investigación no es un cero). */
 export function mobData(u) {
-  const m = D(u).mob;
+  // u.mobAssume: supuesto del ejercicio escrito por quien arma el escenario (no es un dato del catálogo)
+  const m = u.mobAssume ?? D(u).mob;
   return m && finite(m.stowS, 0) && finite(m.deployS, 0) && finite(m.vmax, 1e-9) ? m : null;
 }
 

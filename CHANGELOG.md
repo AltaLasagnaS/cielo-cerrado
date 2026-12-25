@@ -6,7 +6,29 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### Corregido (auditoría de interacciones) [sim]
+- La defensa por capas ya no le deja un dron a una batería que no puede actuar (lanzador dañado, trasladándose, sin canales o sin pista).
+- **[sim]** Un arma apuntada a una defensa hace el daño de su ojiva; antes la destruía siempre. Cambian las golden de `gb_ruso`.
+- TVM, SARH y mando necesitan su radar emitiendo para lanzar y durante el vuelo; la ráfaga de un cañón ya disparada no depende de que la batería sobreviva.
+- Home-on-jam respeta los canales, y la corrida (misión, Monte Carlo y campaña) no termina con misiles en vuelo.
+- La repetición parte del estado real (daños heredados) y muestra HP, jammers y home-on-jam; mapa, ficha, ayuda y cobertura miran el mismo instante.
+- Pausar en la vista del defensor ya no revela las rutas del ataque ni la posición de un jammer sin ubicar; un contacto no se "pierde" por información que la defensa no tiene.
+- La importación rechaza tipos inexistentes, HP mayor al máximo, rutas de largo cero y más de 5.000 armas.
+
 ### Agregado
+- **Interfaz nueva** (consola táctica): barra con menú Archivo, capas, secciones plegables, ayudas opcionales, simbología táctica y etiquetas sin encimarse.
+- **Vista 3D** del relieve con alturas, estelas, alcances e interceptores (WebGL, sin librerías).
+- **Diagnóstico** en el debrief: por qué cada defensa no disparó.
+- Las órdenes dadas en plena corrida (doctrina, señuelos, distancia de tiro, traslados) quedan anotadas: repetir la corrida y recuperar una guardia las rehacen en su instante.
+- **Semilla** visible y repetible, **deshacer/rehacer** y **guardar una guardia de campaña a mitad de camino**.
+- **Traslado con supuestos del ejercicio**: para un sistema sin datos publicados se pueden escribir tiempos y velocidad propios.
+- La cobertura usa las zonas de clima y es «operativa» durante la corrida (sin radares apagados).
+- **Clima por zonas** (Defensa → Clima → "Zonas de clima"; `rules.wxZones`; docs/FISICA.md §2): círculos donde el tiempo es distinto del general, como una celda de tormenta, un banco de niebla o un claro. Se ubican tocando el mapa y se dibujan en él.
+  - La lluvia de una zona atenúa el radar solo en el tramo del camino que la cruza.
+  - La niebla o las nubes en el lugar del sensor o del blanco tapan la óptica.
+  - El eco de lluvia (clutter) es el del lugar del blanco.
+  - Sin zonas, no cambia la simulación.
+  - El mapa de cobertura también usa las zonas.
 - **Movilidad, primera parte** (`sim/mobility.js`, docs/FISICA.md §12):
   - Una defensa se traslada en tres fases: replegando, en tránsito y desplegando. Mientras dura no detecta, no emite, no dispara ni recarga.
   - Los traslados se programan en el escenario (`defs[].moves`) o se ordenan desde el mapa durante la partida: botón **Trasladar** en la ficha de la unidad, se marca la ruta tocando el mapa, se escribe la velocidad de marcha y se confirma. Si no se puede (sin datos, con misiles en vuelo, en la campaña), la ficha dice por qué.
@@ -14,6 +36,7 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
   - Un ataque planeado contra su posición vieja ya no la destruye si se fue.
   - La velocidad de marcha la elige quien ordena, con tope en la velocidad máxima de la ficha. Los tiempos y esa velocidad máxima salen de la ficha. **Ningún sistema los tiene todavía**: están pedidos a Codex en #62, y sin datos la unidad no se mueve.
   - Sin traslados no cambia la simulación (las golden no cambian).
+- **Investigación de movilidad por variante** (`docs/investigacion/datos-movilidad.md` y su registro JSON): cobertura de los 22 identificadores activos, tiempos publicados de radar/despliegue, condiciones de marcha y fuentes con trazabilidad. Separa máxima del vehículo de velocidad ordenada, arranque frío de espera→operativo y S-300PS/Buk-M1/Tor-M2 de otras variantes. Los huecos quedan `null`; no habilita perfiles ni cambia resultados. Datos entregados a Claude para la primera parte de movilidad.
 - **Campaña de tres guardias** (selector "Duración" en la ventana de Campaña): la continuación opcional de Codex (`data/port-campaign-extended.mjs`) agrega una tercera guardia 24 h después de la segunda, con lo que quede: sin refuerzos, munición ni reparaciones extra. Prueba de navegador hasta la tercera guardia. No cambia la simulación.
 - **Tercera guardia opcional de Odesa** (`experimentos/catalogo-presupuesto/data/port-campaign-extended.mjs`): definición separada que reutiliza el escenario de los puertos y conserva daños, saldo, stock y límites de suministro tras la segunda guardia. No cambia la campaña de dos guardias que crea el menú. Verificación de tres combates con el motor real y de carga/descarga desde la pantalla nativa; reglas hipotéticas documentadas en `docs/investigacion/tercera-guardia-odesa.md`.
 - **Ampliación investigada de variantes y radares** (#63): 58 registros seleccionados por build DB3K 496/512/514/515 (20 armas, 21 montajes, 17 sensores), asociaciones, códigos y ausencias por versión. Distingue Stinger/Igla/RBS 70, Buk/Tor/Pantsir, AMRAAM-ER/Aster B1NT y radares de búsqueda/tiro. Datos de juego de confianza media-baja, sin activar prestaciones ni importar etiquetas incorrectas. Saab confirma guía por haz del RBS 70 frente al rótulo SALH de CMO. DBInfo recuperado como XML de 207 entradas; es un registro anterior a las bases recibidas, así que no verifica sus versiones internas.

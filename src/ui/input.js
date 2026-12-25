@@ -10,11 +10,13 @@ import { isOffmap, speedAt } from '../physics/kinematics.js';
 import { relativeRelief, slopeAt, terrainClass, RELIEF_RADIUS_KM } from '../physics/terrain-analysis.js';
 import { S } from '../sim/state.js';
 import { label, uLabel } from '../sim/log.js';
-import { contactOf, asAttackerSees } from '../sim/contacts.js';
+import { contactOf, asAttackerSees, jammerVisible } from '../sim/contacts.js';
+import { viewState } from '../sim/replay.js';
 import { cv, V, toS, toW, fitView } from '../render/view.js';
 import { $, isDefenderView, isAttackerView } from './dom.js';
 import { schedCov } from './coverage.js';
 import { togglePlay } from './controls.js';
+import { undo, redo } from './history.js';
 import { setMode, updateModebar, finishRoute, finishRelocate, toast, proposePlacement, confirmPlacement, cancelPlacement } from './modes.js';
 import { closeModal } from './fichas.js';
 import { renderSel, deleteSelected } from './panels/selection.js';
@@ -24,17 +26,18 @@ const DRAG_PX = 6;
 
 /** ¿Qué hay bajo el punto de pantalla (sx, sy)? → { kind: thr|def|jam|obj|salvo, id } o null. */
 export function hitTest(sx, sy) {
-  const units = S.started ? S.units : S.setup.defs, jams = S.started ? S.jamsLive : S.setup.jams, objs = S.started ? S.objs : S.setup.objs;
-  if (S.started && !S.replay) {
-    const dv = isDefenderView();
-    for (const th of S.threats) {
+  const Q = viewState(), { units, objs } = Q, view = Q.replay ? 'all' : isDefenderView() ? 'def' : isAttackerView() ? 'atk' : 'all';
+  const jams = Q.jams.filter(j => jammerVisible(j, view, units, S.started));
+  if (S.started) {
+    const dv = view === 'def';
+    for (const th of Q.threats) {
       // vista del defensor: se toca el contacto donde se lo muestra, no la amenaza real
-      const c = dv ? contactOf(th, S.t) : (th.alive && th.p ? th.p : null); if (!c) continue;
+      const c = dv ? contactOf(th, Q.t) : (th.alive && th.p ? th.p : null); if (!c) continue;
       const [a, b] = toS(c.x, c.y); if (Math.hypot(a - sx, b - sy) < 9) return { kind: 'thr', id: th.id };
     }
   }
   const av = S.started && !S.replay && isAttackerView();   // vista del atacante: no se tocan las defensas que no conoce
-  for (const u0 of units) { const u = av ? asAttackerSees(u0, S.t) : u0; if (!u) continue; const [a, b] = toS(u.x, u.y); if (Math.hypot(a - sx, b - sy) < 11) return { kind: 'def', id: u.id }; }
+  for (const u0 of units) { const u = av ? asAttackerSees(u0, Q.t) : u0; if (!u) continue; const [a, b] = toS(u.x, u.y); if (Math.hypot(a - sx, b - sy) < 11) return { kind: 'def', id: u.id }; }
   for (const j of jams) { const [a, b] = toS(j.x, j.y); if (Math.hypot(a - sx, b - sy) < 11) return { kind: 'jam', id: j.id }; }
   for (const g of objs) { const [a, b] = toS(g.x, g.y); if (Math.hypot(a - sx, b - sy) < 11) return { kind: 'obj', id: g.id }; }
   if (!S.started) for (const sv of S.setup.salvos) { for (let i = 1; i < sv.pts.length; i++) { const [a, b] = toS(...sv.pts[i - 1]), [c2, d2] = toS(...sv.pts[i]); if (segDist(sx, sy, a, b, c2, d2) < 6) return { kind: 'salvo', id: sv.id }; } }
@@ -58,6 +61,11 @@ function click(g) {
     const p = [+wx.toFixed(3), +wy.toFixed(3)], m = S.measure || (S.measure = { a: null, b: null });
     if (!m.a || m.b) { m.a = p; m.b = null; } else m.b = p;
     updateModebar(); return;
+  }
+  if (S.mode === 'placeWx') {   // zona de clima: el click es el centro (sim/weather-now.js#wxAt)
+    if (S.started) { toast('Reiniciá la simulación para editar el escenario.'); return; }
+    (S.wxZones || (S.wxZones = [])).push({ x: +wx.toFixed(2), y: +wy.toFixed(2), r: 10, weather: S.placeType });
+    setMode('select'); return;
   }
   if (S.mode === 'relocate') {   // traslado: cada click agrega un punto de la ruta
     if (S.relocate && S.relocate.pts.length < 50) S.relocate.pts.push([+wx.toFixed(2), +wy.toFixed(2)]);
@@ -152,6 +160,8 @@ $('#zrule').onclick = () => setMode(S.mode === 'measure' ? 'select' : 'measure')
 document.addEventListener('keydown', e => {
   if (!$('#modal').hidden) { if (e.key === 'Escape') { e.preventDefault(); closeModal(); } return; }
   if (/** @type {HTMLElement} */ (e.target).closest?.('input,select,textarea,[contenteditable]:not([contenteditable="false"]),[role="textbox"]')) return;
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); return; }
   if (e.key === 'Delete') { if (deleteSelected()) e.preventDefault(); return; }
   if (e.key === 'Escape') { if (S.preview) cancelPlacement(); else { if (S.multi.length) { S.multi = []; renderSel(); } setMode('select'); } }
   if (e.key === 'Enter') { if (S.preview) confirmPlacement(); else if (S.mode === 'route') finishRoute(); else if (S.mode === 'relocate') finishRelocate(); }
@@ -165,20 +175,20 @@ function showTip(sx, sy) {
   const tip = $('#tip'); const h = hitTest(sx, sy); let txt = '';
   const [wx, wy] = toW(sx, sy);
   if (h && h.kind === 'thr') {
-    const th = S.threats.find(t => t.id === h.id); const dv = isDefenderView();
-    const by = Object.keys(th.det).filter(k => S.t - th.det[k] < 12).map(k => uLabel(S.units.find(u => u.id == k))).join(', ') || 'nadie';
+    const Q = viewState(), th = Q.threats.find(t => t.id === h.id); const dv = !Q.replay && isDefenderView();
+    const by = Object.keys(th.det).filter(k => th.det[k] <= Q.t && Q.t - th.det[k] < 12).map(k => uLabel(Q.units.find(u => u.id == k))).join(', ') || 'nadie';
     if (dv) {
       // solo lo que sabe la defensa: posición y velocidad estimadas por la pista, edad del último reporte
-      const c = contactOf(th, S.t); if (!c) return;
+      const c = contactOf(th, Q.t); if (!c) return;
       txt = 'Pista #' + th.id + (c.lost ? ' · perdida hace ' + Math.round(c.age) + ' s' : '') + '\nAlt: ' + Math.round(c.z) + ' m (' + Math.round(c.z - surf(c.x, c.y)) + ' AGL)\nVel: ' + kmh(c.v) + ' · ' + mach(c.v) + ' (estimada)\nDetectada por: ' + by;
     } else {
-      const p = th.p, v = speedAt(th, S.t);
+      const p = th.p, v = speedAt(th, Q.t);
       txt = label(th) + '\nAlt: ' + Math.round(p.z) + ' m (' + Math.round(p.z - surf(p.x, p.y)) + ' AGL)\nVel: ' + kmh(v) + ' · ' + mach(v) + '\nA ' + p.rem.toFixed(1) + ' km del blanco' + (S.started && !S.replay && isAttackerView() ? '' : '\nDetectada por: ' + by);   // el atacante no sabe qué sensores lo ven
     }
   } else if (h && h.kind === 'def') {
-    const u = (S.started ? S.units : S.setup.defs).find(u => u.id === h.id); txt = (u.name || D(u).short) + '\n' + D(u).name;
+    const u = viewState().units.find(u => u.id === h.id); txt = (u.name || D(u).short) + '\n' + D(u).name;
   } else if (h && h.kind === 'obj') {
-    const g = (S.started ? S.objs : S.setup.objs).find(v => v.id === h.id), hp = g.hp ?? g.maxHp;
+    const g = viewState().objs.find(v => v.id === h.id), hp = g.hp ?? g.maxHp;
     txt = 'OBJETIVO: ' + g.name + '\n' + TARGET_TYPES[g.type].name + (S.started && !S.replay && isAttackerView() ? '\nDaño: sin evaluar (vista del atacante)' : '\nHP ' + hp + ' / ' + g.maxHp + ' · ' + TARGET_STATUS[g.status || 'operational']);
   } else if (MAP && wx >= 0 && wy >= 0 && wx <= MAP.wKm && wy <= MAP.hKm) {
     const e = elev(wx, wy), ll = latlon(wx, wy);

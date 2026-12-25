@@ -6,6 +6,7 @@
 // como única autoridad de munición. La guardia se juega en el mapa del juego, en vista del defensor,
 // avanzada por el puente de combate de Codex (lib/port-combat.mjs) en lugar del paso normal del motor.
 // Ver docs/ARQUITECTURA.md ("Campaña").
+import { LIVE_RULES, playOrders } from '../sim/orders.js';
 import { esc } from '../util/format.js';
 import { S } from '../sim/state.js';
 import { builtinMap, MAP } from '../physics/terrain.js';
@@ -23,6 +24,9 @@ import { toast } from './modes.js';
 
 /** @type {any} */ let operation = null;
 /** @type {any} */ let combat = null;
+/** Lo necesario para rehacer la guardia en curso: la campaña antes de iniciarla y la semilla. */
+/** @type {{ operation: string, seed: number } | null} */ let guard = null;
+const GUARD_FORMAT = 'cielo-cerrado/guardia';
 let serial = 0, message = '';
 const nextId = p => `${p}-${Date.now()}-${++serial}`;
 const hms = n => `${Math.floor(n / 3600)} h ${String(Math.floor(n % 3600 / 60)).padStart(2, '0')} min`;
@@ -96,28 +100,65 @@ export function openCampaign() {
   if (v.phase === 'planning') body += planning(v);
   if (v.debrief) body += `<h3>Parte de cierre</h3><p><b>${RESULT[v.debrief.result] || esc(v.debrief.result)}</b>. ${esc(v.debrief.summary || '')}</p><ul>${v.assets.map(a => `<li>${esc(a.engineName)}: ${a.hp}/${a.maxHp} HP</li>`).join('')}</ul>`;
   const btns = [];
+  if (v.phase === 'active' && campaignBattle()) btns.push('<button class="btn" id="cSaveMid">Guardar la guardia a mitad de camino</button>');
   if (v.phase === 'planning') btns.push('<button class="btn pri" id="cStart">Iniciar guardia en el mapa</button>');
   if (v.phase === 'debrief') btns.push('<button class="btn pri" id="cNext">Continuar campaña</button>');
   if (v.phase !== 'active') btns.push('<button class="btn" id="cSave">Descargar partida</button><label class="btn" for="cLoad">Cargar partida</label><input id="cLoad" type="file" accept=".json,application/json" hidden><button class="btn danger" id="cQuit">Abandonar campaña</button>');
   openModal(`${head}<div class="bd">${note}${err}${body}<div class="row">${btns.join('')}</div></div>`, openCampaign);
-  if ($('#cStart')) $('#cStart').onclick = () => act(startBattle);
+  if ($('#cStart')) $('#cStart').onclick = () => act(() => startBattle());
   if ($('#cNext')) $('#cNext').onclick = () => act(() => { operation = continueOperations(operation, nextId('continue')); });
+  if ($('#cSaveMid')) $('#cSaveMid').onclick = () => {
+    if (!guard) return;
+    download(JSON.stringify({ format: GUARD_FORMAT, operation: guard.operation, seed: guard.seed, t: S.t, rules: S.startRules, orders: S.orders }), 'cielo-guardia-odesa.json');
+  };
   if ($('#cSave')) $('#cSave').onclick = () => act(() => {
-    const url = URL.createObjectURL(new Blob([saveOperations(operation)], { type: 'application/json' })), a = document.createElement('a');
-    a.href = url; a.download = 'cielo-campana-odesa.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    download(saveOperations(operation), 'cielo-campana-odesa.json');
   });
   if ($('#cQuit')) $('#cQuit').onclick = () => { if (window.confirm('¿Abandonar la campaña? Lo que no hayas descargado se pierde.')) { operation = null; message = ''; openCampaign(); } };
   bindLoad();
   bindPlanning(v);
 }
 
+function download(text, name) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a');
+  a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Lee una partida guardada a mitad de guardia, o null si es otro archivo. */
+function midGuard(txt) {
+  try { const v = JSON.parse(txt); return v?.format === GUARD_FORMAT ? v : null; } catch { return null; }
+}
+
+/**
+ * Rehace una guardia guardada: la corrida es determinista (misma campaña, misma semilla, sin órdenes en
+ * medio), así que se vuelve a simular hasta el instante guardado y queda en pausa.
+ */
+function restoreGuard(v) {
+  if (typeof v.operation !== 'string' || !Number.isSafeInteger(v.seed) || v.seed < 1 || !(v.t >= 0 && v.t <= 36000)) throw Error('La partida a mitad de guardia está incompleta.');
+  const r = loadOperations(v.operation, 'ua');
+  if (r.definition.id !== 'odessa-resource-campaign' || r.phase !== 'planning') throw Error('Esta pantalla no puede rehacer esa guardia.');
+  const orders = v.orders ?? [];
+  if (!Array.isArray(orders) || orders.length > 100000 || !orders.every(o => o && o.t >= 0 && (o.k === 'move' || LIVE_RULES.includes(o.k)))) throw Error('Las órdenes guardadas no son válidas.');
+  operation = r; startBattle(v.seed);
+  // las reglas con las que arrancó la guardia y, después, cada orden en su instante
+  for (const k of LIVE_RULES) if (v.rules?.[k] !== undefined) S.startRules[k] = S[k] = v.rules[k];
+  S.script = orders.map(o => ({ ...o }));
+  while (combat && S.t < v.t - 1e-9) if (!combat.step()) break;
+  playOrders();   // las dadas en pausa, justo antes de guardar
+  if (combat) { operation = combat.getOperation(); if (operation.phase !== 'active') combat = null; }
+  S.running = false; markLogDirty(); renderAll(); updatePlay();
+  if (combat) toast('Guardia recuperada, en pausa. Tocá Seguir.');
+}
+
 function bindLoad() {
   const inp = /** @type {HTMLInputElement | null} */ ($('#cLoad')); if (!inp) return;
   inp.onchange = async () => {
     const f = inp.files?.[0]; if (!f) return; const txt = await f.text();
+    const mid = midGuard(txt);
     act(() => {
+      if (mid) { restoreGuard(mid); return; }
       const r = loadOperations(txt, 'ua');
-      if (r.phase === 'active') throw Error('Esta pantalla no restaura una guardia en curso: guardá en preparación o en el parte.');
+      if (r.phase === 'active') throw Error('Ese archivo quedó a mitad de guardia sin semilla: usá "Guardar la guardia a mitad de camino".');
       if (r.definition.id !== 'odessa-resource-campaign') throw Error('Esta pantalla admite la campaña de Odesa.');
       operation = r;
     });
@@ -157,11 +198,13 @@ function bindPlanning(v) {
 }
 
 /** Arranca la guardia en el mapa del juego, en vista del defensor (no se ve lo que la defensa no sabe). */
-function startBattle() {
+function startBattle(seed = operation.history.length + 1) {
+  guard = { operation: saveOperations(operation), seed };
   const key = operationMission(operation).mapKey;
   if (MAP?.key !== key) applyMap(builtinMap(key));
-  combat = startPortCombat(operation, operation.history.length + 1);   // carga el escenario y arranca el motor
+  combat = startPortCombat(operation, seed);   // carga el escenario y arranca el motor
   operation = combat.getOperation();
+  S.seed = null;   // la guardia lleva su propia semilla: el debrief no ofrece repetir la de una corrida anterior
   if (MAP) applyMap(MAP);   // el puente vuelve a cargar el mapa: se repinta el relieve
   const view = /** @type {HTMLSelectElement} */ ($('#view')); view.value = 'def';
   S.sel = null; S.multi = []; S.running = true; S.auto = true;

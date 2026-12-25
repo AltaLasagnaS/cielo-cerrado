@@ -1,5 +1,6 @@
 // @ts-check
 // Pestaña "Defensa": catálogo de sistemas para ubicar, mando y control, y opciones de cobertura.
+import { giveOrder } from '../../sim/orders.js';
 import { DEFENSES, THREATS, C2_LEVELS, WEATHER, TIMES_OF_DAY, GATEWAYS } from '../../data/index.js';
 import { esc } from '../../util/format.js';
 import { S } from '../../sim/state.js';
@@ -42,6 +43,9 @@ export function renderDef() {
       <div class="field" title="El tiempo puede cambiar durante la noche: a los minutos indicados pasa al estado elegido (por ejemplo, entra una tormenta)."><label for="optWx2">Después cambia a</label><select id="optWx2" class="sel"><option value="">(no cambia)</option>${Object.entries(WEATHER).map(([k, W]) => `<option value="${k}" ${S.wxPlan[0]?.weather === k ? 'selected' : ''}>${esc(W.name)}</option>`).join('')}</select></div>
       <div class="field"><label for="optWxT">A los (minutos)</label><input id="optWxT" class="inp" type="number" min="1" max="600" value="${Math.round((S.wxPlan[0]?.t ?? 1800) / 60)}"></div>
       <div class="field" title="Viento en superficie (a 10 m), igual en todo el mapa; arriba sopla más (≈1,9 veces a 1.000 m). Los drones y misiles de crucero vuelan a su velocidad respecto del aire: con viento de frente tardan más y con viento de cola llegan antes. A un Shahed (≈185 km/h) le pesa mucho; a un misil de crucero, poco. No afecta a balísticos ni planeadoras."><label for="optWind">Viento ${infoBtn('clima')}</label><span class="val" id="windVal">${windTxt()}</span><input type="range" id="optWind" min="0" max="30" step="1" value="${S.wind.v}"></div>
+      <h4 title="Celdas donde el tiempo es distinto del general (una tormenta de 15 km, un banco de niebla, un claro). Adentro manda la zona: la lluvia atenúa el radar solo en el tramo del camino que la cruza; la niebla o las nubes en el lugar del sensor o del blanco tapan la óptica.">Zonas de clima</h4>
+      ${(S.wxZones || []).map((z, i) => `<div class="row wxz"><select class="sel" data-zw="${i}" aria-label="Clima de la zona ${i + 1}">${Object.entries(WEATHER).map(([k, W]) => `<option value="${k}" ${z.weather === k ? 'selected' : ''}>${esc(W.name)}</option>`).join('')}</select><input class="inp" type="number" min="0.5" max="300" step="0.5" style="width:64px" data-zr="${i}" value="${z.r}" aria-label="Radio de la zona ${i + 1} (km)"> km <button class="btn sm" data-zx="${i}" aria-label="Quitar la zona ${i + 1}">✕</button></div>`).join('') || '<p class="hint">Ninguna: el tiempo es el mismo en todo el mapa.</p>'}
+      <div class="row"><select id="optZw" class="sel" aria-label="Clima de la zona nueva">${Object.entries(WEATHER).map(([k, W]) => `<option value="${k}" ${k === 'tormenta' ? 'selected' : ''}>${esc(W.name)}</option>`).join('')}</select><button class="btn sm" id="optZadd">Ubicar zona en el mapa</button></div>
       <div class="field"><label for="optWindFrom">Sopla desde</label><select id="optWindFrom" class="sel">${WIND_DIRS.map(([n, a]) => `<option value="${a}" ${S.wind.from === a ? 'selected' : ''}>${n} (${a}°)</option>`).join('')}</select></div>
     </div>
     <div class="grp"><h3>Cobertura de radar ${infoBtn('horizon')} ${infoBtn('los')}</h3>
@@ -57,14 +61,19 @@ export function renderDef() {
   };
   $('#optC2').onchange = e => { if (S.started) { toast('Reiniciá para cambiar el mando y control.'); e.target.value = S.c2; return; } S.c2 = e.target.value; $('#c2Info').textContent = C2_LEVELS[S.c2].desc; renderSel(); };
   for (const c of el.querySelectorAll('.optGw')) c.onchange = e => { if (S.started) { toast('Reiniciá para cambiar las pasarelas.'); e.target.checked = !e.target.checked; return; } const k = e.target.dataset.gw; S.gateways = e.target.checked ? [...new Set([...S.gateways, k])] : S.gateways.filter(x => x !== k); };
-  $('#optDoc').onchange = e => { S.doctrine = e.target.value; };
-  $('#optDecoy').onchange = e => { S.ignoreDecoys = e.target.checked; };
-  $('#optFR').oninput = e => { S.fireRange = +e.target.value / 100; $('#frVal').textContent = e.target.value + '%'; };
+  $('#optDoc').onchange = e => { giveOrder('doctrine', e.target.value); };
+  $('#optDecoy').onchange = e => { giveOrder('ignoreDecoys', e.target.checked); };
+  $('#optFR').oninput = e => { giveOrder('fireRange', +e.target.value / 100); $('#frVal').textContent = e.target.value + '%'; };
   $('#optWx').onchange = e => { if (S.started) { toast('Reiniciá para cambiar el clima.'); e.target.value = S.weather; return; } S.weather = e.target.value; $('#wxInfo').textContent = WEATHER[S.weather].desc; schedCov(); };
   $('#optTod').onchange = e => { if (S.started) { toast('Reiniciá para cambiar el momento del día.'); e.target.value = S.tod; return; } S.tod = e.target.value; $('#todInfo').textContent = TIMES_OF_DAY[S.tod].desc; schedCov(); };
   const setPlan = () => { const w = $('#optWx2').value, m = +$('#optWxT').value; S.wxPlan = w && Number.isFinite(m) && m >= 1 && m <= 600 ? [{ t: Math.round(m * 60), weather: w }] : []; };
   $('#optWx2').onchange = e => { if (S.started) { toast('Reiniciá para cambiar el clima.'); e.target.value = S.wxPlan[0]?.weather ?? ''; return; } setPlan(); };
   $('#optWxT').onchange = e => { if (S.started) { toast('Reiniciá para cambiar el clima.'); return; } setPlan(); };
+  const zLock = () => { if (!S.started) return false; toast('Reiniciá para cambiar las zonas de clima.'); renderDef(); return true; };
+  for (const s of el.querySelectorAll('[data-zw]')) s.onchange = e => { if (zLock()) return; S.wxZones[+e.target.dataset.zw].weather = e.target.value; draw(); };
+  for (const s of el.querySelectorAll('[data-zr]')) s.onchange = e => { if (zLock()) return; const v = +e.target.value; if (!(v >= 0.5 && v <= 300)) { toast('El radio va de 0,5 a 300 km.'); renderDef(); return; } S.wxZones[+e.target.dataset.zr].r = v; draw(); };
+  for (const b of el.querySelectorAll('[data-zx]')) b.onclick = () => { if (zLock()) return; S.wxZones.splice(+b.dataset.zx, 1); renderDef(); draw(); };
+  $('#optZadd').onclick = () => { if (zLock()) return; if ((S.wxZones || []).length >= 20) { toast('Hasta 20 zonas de clima.'); return; } setMode('placeWx', $('#optZw').value); };
   const windLock = (e, v) => { if (!S.started) return false; toast('Reiniciá para cambiar el viento.'); e.target.value = v; return true; };
   $('#optWind').oninput = e => { if (windLock(e, S.wind.v)) return; S.wind = { ...S.wind, v: +e.target.value }; $('#windVal').textContent = windTxt(); };
   $('#optWindFrom').onchange = e => { if (windLock(e, S.wind.from)) return; S.wind = { ...S.wind, from: +e.target.value }; $('#windVal').textContent = windTxt(); };
@@ -74,4 +83,4 @@ export function renderDef() {
   renderCovInfo();
 }
 /** Texto explicativo bajo las opciones de cobertura (incluye el % cubierto). */
-export function renderCovInfo() { const el = $('#covInfo'); if (!el) return; const T = THREATS[S.covRef]; el.innerHTML = `Turquesa: al menos un sensor ve un <b>${esc(T.short)}</b> a <b>${S.covAgl} m</b> sobre el terreno (más intenso = 2+ sensores). Oscuro: hueco de cobertura. ${S.covStat ? 'Cubierto: <b>' + S.covStat.pct + '%</b> del mapa.' : ''}`; }
+export function renderCovInfo() { const el = $('#covInfo'); if (!el) return; const T = THREATS[S.covRef]; el.innerHTML = `${S.covStat?.operative ? '<b>Cobertura operativa</b> (radares encendidos y desplegados en este instante).' : '<b>Cobertura potencial</b> (para planificar).'} Turquesa: al menos un sensor ve un <b>${esc(T.short)}</b> a <b>${S.covAgl} m</b> sobre el terreno (más intenso = 2+ sensores). Oscuro: hueco de cobertura. ${S.covStat ? 'Cubierto: <b>' + S.covStat.pct + '%</b> del mapa.' : ''}`; }

@@ -3,6 +3,7 @@
 // Bucle de paso fijo: la interfaz llama a step(dt) con dt ≤ 0,25 s de tiempo simulado.
 // Cada paso: lanzamientos → movimiento/señuelos/GNSS → barridos de sensores → decisiones de tiro
 // → resolución de interceptores → fin de corrida. Ver docs/ARQUITECTURA.md.
+import { liveRules, playOrders } from './orders.js';
 import { D, JAMMERS, JAM_MODES, TARGET_STATUS, UNIT_TARGET, UNIT_DAMAGE, UNIT_COMP_AT, datalinksOf } from '../data/index.js';
 import { classify, classifyGain, classifyTau } from '../physics/decoys.js';
 import { money } from '../util/format.js';
@@ -14,41 +15,50 @@ import { buildThreat, posAt, speedAt } from '../physics/kinematics.js';
 import { trackVel, predictAt, lastSeen } from '../physics/track.js';
 import { gnssNavError, crpaOverwhelmed } from '../physics/navigation.js';
 import { profileOf, timeTo } from '../physics/interceptor.js';
-import { RADAR_GUID, isTBM, trackOK, reactionStart, solve, arrivalReach, trackKeys, ownKey, calcPk, effectiveC2, unitC2, netPk, cpOf, netKey } from '../physics/engagement.js';
+import { RADAR_GUID, GUIDED, isTBM, trackOK, reactionStart, solve, arrivalReach, trackKeys, ownKey, calcPk, effectiveC2, unitC2, netPk, cpOf, netKey } from '../physics/engagement.js';
 import { C2_LEVELS } from '../data/index.js';
 import { damageAt, targetStatus } from '../physics/damage.js';
 import { azOf } from '../util/math.js';
 import { S, newStats } from './state.js';
 import { hooks } from './hooks.js';
 import { log, event, label, uLabel, pista } from './log.js';
-import { recReset, recUnit, recObj } from './replay.js';
+import { recReset, recStart, recUnit, recObj, recJam } from './replay.js';
 import { ewStep } from './ew.js';
-import { wxNow, wxReset, wxStep } from './weather-now.js';
+import { wxNow, wxReset, wxStep, wxPath } from './weather-now.js';
 import { noteSeen, noteObs, emitting, isEmitter, noteFix } from './contacts.js';
 import { mobStep } from './mobility.js';
+import { noShot, didShoot } from './diag.js';
 
 /** Arma la corrida a partir de S.setup: copia unidades y jammers y programa todos los lanzamientos. */
 export function startSim() {
   S.units = S.setup.defs.map(d => ({ ...d, moves: d.moves ? structuredClone(d.moves) : undefined, mob: null, alive: true, hp: d.hp ?? UNIT_TARGET.hp, dmgRadar: !!d.dmgRadar, dmgLauncher: !!d.dmgLauncher, magLeft: d.mag, reserveLeft: d.reserve ?? 0, reloadUntil: null, nextScan: rnd() * 2, avail: {}, active: 0, nextEval: 0 }));
   S.jamsLive = S.setup.jams.map(j => ({ ...j, _losMap: {}, hp: UNIT_TARGET.hp })); S.hoj = []; S.ewNext = 0; wxReset();
   S.objs = S.setup.objs.map(g => { const hp = g.hpNow ?? g.maxHp; return { ...g, hp, status: targetStatus(hp, g.maxHp), hits: 0, dmgBy: {} }; });
-  S.threats = []; S.ints = []; S.fx = []; S.impacts = []; S.stats = newStats(); S.log = []; S.events = []; S.arrivals = [];
+  S.threats = []; S.ints = []; S.fx = []; S.impacts = []; S.stats = newStats(); S.log = []; S.events = []; S.arrivals = []; S.diag = {};
   S.pending = []; recReset();
+  S.orders = []; S.script = null; S.startRules = liveRules();
   for (const sv of S.setup.salvos) {
     let t0 = sv.tStart || 0;
     if (sv.sync) { const probe = buildThreat(sv, 0, 0, S.wind); t0 = Math.max(0, (sv.tArrive || 0) - probe.ft); }
     for (let k = 0; k < sv.count; k++) S.pending.push(buildThreat(sv, k, t0 + k * (sv.interval || 0), S.wind));
   }
   S.pending.sort((a, b) => a.tLaunch - b.tLaunch);
-  S.t = 0; S.started = true;
+  S.t = 0; S.started = true; recStart();
   log('d', 'Inicio de la simulación: ' + S.pending.length + ' amenazas programadas, ' + S.units.length + ' unidades de defensa.');
 }
 
 /** Vuelve al modo edición: descarta la corrida (el setup queda intacto). */
-export function resetState() { S.rec = null; S.replay = null; S.autoPhase = 'calm'; S.running = false; S.started = false; S.t = 0; S.units = []; S.jamsLive = []; S.hoj = []; S.ewNext = 0; S.wxLive = null; S.wxIdx = 0; S.objs = []; S.events = []; S.arrivals = []; S.pending = []; S.threats = []; S.ints = []; S.fx = []; S.impacts = []; S.stats = newStats(); S.log = []; }
+export function resetState() { S.rec = null; S.replay = null; S.autoPhase = 'calm'; S.running = false; S.started = false; S.t = 0; S.units = []; S.jamsLive = []; S.hoj = []; S.ewNext = 0; S.wxLive = null; S.wxIdx = 0; S.objs = []; S.events = []; S.arrivals = []; S.pending = []; S.threats = []; S.ints = []; S.fx = []; S.impacts = []; S.stats = newStats(); S.log = []; S.diag = {}; }
+
+/**
+ * ¿Terminó la corrida? Sin lanzamientos pendientes, amenazas en vuelo ni misiles propios por llegar
+ * (incluidos los home-on-jam). Es la única condición de fin: motor, Monte Carlo y controles usan esta.
+ */
+export const runOver = () => !S.pending.length && S.threats.every(th => !th.alive) && S.ints.every(i => i.done) && (S.hoj || []).every(h => h.done);
 
 /** Avanza la simulación dt segundos. */
 export function step(dt) {
+  playOrders();   // órdenes de una corrida que se está rehaciendo
   const t = S.t + dt; S.t = t;
   wxStep(t);
   mobStep(t);   // traslados de unidades (sim/mobility.js)
@@ -99,7 +109,7 @@ export function step(dt) {
     if (!emitting(u, t)) continue;   // control de emisiones: un radar apagado no ve (ni se delata)
     if (t < u.nextScan) continue; u.nextScan = t + d.radar.scan;
     if (isEmitter(d.radar)) { u.emitFrom ??= t; noteFix(u, t); }   // desde acá el atacante lo puede ubicar por su emisión
-    const r = d.radar, uz = antZ(u), wx = wxNow();
+    const r = d.radar, uz = antZ(u), wx0 = wxNow(), zoned = S.wxZones?.length > 0;
     // capacidad de seguimiento (radar.tracks): pistas abiertas + falsos blancos DRFM; una pista nueva no
     // entra si está lleno (las abiertas se mantienen)
     const keep = r.scan * 2 + 0.6, cap = r.tracks ?? Infinity, fake = falseTracks(u, S.jamsLive);
@@ -109,6 +119,7 @@ export function step(dt) {
     for (const th of S.threats) {
       if (!th.alive || !th.p) continue; const p = th.p;
       const dx = p.x - u.x, dy = p.y - u.y, dh = Math.hypot(dx, dy);
+      const wx = zoned ? wxPath(u.x, u.y, p.x, p.y) : wx0;   // clima por zonas: el del camino de este eco
       let ok = false;
       if (r.band === 'ACU') { ok = th.cls === 'dron' && dh <= detR(u, th, 0, 1, wx) && (p.z - surf(p.x, p.y)) <= (r.altMax || 3000); }
       else {
@@ -173,8 +184,15 @@ export function step(dt) {
   // la batería sigue al blanco mientras su misil vuela: si su pista lo muestra por debajo de su piso de
   // enfrentamiento (sam.altMin), sabe que no va a llegar, aborta y libera el blanco para otra unidad
   for (const it of S.ints) {
-    if (it.done || it.phantom || t < it.tL || !it.th.alive || !it.u.alive) continue;
-    const sm = D(it.u).sam; if (sm.guid === 'cañón' || !sm.altMin) continue;
+    if (it.done || it.phantom || t < it.tL || !it.th.alive) continue;
+    const sm = D(it.u).sam;
+    // guiado por el radar de la batería (TVM, SARH, mando): si cae o deja de emitir, el misil queda sin guía
+    if (GUIDED.includes(sm.guid) && (!it.u.alive || !emitting(it.u, t))) {
+      it.done = true; it.u.active = Math.max(0, it.u.active - 1); it.aborted = t; it.tH = t; recUnit(it.u);
+      log('x', it.shot + ' de ' + uLabel(it.u) + ' pierde la guía: ' + (it.u.alive ? 'su radar dejó de emitir.' : 'su batería fue destruida.'), 'def');
+      continue;
+    }
+    if (!it.u.alive || sm.guid === 'cañón' || !sm.altMin) continue;
     const s = lastSeen(it.th, trackKeys(it.u, it.th, t, it.c2, S.gateways)); if (!s || s.t <= it.tL) continue;
     if (s.z - surf(s.x, s.y) >= sm.altMin) continue;
     it.done = true; it.u.active = Math.max(0, it.u.active - 1); it.aborted = t; it.tH = t;   // la repetición lo deja de dibujar acá
@@ -182,25 +200,28 @@ export function step(dt) {
   }
   // enfrentamientos (cada 1 s simulado por unidad)
   for (const u of S.units) {
-    if (!u.alive || !D(u).sam || u.mob || u.dmgLauncher || u.magLeft <= 0) continue;
+    if (!u.alive || !D(u).sam) continue;
+    if (u.mob || u.dmgLauncher || u.magLeft <= 0) {
+      // no puede tirar: se anota para el diagnóstico (con su propio reloj, para no mover el de tiro)
+      if (t >= (u.diagAt ?? 0)) { u.diagAt = t + 1; const why = u.mob ? 'moving' : u.dmgLauncher ? 'launcher' : 'ammo'; for (const th of S.threats) noShot(u, th, why); }
+      continue;
+    }
     if (t < u.nextEval) continue; u.nextEval = t + 1;
     engage(u, t);
   }
   // interceptores que llegan al punto de encuentro
   for (const it of S.ints) {
     if (it.done || t < it.tH) continue;
-    it.done = true; const u = it.u; u.active = Math.max(0, u.active - 1);
+    it.done = true; const u = it.u; u.active = Math.max(0, u.active - 1); recUnit(u);
     if (it.phantom) { log('x', it.shot + ' de ' + uLabel(u) + ' no encuentra nada: era un falso blanco.', 'def'); continue; }
     const th = it.th;
     if (!th.alive) { log('d', it.shot + ' de ' + uLabel(u) + ': blanco ya destruido, autodestrucción.', 'def'); continue; }
-    // guiado por el radar de la batería (SARH, TVM, mando): si la batería cayó, el misil queda sin guía
-    if (!u.alive && RADAR_GUID.includes(D(u).sam.guid)) { log('x', it.shot + ' de ' + uLabel(u) + ' pierde la guía: su batería fue destruida.', 'def'); continue; }
     // salió hacia el punto previsto: si el blanco cambió de rumbo o de altura más de lo que cubre su energía, no llega
     const reach = arrivalReach(u, th, t, it.kin ?? null);
     if (!reach.ok) { log('x', it.shot + ' de ' + uLabel(u) + ' no alcanza a ' + label(th) + ': el blanco no estaba donde se lo esperaba.', 'def', it.shot + ' de ' + uLabel(u) + ' no alcanza a la ' + pista(th) + ': no estaba donde se la esperaba.'); S.fx.push({ x: it.px, y: it.py, rt: performance.now(), c: '#8a9aac' }); continue; }
     const pk = calcPk(u, th, t, S.jamsLive, it.f == null ? null : reach.f) * (it.remote ? C2_LEVELS[it.c2].remotePk * (it.gw ?? 1) : 1);   // error de posición de la pista de red (y de la pasarela)
     if (rnd() < pk) {
-      th.alive = false; th.killed = true; th.tEnd = t; S.stats.killed++; if (th.isDecoy) S.stats.decoysKilled++;
+      th.alive = false; th.killed = true; th.tEnd = t; th.lostAt = t; S.stats.killed++; if (th.isDecoy) S.stats.decoysKilled++;
       const p = th.p || it; S.fx.push({ x: p.x, y: p.y, rt: performance.now(), c: '#6fd08c' });
       log('k', uLabel(u) + ' derriba ' + label(th) + (th.isDecoy ? ' (era señuelo)' : '') + ' — Pk ' + Math.round(pk * 100) + '%.', 'def', uLabel(u) + ' derriba la ' + pista(th) + ' — Pk ' + Math.round(pk * 100) + '%.');
       event('Primer derribo: ' + uLabel(u) + ' derriba ' + label(th), 'firstKill');
@@ -211,11 +232,14 @@ export function step(dt) {
   }
   if (S.ints.length > 400) S.ints = S.ints.filter(i => !i.done || t - i.tH < 3);
   // fin
-  if (!S.pending.length && S.threats.every(th => !th.alive) && S.ints.every(i => i.done) && S.started) {
+  if (runOver() && S.started) {
     event('Fin: no quedan amenazas en vuelo', 'end');
     if (S.running) { S.running = false; hooks.onEnd(); const st = S.stats; log('d', `Fin: ${st.killed} derribos, ${st.hits} impactos en blanco, ${st.misses} fuera de blanco. Costo defensa ${money(st.defCost)} vs ataque ${money(st.atkCost)}.`); }
   }
 }
+
+/** Motivo del último "no puede" de canEngage o solveFor (claves de sim/diag.js#WHY). */
+let lastWhy = '';
 
 /**
  * ¿Puede u enfrentar a th ahora? Revisa pista (propia o de red), tiempo de reacción, coordinación,
@@ -224,37 +248,42 @@ export function step(dt) {
  * de inicio de la reacción. → { sol, remote } o null.
  */
 function canEngage(u, th, t, c2, probe) {
+  const no = w => { lastWhy = w; return null; };
   const d = D(u), sm = d.sam;
-  if (!u.alive || !sm || u.dmgLauncher || u.magLeft <= 0 || u.active >= sm.ch) return null;   // lanzador dañado: no lanza
+  if (!u.alive || !sm || u.mob || u.dmgLauncher || u.magLeft <= 0) return no('ammo');
+  if (u.active >= sm.ch) return no('channels');   //   // trasladándose o con el lanzador dañado: no lanza
   if (!th.alive || !th.p || th.firstDet === null) return null;
-  const maxR = isTBM(th) ? sm.maxRtbm : sm.maxR; if (!maxR) return null;
-  if (u.noDrones && th.cls === 'dron') return null;
-  const sn = th.seen ?? th.p; if (Math.hypot(sn.x - u.x, sn.y - u.y) > maxR + 120) return null;   // filtro grueso con la última posición vista
-  if (!trackOK(u, th, t, c2, S.gateways)) { if (!probe) delete u.avail[th.id]; return null; }
+  const maxR = isTBM(th) ? sm.maxRtbm : sm.maxR; if (!maxR) return no('tbm');
+  if (u.noDrones && th.cls === 'dron') return no('drone');
+  const sn = th.seen ?? th.p; if (Math.hypot(sn.x - u.x, sn.y - u.y) > maxR + 120) return no('envelope');   // filtro grueso con la última posición vista
+  if (!trackOK(u, th, t, c2, S.gateways)) { if (!probe) delete u.avail[th.id]; return no('track'); }
   let av = u.avail[th.id];
   if (av === undefined) { av = reactionStart(th, t, c2, u); if (!probe) u.avail[th.id] = av; }
-  if (t - av < sm.react * (u.dmgRadar ? UNIT_DAMAGE.react : 1)) return null;   // radar de tiro dañado: reacción más lenta
+  if (t - av < sm.react * (u.dmgRadar ? UNIT_DAMAGE.react : 1)) return no('reaction');   // radar de tiro dañado: reacción más lenta
   const flying = (th.fly || []).filter(i => !i.done);
-  if (C2_LEVELS[c2].deconf ? flying.some(i => cpOf(i.u) === cpOf(u)) : flying.some(i => i.u === u)) return null;   // la coordinación es dentro del puesto de mando
+  if (C2_LEVELS[c2].deconf ? flying.some(i => cpOf(i.u) === cpOf(u)) : flying.some(i => i.u === u)) return no('taken');   // la coordinación es dentro del puesto de mando
   // doctrina de señuelos: la de la unidad (u.decoyDoc) o, si hereda, la general; decide con la clasificación
   // conocida (th.clsAs), no con la identidad real
   const ign = u.decoyDoc === 'ignorar' ? true : u.decoyDoc === 'tirar' ? false : S.ignoreDecoys;
-  if (ign && th.clsAs === 'señuelo') return null;
+  if (ign && th.clsAs === 'señuelo') return no('decoy');
   return { pre: true };
 }
 
 /** Segunda mitad de canEngage (lo caro): solución de tiro y cobertura del punto de encuentro. */
 function solveFor(u, th, t, c2) {
   const sm = D(u).sam, r = D(u).radar;
-  const sol = solve(u, th, t, S.fireRange ?? 1, trackKeys(u, th, t, c2, S.gateways)); if (!sol) return null;
-  if ((sol.v ?? speedAt(th, t + sol.tau)) > sm.vmaxT) return null;   // velocidad medida (la verdadera solo en balísticos)
+  const no = w => { lastWhy = w; return null; };
+  const sol = solve(u, th, t, S.fireRange ?? 1, trackKeys(u, th, t, c2, S.gateways)); if (!sol) return no('envelope');
+  if ((sol.v ?? speedAt(th, t + sol.tau)) > sm.vmaxT) return no('fast');   // velocidad medida (la verdadera solo en balísticos)
   const remote = !(r && t - (th.det[u.id] ?? -1e9) <= r.scan * 2 + 0.6);
+  // TVM, SARH y mando necesitan su radar encendido para guiar: en silencio no se lanza (aunque llegue una pista)
+  if (GUIDED.includes(sm.guid) && !emitting(u, t)) return no('silent');
   if (RADAR_GUID.includes(sm.guid) && sm.guid !== 'cañón') {
-    if (!los(u.x, u.y, antZ(u), sol.p.x, sol.p.y, sol.p.z)) return null;
+    if (!los(u.x, u.y, antZ(u), sol.p.x, sol.p.y, sol.p.z)) return no('cover');
     // con pista ajena (C2 integrada), su radar tiene que cubrir el punto de encuentro: sector y alcance
     if (remote) {
       const az = azOf(sol.p.x - u.x, sol.p.y - u.y), dk = Math.hypot(sol.p.x - u.x, sol.p.y - u.y, (sol.p.z - antZ(u)) / 1000);
-      if (!inSector(u, az) || dk > detR(u, th, jamJ(u, az, S.jamsLive), 1, wxNow())) return null;
+      if (!inSector(u, az) || dk > detR(u, th, jamJ(u, az, S.jamsLive), 1, wxPath(u.x, u.y, sol.p.x, sol.p.y))) return no('cover');
     }
   }
   return { sol, remote };
@@ -287,6 +316,20 @@ export function canResupply(u) {
 const costPerKill = (u, th, t) => D(u).sam.cost / Math.max(0.01, calcPk(u, th, t, S.jamsLive, null, true));
 
 /**
+ * ¿Podrá v usar su arma contra th? Se pide antes de dejarle el blanco (defensa por capas): en pie,
+ * desplegada, con lanzador, munición y un canal libre (o que va a liberarse) y con de dónde sacar la
+ * pista: su radar o, si está en silencio, la red (solo misiles que no necesitan su radar).
+ */
+function canTakeOver(v, th, t, c2net) {
+  const sm = D(v).sam;
+  if (!v.alive || !sm || v.mob || v.dmgLauncher || v.magLeft <= 0 || (v.noDrones && th.cls === 'dron')) return false;
+  if (v.active >= sm.ch && !S.ints.some(i => i.u === v && !i.done)) return false;
+  if (emitting(v, t) || (v.emcon === 'alerta' && v.c2 !== 'desconectada')) return true;
+  const share = C2_LEVELS[unitC2(v, c2net)].share;
+  return v.link !== false && !RADAR_GUID.includes(sm.guid) && (share === 'track' || share === 'fire');
+}
+
+/**
  * ¿La trayectoria prevista de th (con las pistas de quien decide; hasta que sale del mapa) pasa por la envolvente de v (90% del
  * alcance, entre su piso y su techo)? Muestrea cada 2 s. Sirve para dejarle un dron a una capa más barata.
  */
@@ -311,32 +354,32 @@ function reaches(v, th, t, keys) {
  */
 export function engage(u, t) {
   const d = D(u), sm = d.sam; const ch = sm.ch;
-  if (u.active >= ch) return;
+  if (u.active >= ch) { for (const th of S.threats) noShot(u, th, 'channels'); return; }
   const cp = cpOf(u), c2net = effectiveC2(S.c2, S.objs, cp), c2 = unitC2(u, c2net), L = C2_LEVELS[c2];
   const cand = [];
   // prioridad: el contacto que antes llega a la batería, según lo que ve la defensa (última posición y
   // velocidad medida); no el tiempo que le falta al arma hasta su blanco, que la defensa no conoce
   const eta = th => { const s = th.seen, v = trackVel(th); return s ? Math.hypot(s.x - u.x, s.y - u.y) * 1000 / Math.max(1, v ? v.v : 1) : Infinity; };
-  for (const th of S.threats) if (canEngage(u, th, t, c2, false)) cand.push([th, eta(th)]);
+  for (const th of S.threats) { if (canEngage(u, th, t, c2, false)) cand.push([th, eta(th)]); else if (th.alive) noShot(u, th, lastWhy); }
   cand.sort((a, b) => a[1] - b[1]);
   // falsos blancos DRFM que pasan la clasificación (JAM_MODES.drfm.fooled): compiten con las pistas reales
   // por los disparos de esta evaluación; si sale uno, la batería gasta una salva en la nada
   const ph = Math.round((u.fake || 0) * JAM_MODES.drfm.fooled);
   if (ph > 0 && u.active < ch && u.magLeft > 0 && rnd() < ph / (ph + cand.length)) phantomShot(u, t);
   for (const [th] of cand) {
-    if (u.active >= ch || u.magLeft <= 0) { const k = uLabel(u), sat = u.magLeft <= 0 ? S.stats.satMag : S.stats.satChannels; sat[k] = (sat[k] || 0) + 1; break; }
-    const f = solveFor(u, th, t, c2); if (!f) continue;
+    if (u.active >= ch || u.magLeft <= 0) { noShot(u, th, u.magLeft <= 0 ? 'ammo' : 'channels'); const k = uLabel(u), sat = u.magLeft <= 0 ? S.stats.satMag : S.stats.satChannels; sat[k] = (sat[k] || 0) + 1; break; }
+    const f = solveFor(u, th, t, c2); if (!f) { noShot(u, th, lastWhy); continue; }
     if (L.best && u.link !== false) {
       // mejor tirador ahora: otra batería con enlace que también puede tirar ya y es mejor
       const mine = shooterScore(u, th, t, f.sol.f);
       const better = S.units.some(v => { if (v === u || v.link === false || cpOf(v) !== cp || !canEngage(v, th, t, unitC2(v, c2net), true)) return false; const fv = solveFor(v, th, t, unitC2(v, c2net)); return !!fv && shooterScore(v, th, t, fv.sol.f) > mine * (th.cls === 'dron' ? 0.999 : 1.001); });
-      if (better) continue;
+      if (better) { noShot(u, th, 'better'); continue; }
       // defensa por capas: un dron se le deja a una capa al menos 2 veces más barata por derribo que
       // tenga munición y por cuya envolvente vaya a pasar antes de llegar
       if (th.cls === 'dron') {
         const cpk = costPerKill(u, th, t), keys = trackKeys(u, th, t, c2, S.gateways);   // la prevé quien decide, con sus pistas
-        const layer = S.units.some(v => v !== u && v.alive && v.link !== false && cpOf(v) === cp && D(v).sam && v.magLeft > 0 && !v.noDrones && D(v).sam.maxR > 0 && costPerKill(v, th, t) * 2 <= cpk && reaches(v, th, t, keys));
-        if (layer) continue;
+        const layer = S.units.some(v => v !== u && v.link !== false && cpOf(v) === cp && canTakeOver(v, th, t, c2net) && D(v).sam.maxR > 0 && costPerKill(v, th, t) * 2 <= cpk && reaches(v, th, t, keys));
+        if (layer) { noShot(u, th, 'layer'); continue; }
       }
     }
     const { sol, remote } = f;
@@ -347,6 +390,7 @@ export function engage(u, t) {
       S.rec?.ints.push(it); u.magLeft--; u.active++; S.stats.shots++; S.stats.defCost += sm.cost; recUnit(u); u.revealed ??= t; noteFix(u, t);   // el lanzamiento la delata (vista del atacante)
       S.stats.byUnit[uLabel(u)] = (S.stats.byUnit[uLabel(u)] || 0) + 1;
     }
+    didShoot(u, th);
     event('Primer interceptor lanzado: ' + uLabel(u) + ' contra ' + label(th), 'firstShot');
     if (u.magLeft === 0) { log('w', uLabel(u) + ' se queda sin munición.', 'def'); event(uLabel(u) + ' se queda sin munición', 'empty:' + u.id); }
     const how = ' — intercepción a ' + sol.r.toFixed(1) + ' km en ' + sol.tau.toFixed(0) + ' s' + (remote ? ' (con pista de la red)' : '') + '.';
@@ -373,7 +417,7 @@ function phantomShot(u, t) {
  * según la distancia y la ojiva (physics/damage.js), haya sido "impacto" o no.
  */
 export function impact(th) {
-  th.alive = false; th.done = true; th.tEnd = S.t;
+  th.alive = false; th.done = true; th.tEnd = S.t; th.lostAt = S.t;   // la defensa ve la caída
   const tg = th.pts[th.pts.length - 1];
   let x = tg[0], y = tg[1];
   if (th.parent) { x += th.off[0]; y += th.off[1]; }
@@ -392,10 +436,8 @@ export function impact(th) {
   if (hit) {
     S.stats.hits++; S.impacts.push({ x, y, k: 'hit', t: S.t });
     S.fx.push({ x, y, rt: performance.now(), c: '#ff5b4d', big: true });
-    let msg = label(th) + ' impacta en el blanco', alt = 'Impacto' + (th.firstDet === null ? ' de un arma no detectada' : ' de la ' + pista(th));
-    // contra una unidad: se apuntó a donde estaba al planear el ataque; si se trasladó (sim/mobility.js),
-    // el impacto la destruye solo si sigue dentro del radio de acierto
-    if (th.targetUnit) { const u = S.units.find(v => v.id === th.targetUnit && v.alive && ((v.x === tg[0] && v.y === tg[1]) || Math.hypot(v.x - x, v.y - y) * 1000 <= (th.T.hitR || (th.cls === 'dron' ? 20 : 50)))); if (u) { u.alive = false; recUnit(u); S.stats.lost++; msg += ' y destruye ' + uLabel(u); alt += ': ' + uLabel(u) + ' destruida'; hooks.onUnitLost(); event(uLabel(u) + ' destruida por ' + label(th), 'lost:' + u.id); } }
+    // contra una unidad no hay regla aparte: el daño sale de la caída (damageUnits), igual que si se apuntara al punto
+    const msg = label(th) + ' impacta en el blanco', alt = 'Impacto' + (th.firstDet === null ? ' de un arma no detectada' : ' de la ' + pista(th));
     log('x', msg + dtxt + '.', 'def', alt + dtxt + '.');
   } else {
     S.stats.misses++; S.impacts.push({ x, y, k: 'miss', t: S.t });
@@ -437,9 +479,9 @@ export function damageJammers(T, x, y) {
   for (const j of S.jamsLive) {
     if (j.dead || JAMMERS[j.type].air) continue;
     const res = damageAt(T, UNIT_TARGET, Math.hypot(x - j.x, y - j.y) * 1000); if (!res.dmg) continue;
-    j.hp = (j.hp ?? UNIT_TARGET.hp) - Math.round(res.dmg);
+    j.hp = (j.hp ?? UNIT_TARGET.hp) - Math.round(res.dmg); recJam(j);
     if (j.hp <= 0) {
-      j.dead = true; S.stats.jamsLost = (S.stats.jamsLost || 0) + 1;
+      j.dead = true; recJam(j); S.stats.jamsLost = (S.stats.jamsLost || 0) + 1;
       // lo sabe quien lo opera; un jammer terrestre suele ser de la defensa (el atacante interfiere desde el aire)
       log('x', JAMMERS[j.type].short + ' queda destruido por la explosión de ' + T.short + ' a ' + Math.round(res.edge + UNIT_TARGET.radius) + ' m: deja de interferir.', 'def');
       event(JAMMERS[j.type].short + ' destruido por ' + T.short, 'jamLost:' + j.id);
@@ -457,9 +499,9 @@ export function damageUnits(T, x, y) {
   for (const u of S.units) {
     const d = D(u); if (!u.alive || d.kind === 'aew') continue;
     const res = damageAt(T, UNIT_TARGET, Math.hypot(x - u.x, y - u.y) * 1000); if (!res.dmg) continue;
-    u.hp -= Math.round(res.dmg);
+    u.hp -= Math.round(res.dmg); recUnit(u);
     if (u.hp <= 0) {
-      u.alive = false; recUnit(u); S.stats.lost++; hooks.onUnitLost();
+      u.hp = 0; u.alive = false; recUnit(u); S.stats.lost++; hooks.onUnitLost();
       log('x', uLabel(u) + ' queda destruida por la explosión de ' + T.short + ' a ' + Math.round(res.edge + UNIT_TARGET.radius) + ' m.', 'def');
       event(uLabel(u) + ' destruida por ' + T.short, 'lost:' + u.id);
       continue;

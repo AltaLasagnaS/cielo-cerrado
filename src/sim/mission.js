@@ -5,10 +5,11 @@
 // salen del registro filtrado por bando (log.js#logFor) y los activos son solo los propios.
 // La continuidad entra por el armado: defs[].hp, dmgRadar, dmgLauncher, mag, reserve y objectives
 // hpNow (sim/setup.js, sim/scenario-io.js).
-import { D, JAMMERS, sideOf } from '../data/index.js';
+import { D, JAMMERS } from '../data/index.js';
 import { S } from './state.js';
 import { evaluateGoals } from './goals.js';
 import { logFor } from './log.js';
+import { jammerIsDefenders } from './contacts.js';
 
 /** Versión del contrato: subirla si cambian los campos. */
 export const MISSION_REPORT_VERSION = 1;
@@ -28,9 +29,7 @@ export function missionReport(side = null) {
   const { goals, outcome } = evaluateGoals(sc ? { ...sc, player: me } : null, S);
   const st = S.stats;
   // jammers propios: la defensa opera los terrestres de su bando; el atacante, los del otro (aéreos o no)
-  const defSide = S.units[0] ? sideOf(S.units[0]) : 'UA';
-  const jamSide = j => j.owner || JAMMERS[j.type].side;   // 'both': lo opera quien lo puso, se toma como del bando defensor
-  const ownJam = j => (jamSide(j) === defSide || jamSide(j) === 'both') === (me === 'defensa');
+  const ownJam = j => jammerIsDefenders(j, S.units) === (me === 'defensa');
   const jams = S.jamsLive.filter(ownJam).map(j => ({ id: j.id, type: j.type, name: JAMMERS[j.type].short, x: j.x, y: j.y, alive: !j.dead, hp: j.hp ?? null }));
   const assets = me === 'defensa'
     ? {

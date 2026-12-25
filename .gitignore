@@ -1,3 +1,6 @@
 node_modules/
 *.log
 .DS_Store
+
+# salidas locales de los diagnósticos
+experimentos/auditoria-interacciones/results-local/

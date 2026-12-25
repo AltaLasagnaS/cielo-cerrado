@@ -3,7 +3,8 @@
 // Barra sobre el mapa: iniciar/pausar, reiniciar, velocidad y vista del defensor.
 import { fmtT } from '../util/format.js';
 import { S } from '../sim/state.js';
-import { startSim } from '../sim/engine.js';
+import { startSim, runOver } from '../sim/engine.js';
+import { setRandom, seeded } from '../util/rng.js';
 import { isMonteCarloRunning } from '../sim/montecarlo.js';
 import { draw } from '../render/draw.js';
 import { $ } from './dom.js';
@@ -35,15 +36,33 @@ export function togglePlay() {
   if (isMonteCarloRunning()) return;
   // en una guardia, el botón solo pausa y sigue: la corrida la arma y la cierra la campaña
   if (campaignBattle()) { S.running = !S.running; updatePlay(); return; }
-  if (!S.started) { if (!S.setup.salvos.length) { toast('Agregá al menos un ataque en la pestaña Ataque.'); return; } setMode('select'); startSim(); S.running = true; schedCov(); }
-  else if (!S.pending.length && S.threats.every(t => !t.alive)) { resetSim(); return; }
+  if (!S.started) { if (!S.setup.salvos.length) { toast('Agregá al menos un ataque en la pestaña Ataque.'); return; } setMode('select'); startRun(); S.running = true; schedCov(); }
+  else if (runOver()) { resetSim(); return; }
   else S.running = !S.running;
   updatePlay();
 }
 
+/**
+ * Arranca una corrida con semilla a la vista: el mismo escenario con la misma semilla (y las mismas órdenes)
+ * da exactamente el mismo resultado. S.nextSeed la fija (repetir); si no, se sortea.
+ */
+function startRun() {
+  S.seed = S.nextSeed ?? 1 + Math.floor(Math.random() * 999999); S.nextSeed = null;
+  setRandom(seeded(S.seed));
+  startSim();
+}
+
+/** Vuelve a correr la que terminó: mismo escenario, misma semilla y las mismas órdenes en el mismo instante. */
+export function replaySeed() {
+  const seed = S.seed; if (seed == null) return;
+  const orders = S.orders.map(o => ({ ...o })), rules = S.startRules;
+  resetSim(); S.nextSeed = seed; Object.assign(S, rules); renderAll(); togglePlay();
+  if (S.started) S.script = orders;
+}
+
 /** Refresca el botón principal, la velocidad marcada y el reloj. */
 export function updatePlay() {
-  $('#play').textContent = S.running ? '❚❚ Pausa' : (S.started ? (campaignBattle() || S.pending.length || S.threats.some(t => t.alive) ? '▶ Seguir' : '↺ Nueva corrida') : '▶ Iniciar');
+  $('#play').textContent = S.running ? '❚❚ Pausa' : (S.started ? (campaignBattle() || !runOver() ? '▶ Seguir' : '↺ Nueva corrida') : '▶ Iniciar');
   for (const b of $('#speeds').children) b.classList.toggle('act', S.auto ? b.dataset.s === 'auto' : +b.dataset.s === S.speed);
   $('#clock').textContent = fmtT(S.t);
   renderTimeScale();
