@@ -6,6 +6,9 @@ Son ideas ordenadas por prioridad, no promesas. Cada ítem que cambie resultados
 
 ## Próximo
 
+- **Realismo que queda** (de la auditoría): integrar la trayectoria del interceptor y la pérdida de guía por maniobra; estimar la trayectoria de los balísticos a partir de observaciones; que la prioridad de blancos y la Pk estimada usen solo lo que el mando sabe.
+- **Juego:** campaña del atacante y evaluación de daños (BDA), comparación A/B desde Monte Carlo, traslados dentro de la campaña.
+
 - **Perspectivas por bando, segunda parte** (etapa 1 del plan de Codex, [`PLAN-MAESTRO.md`](experimentos/catalogo-presupuesto/docs/PLAN-MAESTRO.md)). Ya están el dueño explícito de cada unidad (`u.owner`) y la vista del defensor con contactos (posición estimada, edad, último reporte; ficha de pista sin la verdad). Ya está también el **tiro sin omnisciencia** (la defensa apunta con su pista; CHANGELOG). Ya están también la **vista del atacante** y el registro, los resultados y los objetivos por bando; el debrief muestra la verdad a propósito (análisis posterior). Ya está también el control de emisiones (radares que emiten siempre, con la primera alerta o nunca). Falta: el tiempo de encendido de cada radar y la doctrina real de emisiones (datos pedidos a Codex).
 
 ## Física (cada ítem es **[sim]**)
@@ -17,7 +20,7 @@ Propuesta detallada, con orden, dificultad, datos y pruebas: [docs/investigacion
 - **Daño funcional, segunda parte** (daño por lanzador, reparación con tiempo y recursos, objetivos con capacidades). *Espera la etapa 2 del plan de Codex* (componentes: lanzador, radar y control por separado) y la de logística.
 - **Enlaces de datos, tercera parte.** Ya están las familias por sistema, la pasarela Link 16 ↔ red C2 ucraniana (demora y Pk estimadas) y el nivel de C2 por unidad. Ya están también los puestos de mando separados. Falta: saturación de la red por cantidad de pistas y puestos que se pasan pistas entre sí con demora: *bloqueados por datos* (Codex no encontró demoras confirmadas, docs/investigacion/datos-fisica-enlaces.md).
 - **ECM/ECCM, tercera parte.** Ya están el engaño DRFM con blanqueo de lóbulos laterales, la capacidad de seguimiento por radar, la triangulación de jammers y el home-on-jam contra jammers aéreos (docs/FISICA.md §4). Ya están también los disparos desperdiciados contra falsos blancos y la ubicación del jammer DRFM por su emisión. Ya se pueden destruir jammers terrestres con una salva apuntada a ellos. Falta: arrastre de distancia o velocidad (RGPO/VGPO) con un jammer a bordo del blanco y misiles antirradiación que se guíen a la emisión (hacen falta sus datos en el catálogo). Los datos que entregó Codex (tema 2) no alcanzan para RGPO/VGPO por sistema.
-- **Clima, tercera parte.** Ya están día y noche (factor óptico estimado), nieve, cambios de tiempo durante la noche y viento según la altura. Falta: nieve húmeda (atenúa), el clima sobre los buscadores IR de los misiles y el alcance de visores térmicos por hora: *bloqueados por datos* (Codex no encontró fuentes, docs/investigacion/datos-fisica-clima.md). Ya está también el clima por zonas (celdas de tormenta, bancos de niebla, claros); falta que el mapa de cobertura las muestre.
+- **Clima, tercera parte.** Ya están día y noche (factor óptico estimado), nieve, cambios de tiempo durante la noche y viento según la altura. Falta: nieve húmeda (atenúa), el clima sobre los buscadores IR de los misiles y el alcance de visores térmicos por hora: *bloqueados por datos* (Codex no encontró fuentes, docs/investigacion/datos-fisica-clima.md). Ya está también el clima por zonas (celdas de tormenta, bancos de niebla, claros); la cobertura también las usa.
 
 ## Dudas abiertas (para decidir con el usuario)
 
@@ -26,7 +29,7 @@ Propuesta detallada, con orden, dificultad, datos y pruebas: [docs/investigacion
 ## Juego
 
 - Niebla de guerra más estricta: ver **Perspectivas por bando**.
-- **Campaña experimental de Odesa en el juego** (botón Campaña; lógica de Codex en `experimentos/catalogo-presupuesto/`): dos o tres guardias con presupuesto, munición pedida y cargada con plazos, daño y munición que se arrastran, guardado entre guardias. Falta: más misiones y campaña del atacante (Codex), configuraciones y precios con evidencia, traslados por el mapa, reporte de daño incierto para el atacante y restaurar una guardia a mitad de camino.
+- **Campaña experimental de Odesa en el juego** (botón Campaña; lógica de Codex en `experimentos/catalogo-presupuesto/`): dos o tres guardias con presupuesto, munición pedida y cargada con plazos, daño y munición que se arrastran, guardado entre guardias. Falta: más misiones y campaña del atacante (Codex), configuraciones y precios con evidencia, traslados por el mapa, reporte de daño incierto para el atacante. Ya se puede guardar y recuperar una guardia a mitad de camino.
 - **Movilidad, segunda parte** (etapa 5 del plan de Codex). Ya está el mecanismo de traslado, programable desde el escenario o desde el mapa durante la partida (`sim/mobility.js`). Falta:
   - Los tiempos de repliegue y despliegue y la velocidad máxima en ruta de cada sistema (*espera datos*, pedidos a Codex en #62).
   - Detectar o disparar en movimiento cuando esté documentado.

@@ -6,7 +6,22 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### Corregido (auditoría de interacciones) [sim]
+- La defensa por capas ya no le deja un dron a una batería que no puede actuar (lanzador dañado, trasladándose, sin canales o sin pista).
+- **[sim]** Un arma apuntada a una defensa hace el daño de su ojiva; antes la destruía siempre. Cambian las golden de `gb_ruso`.
+- TVM, SARH y mando necesitan su radar emitiendo para lanzar y durante el vuelo; la ráfaga de un cañón ya disparada no depende de que la batería sobreviva.
+- Home-on-jam respeta los canales, y la corrida (misión, Monte Carlo y campaña) no termina con misiles en vuelo.
+- La repetición parte del estado real (daños heredados) y muestra HP, jammers y home-on-jam; mapa, ficha, ayuda y cobertura miran el mismo instante.
+- Pausar en la vista del defensor ya no revela las rutas del ataque ni la posición de un jammer sin ubicar; un contacto no se "pierde" por información que la defensa no tiene.
+- La importación rechaza tipos inexistentes, HP mayor al máximo, rutas de largo cero y más de 5.000 armas.
+
 ### Agregado
+- **Interfaz nueva** (consola táctica): barra con menú Archivo, capas, secciones plegables, ayudas opcionales, simbología táctica y etiquetas sin encimarse.
+- **Vista 3D** del relieve con alturas, estelas, alcances e interceptores (WebGL, sin librerías).
+- **Diagnóstico** en el debrief: por qué cada defensa no disparó.
+- **Semilla** visible y repetible, **deshacer/rehacer** y **guardar una guardia de campaña a mitad de camino**.
+- **Traslado con supuestos del ejercicio**: para un sistema sin datos publicados se pueden escribir tiempos y velocidad propios.
+- La cobertura usa las zonas de clima y es «operativa» durante la corrida (sin radares apagados).
 - **Clima por zonas** (Defensa → Clima → "Zonas de clima"; `rules.wxZones`; docs/FISICA.md §2): círculos donde el tiempo es distinto del general, como una celda de tormenta, un banco de niebla o un claro. Se ubican tocando el mapa y se dibujan en él.
   - La lluvia de una zona atenúa el radar solo en el tramo del camino que la cruza.
   - La niebla o las nubes en el lugar del sensor o del blanco tapan la óptica.

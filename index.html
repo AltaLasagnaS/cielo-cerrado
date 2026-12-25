@@ -5120,7 +5120,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
   var MOB_PHASE = { stow: "replegando", move: "en tránsito", deploy: "desplegando" };
   var finite = (v, lo) => typeof v === "number" && Number.isFinite(v) && v >= lo;
   function mobData(u) {
-    const m = D(u).mob;
+    const m = u.mobAssume ?? D(u).mob;
     return m && finite(m.stowS, 0) && finite(m.deployS, 0) && finite(m.vmax, 1e-9) ? m : null;
   }
   function cantMove(u) {
@@ -10393,6 +10393,10 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       }
       const canOrder = S.started && !S.replay && u.alive && !mobPhaseOf(u);
       const why = canOrder ? campaignBattle() ? "en la campaña todavía no hay traslados" : cantMove(u) : null;
+      if (ed && d.kind !== "aew" && !d.mob) {
+        const a = u.mobAssume, f = (id2, label2, v) => `<div class="field"><label for="${id2}">${label2}</label><input id="${id2}" class="inp" type="number" min="0" value="${v ?? ""}"></div>`;
+        html += `<h3>Traslado (supuesto tuyo)</h3><p class="hint keep">No hay datos publicados para ${esc(d.short)}. Si querés ensayarlo, escribí los tres valores: son una hipótesis del ejercicio.</p>` + f("sStow", "Repliegue (min)", a && a.stowS / 60) + f("sDep", "Despliegue (min)", a && a.deployS / 60) + f("sVmax", "Velocidad máx. (km/h)", a?.vmax);
+      }
       html += `<div class="row"><button class="btn sm" id="sInfo">Ficha</button>${ed ? '<button class="btn sm danger" id="sDel">Eliminar</button>' : ""}${canOrder && !why ? '<button class="btn sm" id="sMove" title="Replegar, viajar por la ruta que marques y desplegar. Mientras tanto no detecta ni dispara.">Trasladar</button>' : ""}</div>`;
       if (canOrder && why) html += `<p class="hint">No se puede trasladar: ${esc(why)}.</p>`;
       if (live && lastDef.node && el.firstElementChild === lastDef.node && lastDef.html === html) return;
@@ -10403,6 +10407,10 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       if ($("#sMove")) $("#sMove").onclick = () => {
         S.relocate = { id: u.id, pts: [] };
         setMode("relocate");
+      };
+      if ($("#sStow")) for (const id2 of ["#sStow", "#sDep", "#sVmax"]) $(id2).onchange = () => {
+        const v = ["#sStow", "#sDep", "#sVmax"].map((i) => $(i).value.trim() === "" ? NaN : Number($(i).value));
+        u.mobAssume = v[0] >= 0 && v[1] >= 0 && v[2] >= 1 && v[2] <= 200 && v[0] <= 1440 && v[1] <= 1440 ? { stowS: v[0] * 60, deployS: v[1] * 60, vmax: v[2] } : void 0;
       };
       if (ed) {
         const bind = (id2, k, cov) => {
@@ -11649,17 +11657,19 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
   function initHelp() {
     $("#helpBtn").onclick = () => openModal(`<header><h2>Cómo se usa</h2><button class="btn x">Cerrar</button></header><div class="bd">
   <ul>
+    <li><b>Pantalla:</b> arriba están el escenario, <b>Archivo</b> (guardar, cargar, relieve), <b>Campaña</b> y <b>Ayudas</b> (muestra las explicaciones de cada control). En el mapa: jugar, velocidad, deshacer, <b>3D</b>, la vista por bando y <b>Capas</b> (relieve, cobertura, anillos, interferencia, leyenda). Las secciones de los paneles se pliegan tocando su título.</li>
+    <li><b>Vista 3D:</b> arrastrá para girar, botón derecho (o dos dedos) para mover, rueda o pellizco para acercar, tocá una unidad o arma para ver su ficha. La altura está exagerada y se ajusta abajo.</li>
     <li><b>Defensa:</b> elegí un sistema y tocá el mapa. Seleccionalo para cambiar mástil, orientación del sector (Patriot, S-400), rumbo del AEW, munición e interceptores por blanco. Arrastrá para mover. Shift + click suma o saca defensas de un grupo, y Shift + arrastrar sobre el mapa vacío las selecciona con un rectángulo, para cambiarles algo a todas juntas. En cada radar podés elegir cuándo emite (siempre, con la primera alerta o nunca): uno que emite ve, pero el enemigo lo ubica.</li>
     <li><b>Ataque:</b> elegí el arma, cantidad, horario (o "sincronizar llegada" para saturar), altura y maniobra; después "Trazar ruta". Los balísticos y supersónicos se lanzan desde fuera del mapa en la dirección que marques.</li>
     <li><b>Guerra electrónica:</b> jammers de ruido (aéreo o Krasukha) y supresor GNSS. Las líneas violeta muestran qué radar está siendo interferido.</li>
     <li><b>Cobertura:</b> el mapa sombrea en turquesa dónde tus sensores ven un blanco de referencia a cierta altura sobre el terreno, considerando relieve real, curvatura terrestre, RCS en la banda de cada radar e interferencia. Bajá la altura y vas a ver aparecer los huecos de los valles.</li>
-    <li><b>Campaña:</b> el botón Campaña abre la campaña experimental de Odesa: con un presupuesto elegís los medios, pedís y cargás munición (tardan), jugás cada guardia en el mapa (dos o tres, a elección) y el daño y la munición que quedan pasan a la siguiente. Se puede descargar la partida entre guardias.</li>
-    <li><b>Simulación:</b> ▶ Iniciar, velocidades 1×–60×. El selector de vista cambia qué se muestra: "Vista del defensor" oculta lo que no fue detectado y muestra los señuelos igual que las armas reales; "Vista del atacante" muestra sus armas y solo las defensas que conoce (las de radar, por su emisión; las demás, desde que disparan), sin su estado, su munición ni los interceptores.</li>
-    <li><b>Guardar y cargar:</b> "Guardar" descarga lo que armaste (objetivos, defensas, ataques, jammers, reglas y metas) como archivo .json; "Cargar" lo vuelve a abrir, también en otra computadora. Al cargar se revisa que el mapa exista y que las armas y defensas estén en el catálogo; si algo falla, no se toca lo que tenías. Un escenario sobre un relieve .hgt necesita que cargues ese relieve antes.</li>
-    <li><b>Relieve propio:</b> "Cargar relieve .hgt" acepta tiles SRTM descomprimidos (por ejemplo N50E030.hgt para Kyiv), de 1201×1201 o 3601×3601 muestras.</li>
+    <li><b>Campaña:</b> el botón Campaña abre la campaña experimental de Odesa: con un presupuesto elegís los medios, pedís y cargás munición (tardan), jugás cada guardia en el mapa (dos o tres, a elección) y el daño y la munición que quedan pasan a la siguiente. Se puede descargar la partida entre guardias y también a mitad de una.</li>
+    <li><b>Simulación:</b> ▶ Iniciar, velocidades 1×–60×. Cada corrida tiene una semilla: el debrief permite repetirla igual. Antes de iniciar, ↶ ↷ (Ctrl+Z / Ctrl+Y) deshacen y rehacen. El debrief también explica por qué cada defensa no disparó. El selector de vista cambia qué se muestra: "Vista del defensor" oculta lo que no fue detectado y muestra los señuelos igual que las armas reales; "Vista del atacante" muestra sus armas y solo las defensas que conoce (las de radar, por su emisión; las demás, desde que disparan), sin su estado, su munición ni los interceptores.</li>
+    <li><b>Guardar y cargar:</b> "Archivo → Guardar escenario" descarga lo que armaste (objetivos, defensas, ataques, jammers, reglas y metas) como archivo .json; "Cargar escenario" lo vuelve a abrir, también en otra computadora. Al cargar se revisa que el mapa exista y que las armas y defensas estén en el catálogo; si algo falla, no se toca lo que tenías. Un escenario sobre un relieve .hgt necesita que cargues ese relieve antes.</li>
+    <li><b>Relieve propio:</b> "Archivo → Cargar relieve .hgt" acepta tiles SRTM descomprimidos (por ejemplo N50E030.hgt para Kyiv), de 1201×1201 o 3601×3601 muestras.</li>
   </ul>
   <h3>Qué modela y qué no</h3>
-  <p>Línea de vista radar sobre el relieve con refracción estándar (Tierra 4/3); ecuación del radar simplificada (R ∝ σ<sup>¼</sup>); RCS por banda; sectores de antena; interferencia de ruido con lóbulo principal/lateral y margen ECCM; red de mando integrada o baterías autónomas; tiempo de reacción, canales de tiro, munición, cinemática de intercepción y Pk por clase con modificadores; señuelos; desvío por GNSS; costos estimados.</p>
+  <p>Línea de vista radar sobre el relieve con refracción estándar (Tierra 4/3); ecuación del radar simplificada (R ∝ σ<sup>¼</sup>); RCS por banda; sectores de antena; interferencia de ruido con lóbulo principal/lateral y margen ECCM; red de mando integrada o baterías autónomas; tiempo de reacción, canales de tiro, emisiones para guiar, munición, cinemática de intercepción y Pk por clase con modificadores; señuelos; desvío por GNSS; costos estimados.</p>
   <p>Datos: cada parámetro del catálogo tiene un rango (mín / probable / máx) con nivel de confianza y fuentes; la simulación usa el probable. Las Pk están calibradas contra tasas reportadas en Ucrania (pestaña Catálogo → Calibración de Pk).</p>
   <p>No modela: multitrayecto, fatiga de operadores, recarga, ni guerra electrónica ofensiva contra buscadores. Es un juego educativo con datos públicos aproximados, no una herramienta de planificación.</p>
 </div>`, () => $("#helpBtn").click());
@@ -11714,7 +11724,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     return r;
   };
   var OBJ_KEYS = ["id", "type", "x", "y", "name", "short", "maxHp", "desc", "cp", "hpNow"];
-  var DEF_KEYS = ["id", "type", "x", "y", "name", "az", "mast", "alt", "mag", "salvo", "noDrones", "link", "reserve", "c2", "cp", "decoyDoc", "owner", "emcon", "hp", "dmgRadar", "dmgLauncher", "moves"];
+  var DEF_KEYS = ["id", "type", "x", "y", "name", "az", "mast", "alt", "mag", "salvo", "noDrones", "link", "reserve", "c2", "cp", "decoyDoc", "owner", "emcon", "hp", "dmgRadar", "dmgLauncher", "moves", "mobAssume"];
   var SALVO_KEYS = ["id", "type", "count", "interval", "tStart", "sync", "tArrive", "agl", "launchDist", "maneuver", "decoys", "link", "crpa", "pts", "targetUnit", "targetObj"];
   var JAM_KEYS = ["id", "type", "x", "y", "alt", "on", "mode", "target"];
   var META_KEYS = ["name", "player", "time", "description", "forces", "conditions", "rulesText", "goals", "success", "failure"];
@@ -11868,6 +11878,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
         return { t, kmh: kmh2, pts: m2.pts.map((p, j) => Array.isArray(p) && pos(`${ww}, punto ${j + 1}`, p[0], p[1]) ? [p[0], p[1]] : null) };
       });
     };
+    const assumeOf = (w, a) => a === void 0 ? void 0 : { stowS: num2(w + " · mobAssume.stowS", a?.stowS, 0, 86400), deployS: num2(w + " · mobAssume.deployS", a?.deployS, 0, 86400), vmax: num2(w + " · mobAssume.vmax", a?.vmax, 1, 200) };
     const defs = list4("defs", setup.defs).map((u, i) => {
       const w = `Defensa ${i + 1}${typeof u.name === "string" ? " (" + u.name + ")" : ""}`;
       if (!known2(DEFENSES, u.type)) {
@@ -11897,7 +11908,8 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
         dmgLauncher: bool(w + " · dmgLauncher", u.dmgLauncher),
         emcon: u.emcon === void 0 ? void 0 : ["siempre", "alerta", "silencio"].includes(u.emcon) ? u.emcon : (err(`${w} · emcon: "${String(u.emcon)}" no es "siempre", "alerta" ni "silencio".`), void 0),
         c2: u.c2 === void 0 ? void 0 : known2(C2_LEVELS, u.c2) ? u.c2 : (err(`${w} · c2: "${String(u.c2)}" no es un nivel de C2 válido (${Object.keys(C2_LEVELS).join(", ")}).`), void 0),
-        moves: movesOf(w, u.moves)
+        moves: movesOf(w, u.moves),
+        mobAssume: assumeOf(w, u.mobAssume)
       };
     });
     const objIds = new Set(objs.filter(Boolean).map((g) => g.id)), defIds = new Set(defs.filter(Boolean).map((u) => u.id));
@@ -12047,6 +12059,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       const u = addDef(d.type, d.x, d.y, { name: d.name, az: d.az });
       for (const k of ["mast", "alt", "mag", "salvo", "noDrones", "link", "reserve", "c2", "cp", "decoyDoc", "owner", "emcon", "hp", "dmgRadar", "dmgLauncher"]) if (d[k] !== void 0) u[k] = d[k];
       if (d.moves) u.moves = structuredClone(d.moves);
+      if (d.mobAssume) u.mobAssume = { ...d.mobAssume };
       defId.set(d.id, u.id);
     }
     for (const sv of data.setup.salvos) {

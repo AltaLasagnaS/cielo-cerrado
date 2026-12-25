@@ -150,3 +150,17 @@ test('scenario-io: los traslados programados se validan y viajan con la defensa'
   assert.equal(bad.ok, false);
   assert.ok(bad.errors.some(e => /entre 1 y 50 puntos/.test(e)) && bad.errors.some(e => /orden de tiempo/.test(e)) && bad.errors.some(e => /velocidad de marcha/.test(e)), bad.errors.join(' | '));
 });
+
+test('un supuesto del ejercicio (u.mobAssume) permite trasladar una unidad sin datos, y viaja con el escenario', () => {
+  delete DEFENSES.nasams.mob;
+  useMap('odesa'); clearSetup();
+  const d = addDef('nasams', 50, 50, { name: 'N-1' }); d.mobAssume = { stowS: 60, deployS: 120, vmax: 50 };
+  const json = JSON.parse(JSON.stringify(exportScenario()));
+  const r = validateScenario(json); assert.ok(r.ok, JSON.stringify(r.errors));
+  assert.deepEqual(r.data.setup.defs[0].mobAssume, { stowS: 60, deployS: 120, vmax: 50 });
+  json.setup.defs[0].mobAssume = { stowS: null, deployS: 120, vmax: 50 };
+  assert.equal(validateScenario(json).ok, false, 'un hueco no es un cero');
+  setRandom(seeded(1)); startSim(); setRandom(null);
+  assert.equal(orderMove(S.units[0], [[52, 50]], 30), null);
+  assert.equal(S.units[0].mob.tMove, 60);
+});

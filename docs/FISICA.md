@@ -561,3 +561,14 @@ Cada mejora cambia resultados. Antes de mergearla: correr las pruebas, revisar l
 - Un ataque planeado contra una unidad (`targetUnit`) apunta a donde estaba. El impacto la destruye solo si sigue dentro del radio de acierto. Si estaba cerca, igual puede recibir daño por la explosión (§10).
 
 **Sin datos no hay traslado.** Los tiempos y la velocidad máxima viven en `UNC.def[tipo]` (`mob.stowS`, `mob.deployS`, `mob.vmax`) con fuentes. Un sistema sin esos datos no se puede mover: la interfaz lo dice y no se usa ningún valor por defecto. Detectar o disparar en movimiento, o con parada corta, queda para cuando haya datos por sistema (pedido a Codex en #62).
+
+## §13 Reglas comunes de disponibilidad, guía y fin
+
+- **Guía que depende de la batería** (`physics/engagement.js#GUIDED`: TVM, SARH, mando): se lanza solo con su radar emitiendo y, si deja de emitir o la batería cae, el misil pierde la guía. Los misiles activos e IR pueden salir con una pista de red aunque su radar esté en silencio. La ráfaga de un cañón ya disparada no depende de nada más.
+- **Delegación** (`sim/engine.js#canTakeOver`): solo se le deja un blanco a una batería que en ese momento puede usar su arma.
+- **Fin de corrida** (`sim/engine.js#runOver`): sin lanzamientos pendientes, amenazas ni misiles (incluidos home-on-jam) en vuelo.
+- **Diagnóstico** (`sim/diag.js`): cada decisión de no tirar anota su motivo, sin consumir azar.
+- **Contactos** (`sim/contacts.js#contactOf`): una pista se pierde por edad o porque la defensa vio el derribo o la caída.
+
+Simplificaciones conocidas que quedan: la llegada de un interceptor se comprueba contra el alcance planeado y no integrando su trayectoria; los balísticos se predicen con su trayectoria real; la prioridad de blancos y la Pk estimada usan datos que el mando no necesariamente tendría.
+

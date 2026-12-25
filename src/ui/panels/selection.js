@@ -132,6 +132,12 @@ export function renderSel(live) {
     // traslado durante la partida (sim/mobility.js): repliega, viaja por la ruta que se marque y despliega
     const canOrder = S.started && !S.replay && u.alive && !mobPhaseOf(u);
     const why = canOrder ? (campaignBattle() ? 'en la campaña todavía no hay traslados' : cantMove(u)) : null;
+    // sin datos publicados de traslado, se puede escribir un supuesto propio antes de iniciar (no es del catálogo)
+    if (ed && d.kind !== 'aew' && !d.mob) {
+      const a = u.mobAssume, f = (id, label, v) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" class="inp" type="number" min="0" value="${v ?? ''}"></div>`;
+      html += `<h3>Traslado (supuesto tuyo)</h3><p class="hint keep">No hay datos publicados para ${esc(d.short)}. Si querés ensayarlo, escribí los tres valores: son una hipótesis del ejercicio.</p>`
+        + f('sStow', 'Repliegue (min)', a && a.stowS / 60) + f('sDep', 'Despliegue (min)', a && a.deployS / 60) + f('sVmax', 'Velocidad máx. (km/h)', a?.vmax);
+    }
     html += `<div class="row"><button class="btn sm" id="sInfo">Ficha</button>${ed ? '<button class="btn sm danger" id="sDel">Eliminar</button>' : ''}${canOrder && !why ? '<button class="btn sm" id="sMove" title="Replegar, viajar por la ruta que marques y desplegar. Mientras tanto no detecta ni dispara.">Trasladar</button>' : ''}</div>`;
     if (canOrder && why) html += `<p class="hint">No se puede trasladar: ${esc(why)}.</p>`;
     // el refresco periódico (live) no reemplaza la ficha si no cambió: un botón que se reemplaza a cada
@@ -141,6 +147,10 @@ export function renderSel(live) {
     el.innerHTML = html; lastDef.html = html; lastDef.node = el.firstElementChild;
     $('#sInfo').onclick = () => openFicha('def', u.type);
     if ($('#sMove')) $('#sMove').onclick = () => { S.relocate = { id: u.id, pts: [] }; setMode('relocate'); };
+    if ($('#sStow')) for (const id of ['#sStow', '#sDep', '#sVmax']) $(id).onchange = () => {
+      const v = ['#sStow', '#sDep', '#sVmax'].map(i => $(i).value.trim() === '' ? NaN : Number($(i).value));
+      u.mobAssume = v[0] >= 0 && v[1] >= 0 && v[2] >= 1 && v[2] <= 200 && v[0] <= 1440 && v[1] <= 1440 ? { stowS: v[0] * 60, deployS: v[1] * 60, vmax: v[2] } : undefined;
+    };
     if (ed) {
       const bind = (id, k, cov) => { const i = $(id); bindNumber(i, () => u[k], value => { u[k] = value; const v = i.parentElement.querySelector('.val'); if (v) v.textContent = u[k] + (k === 'az' ? '°' : ' m'); if (cov) schedCov(); }, { integer: ['mag', 'reserve', 'salvo'].includes(k) }); };
       bind('#sMast', 'mast', 1); bind('#sAlt', 'alt', 1); bind('#sAz', 'az', 1); bind('#sMag', 'mag'); bind('#sRes', 'reserve'); bind('#sSal', 'salvo');

@@ -202,6 +202,13 @@ try {
     assert.equal(await page.evaluate(() => window.__S.sel?.kind), 'def', 'se elige una unidad en 3D');
     await page.click('#view3d'); assert.equal(await page.locator('#wrap3d').isVisible(), false, 'vuelve al mapa');
   } else console.log('(sin WebGL: la vista 3D avisa y no se abre)');
+  // supuesto del ejercicio: escribir los tres tiempos habilita "Trasladar" al iniciar
+  await page.evaluate(() => { window.__dbg.loadScenario('mb_noche'); window.__S.sel = { kind: 'def', id: window.__S.setup.defs.find(u => u.type === 'nasams').id }; window.__dbg.renderAll(); });
+  if (await page.locator('#modal').isVisible()) await page.locator('#sheet .x').click();
+  for (const [id, v] of [['#sStow', '5'], ['#sDep', '10'], ['#sVmax', '50']]) { await page.fill(id, v); await page.locator(id).dispatchEvent('change'); }
+  await page.evaluate(() => { window.__dbg.startSim(); const u = window.__S.units.find(v => v.type === 'nasams'); window.__S.sel = { kind: 'def', id: u.id }; window.__dbg.renderAll(); });
+  assert.equal(await page.locator('#sMove').count(), 1, 'con el supuesto se puede trasladar');
+  await page.evaluate(() => window.__dbg.resetSim());
   // campaña (lógica de Codex, experimentos/catalogo-presupuesto): asignar, pedir y cargar munición, jugar la
   // guardia en el mapa y llegar al parte de cierre y a la guardia siguiente
   page.on('dialog', d => d.accept());

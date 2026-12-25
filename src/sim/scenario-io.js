@@ -30,7 +30,7 @@ const DOCTRINES = ['salva', 'sls'];
 const known = (cat, k) => typeof k === 'string' && Object.hasOwn(cat, k);
 const pick = (o, keys) => { const r = {}; for (const k of keys) if (o[k] !== undefined) r[k] = structuredClone(o[k]); return r; };
 const OBJ_KEYS = ['id', 'type', 'x', 'y', 'name', 'short', 'maxHp', 'desc', 'cp', 'hpNow'];
-const DEF_KEYS = ['id', 'type', 'x', 'y', 'name', 'az', 'mast', 'alt', 'mag', 'salvo', 'noDrones', 'link', 'reserve', 'c2', 'cp', 'decoyDoc', 'owner', 'emcon', 'hp', 'dmgRadar', 'dmgLauncher', 'moves'];
+const DEF_KEYS = ['id', 'type', 'x', 'y', 'name', 'az', 'mast', 'alt', 'mag', 'salvo', 'noDrones', 'link', 'reserve', 'c2', 'cp', 'decoyDoc', 'owner', 'emcon', 'hp', 'dmgRadar', 'dmgLauncher', 'moves', 'mobAssume'];
 const SALVO_KEYS = ['id', 'type', 'count', 'interval', 'tStart', 'sync', 'tArrive', 'agl', 'launchDist', 'maneuver', 'decoys', 'link', 'crpa', 'pts', 'targetUnit', 'targetObj'];
 const JAM_KEYS = ['id', 'type', 'x', 'y', 'alt', 'on', 'mode', 'target'];
 const META_KEYS = ['name', 'player', 'time', 'description', 'forces', 'conditions', 'rulesText', 'goals', 'success', 'failure'];
@@ -147,6 +147,9 @@ export function validateScenario(raw) {
       return { t, kmh, pts: m.pts.map((p, j) => Array.isArray(p) && pos(`${ww}, punto ${j + 1}`, p[0], p[1]) ? [p[0], p[1]] : null) };
     });
   };
+  // supuesto del ejercicio para trasladar una defensa sin datos en el catálogo: { stowS, deployS, vmax }
+  const assumeOf = (w, a) => a === undefined ? undefined
+    : { stowS: num(w + ' · mobAssume.stowS', a?.stowS, 0, 86400), deployS: num(w + ' · mobAssume.deployS', a?.deployS, 0, 86400), vmax: num(w + ' · mobAssume.vmax', a?.vmax, 1, 200) };
   // defensas
   const defs = list('defs', setup.defs).map((u, i) => {
     const w = `Defensa ${i + 1}${typeof u.name === 'string' ? ' (' + u.name + ')' : ''}`;
@@ -163,7 +166,7 @@ export function validateScenario(raw) {
       hp: num(w + ' · hp', u.hp, 1, UNIT_TARGET.hp, { int: true, opt: true }), dmgRadar: bool(w + ' · dmgRadar', u.dmgRadar), dmgLauncher: bool(w + ' · dmgLauncher', u.dmgLauncher),
       emcon: u.emcon === undefined ? undefined : (['siempre', 'alerta', 'silencio'].includes(u.emcon) ? u.emcon : (err(`${w} · emcon: "${String(u.emcon)}" no es "siempre", "alerta" ni "silencio".`), undefined)),
       c2: u.c2 === undefined ? undefined : (known(C2_LEVELS, u.c2) ? u.c2 : (err(`${w} · c2: "${String(u.c2)}" no es un nivel de C2 válido (${Object.keys(C2_LEVELS).join(', ')}).`), undefined)),
-      moves: movesOf(w, u.moves)
+      moves: movesOf(w, u.moves), mobAssume: assumeOf(w, u.mobAssume)
     };
   });
   const objIds = new Set(objs.filter(Boolean).map(g => g.id)), defIds = new Set(defs.filter(Boolean).map(u => u.id));
@@ -286,6 +289,7 @@ export function loadScenarioData(data) {
     const u = addDef(d.type, d.x, d.y, { name: d.name, az: d.az });
     for (const k of ['mast', 'alt', 'mag', 'salvo', 'noDrones', 'link', 'reserve', 'c2', 'cp', 'decoyDoc', 'owner', 'emcon', 'hp', 'dmgRadar', 'dmgLauncher']) if (d[k] !== undefined) u[k] = d[k];
     if (d.moves) u.moves = structuredClone(d.moves);
+    if (d.mobAssume) u.mobAssume = { ...d.mobAssume };
     defId.set(d.id, u.id);
   }
   for (const sv of data.setup.salvos) {
