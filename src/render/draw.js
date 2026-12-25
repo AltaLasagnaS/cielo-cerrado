@@ -10,18 +10,18 @@ import { surf } from '../physics/terrain.js';
 import { isOffmap, posAt } from '../physics/kinematics.js';
 import { profileOf, distAt } from '../physics/interceptor.js';
 import { S } from '../sim/state.js';
-import { contactOf, asAttackerSees, mobPhaseOf } from '../sim/contacts.js';
+import { contactOf, asAttackerSees, mobPhaseOf, jammerVisible } from '../sim/contacts.js';
 import { MOB_PHASE } from '../sim/mobility.js';
 import { hooks } from '../sim/hooks.js';
-import { frameAt } from '../sim/replay.js';
+import { viewState } from '../sim/replay.js';
 import { cv, ctx, dpr, V, toS } from './view.js';
 import { drawTerrain, drawPeaks } from './terrain.js';
 import { covCanvas } from './coverage.js';
 
 export function draw() {
   if (!MAP) return;
-  // repetición: se dibuja el cuadro reconstruido en S.replay.t en lugar del estado vivo (sim/replay.js)
-  const R = S.replay ? frameAt(S.replay.t) : null, tNow = R ? R.t : S.t;
+  // el cuadro que se mira: preparación, corrida en vivo o instante de la repetición (sim/replay.js#viewState)
+  const Q = viewState(), R = Q.replay ? Q : null, tNow = R ? R.t : S.t;
   const w = cv.width / dpr, h = cv.height / dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#0a1520'; ctx.fillRect(0, 0, w, h);
@@ -52,8 +52,10 @@ export function draw() {
   // lugares
   ctx.font = '600 12px "IBM Plex Sans", sans-serif';
   for (const p of MAP.places || []) { const [sx, sy] = toS(p[1], p[2]); ctx.fillStyle = 'rgba(10,15,22,.75)'; ctx.fillRect(sx - 2, sy - 2, 4, 4); ctx.fillStyle = 'rgba(235,240,245,.85)'; ctx.fillText(p[0], sx + 5, sy + 4); }
-  const units = (R ? R.units : S.started ? S.units : S.setup.defs).map(u => av ? asAttackerSees(u, tNow) : u).filter(u => !!u);   // el atacante, donde la ubicó
-  const jams = S.started ? S.jamsLive : S.setup.jams;
+  const units = Q.units.map(u => av ? asAttackerSees(u, tNow) : u).filter(u => !!u);   // el atacante, donde la ubicó
+  // qué bando mira (en la repetición y la vista completa, la verdad)
+  const view = R ? 'all' : hooks.defenderView() ? 'def' : av ? 'atk' : 'all';
+  const jams = Q.jams.filter(j => jammerVisible(j, view, Q.units, S.started));
   // anillos de alcance y sectores
   for (const u of units) {
     const d = D(u); const [sx, sy] = toS(u.x, u.y); const dead = S.started && !u.alive && !av;
@@ -73,16 +75,18 @@ export function draw() {
     }
   }
   // strobes de interferencia
-  if (S.strobes) for (const u of units) {
+  if (S.strobes && !av) for (const u of units) {
     if (S.started && !u.alive) continue; const d = D(u); if (!d.radar || d.radar.band === 'ACU' || d.radar.band === 'OPT') continue;
-    for (const j of jams) { if (JAMMERS[j.type].gnssJam || !j.on || j.dead) continue; const jaz = azOf(j.x - u.x, j.y - u.y); const J = jamJ(u, jaz, [j]); if (J < 0.2) continue;
-      const [a, b] = toS(u.x, u.y), [c2, d2] = toS(j.x, j.y); ctx.strokeStyle = `rgba(197,140,255,${clamp(0.25 + Math.log10(J + 1) * 0.3, 0.25, 0.9)})`; ctx.lineWidth = 1.2; ctx.setLineDash([8, 4]); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c2, d2); ctx.stroke(); ctx.setLineDash([]); }
+    for (const j of Q.jams) { if (JAMMERS[j.type].gnssJam || !j.on || j.dead) continue; const jaz = azOf(j.x - u.x, j.y - u.y); const J = jamJ(u, jaz, [j]); if (J < 0.2) continue;
+      // si la vista no conoce dónde está, el strobe muestra solo la marcación (una línea que se va del mapa)
+      const far = jams.includes(j) ? 1 : (MAP.wKm + MAP.hKm) / Math.max(1e-6, Math.hypot(j.x - u.x, j.y - u.y));
+      const [a, b] = toS(u.x, u.y), [c2, d2] = toS(u.x + (j.x - u.x) * far, u.y + (j.y - u.y) * far); ctx.strokeStyle = `rgba(197,140,255,${clamp(0.25 + Math.log10(J + 1) * 0.3, 0.25, 0.9)})`; ctx.lineWidth = 1.2; ctx.setLineDash([8, 4]); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c2, d2); ctx.stroke(); ctx.setLineDash([]); }
   }
   // rutas de salvas (setup)
-  if (!R && (!S.started || !S.running)) for (const sv of S.setup.salvos) drawRoute(sv, S.sel && S.sel.kind === 'salvo' && S.sel.id === sv.id);
+  if (!R && (!S.started || (!S.running && view !== 'def'))) for (const sv of S.setup.salvos) drawRoute(sv, S.sel && S.sel.kind === 'salvo' && S.sel.id === sv.id);
   if (S.route) drawRoute({ type: S.atk.type, pts: S.route.pts, preview: true }, true);
   // objetivos (debajo de las unidades)
-  for (const g of R ? R.objs : S.started ? S.objs : S.setup.objs) drawObjective(g, S.sel && S.sel.kind === 'obj' && S.sel.id === g.id, av);
+  for (const g of Q.objs) drawObjective(g, S.sel && S.sel.kind === 'obj' && S.sel.id === g.id, av);
   // jammers
   for (const j of jams) {
     const J = JAMMERS[j.type], [sx, sy] = toS(j.x, j.y); const isSel = S.sel && S.sel.kind === 'jam' && S.sel.id === j.id;
@@ -156,6 +160,14 @@ export function draw() {
     const P = profileOf(D(it.u).sam), fl = Math.max(0.1, it.tH - it.tL);
     const f = clamp(distAt(P, tNow - it.tL) / Math.max(1, distAt(P, fl)), 0, 1);
     const [a, b] = toS(it.x0, it.y0), [c2, d2] = toS(it.x0 + (it.px - it.x0) * f, it.y0 + (it.py - it.y0) * f);
+    ctx.strokeStyle = 'rgba(120,220,255,.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c2, d2); ctx.stroke();
+    ctx.fillStyle = '#bff0ff'; ctx.beginPath(); ctx.arc(c2, d2, 2.2, 0, 7); ctx.fill();
+  }
+  // misiles home-on-jam (van hacia donde está el jammer; el atacante no ve lanzamientos propios de la defensa)
+  if (!av) for (const h of Q.hoj) {
+    if (h.done || tNow < h.tL) continue;
+    const f = clamp((tNow - h.tL) / Math.max(0.1, h.tH - h.tL), 0, 1), j = Q.jams.find(x => x.id === h.j.id) || h.j;
+    const [a, b] = toS(h.x0, h.y0), [c2, d2] = toS(h.x0 + (j.x - h.x0) * f, h.y0 + (j.y - h.y0) * f);
     ctx.strokeStyle = 'rgba(120,220,255,.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c2, d2); ctx.stroke();
     ctx.fillStyle = '#bff0ff'; ctx.beginPath(); ctx.arc(c2, d2, 2.2, 0, 7); ctx.fill();
   }

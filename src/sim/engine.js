@@ -21,7 +21,7 @@ import { azOf } from '../util/math.js';
 import { S, newStats } from './state.js';
 import { hooks } from './hooks.js';
 import { log, event, label, uLabel, pista } from './log.js';
-import { recReset, recUnit, recObj } from './replay.js';
+import { recReset, recStart, recUnit, recObj, recJam } from './replay.js';
 import { ewStep } from './ew.js';
 import { wxNow, wxReset, wxStep, wxPath } from './weather-now.js';
 import { noteSeen, noteObs, emitting, isEmitter, noteFix } from './contacts.js';
@@ -40,7 +40,7 @@ export function startSim() {
     for (let k = 0; k < sv.count; k++) S.pending.push(buildThreat(sv, k, t0 + k * (sv.interval || 0), S.wind));
   }
   S.pending.sort((a, b) => a.tLaunch - b.tLaunch);
-  S.t = 0; S.started = true;
+  S.t = 0; S.started = true; recStart();
   log('d', 'Inicio de la simulación: ' + S.pending.length + ' amenazas programadas, ' + S.units.length + ' unidades de defensa.');
 }
 
@@ -463,9 +463,9 @@ export function damageJammers(T, x, y) {
   for (const j of S.jamsLive) {
     if (j.dead || JAMMERS[j.type].air) continue;
     const res = damageAt(T, UNIT_TARGET, Math.hypot(x - j.x, y - j.y) * 1000); if (!res.dmg) continue;
-    j.hp = (j.hp ?? UNIT_TARGET.hp) - Math.round(res.dmg);
+    j.hp = (j.hp ?? UNIT_TARGET.hp) - Math.round(res.dmg); recJam(j);
     if (j.hp <= 0) {
-      j.dead = true; S.stats.jamsLost = (S.stats.jamsLost || 0) + 1;
+      j.dead = true; recJam(j); S.stats.jamsLost = (S.stats.jamsLost || 0) + 1;
       // lo sabe quien lo opera; un jammer terrestre suele ser de la defensa (el atacante interfiere desde el aire)
       log('x', JAMMERS[j.type].short + ' queda destruido por la explosión de ' + T.short + ' a ' + Math.round(res.edge + UNIT_TARGET.radius) + ' m: deja de interferir.', 'def');
       event(JAMMERS[j.type].short + ' destruido por ' + T.short, 'jamLost:' + j.id);

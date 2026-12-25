@@ -19,10 +19,15 @@ export const VERSION = 1;
 const EDGE_KM = 1;
 /** Tope de elementos por lista, para no colgar el navegador con un archivo absurdo. */
 const MAX_ITEMS = 500;
+/** Armas programadas en total (todas las salvas): cota del trabajo de una corrida. Con 3.000 amenazas un
+ *  paso de simulación tardó como mucho ≈11 ms (experimentos/auditoria-interacciones/ROUND2.md). */
+export const MAX_THREATS = 5000;
 const SIDES = ['ataque', 'defensa'];
 const GOAL_KINDS = ['destroy', 'damage', 'protect', 'survive', 'killUnit', 'keepUnit'];
 const DOCTRINES = ['salva', 'sls'];
 
+/** ¿k es una clave propia del catálogo? (no vale lo heredado: 'constructor', 'toString', '__proto__'). */
+const known = (cat, k) => typeof k === 'string' && Object.hasOwn(cat, k);
 const pick = (o, keys) => { const r = {}; for (const k of keys) if (o[k] !== undefined) r[k] = structuredClone(o[k]); return r; };
 const OBJ_KEYS = ['id', 'type', 'x', 'y', 'name', 'short', 'maxHp', 'desc', 'cp', 'hpNow'];
 const DEF_KEYS = ['id', 'type', 'x', 'y', 'name', 'az', 'mast', 'alt', 'mag', 'salvo', 'noDrones', 'link', 'reserve', 'c2', 'cp', 'decoyDoc', 'owner', 'emcon', 'hp', 'dmgRadar', 'dmgLauncher', 'moves'];
@@ -84,7 +89,7 @@ export function validateScenario(raw) {
   const m = raw.map;
   let wKm, hKm, map = null;
   if (!m || typeof m.key !== 'string') err('Falta el mapa ("map.key").');
-  else if (TERRAIN[m.key]) { const t = TERRAIN[m.key]; map = { key: m.key, builtin: true }; wKm = t.W * t.cell / 1000; hKm = t.H * t.cell / 1000; }
+  else if (known(TERRAIN, m.key)) { const t = TERRAIN[m.key]; map = { key: m.key, builtin: true }; wKm = t.W * t.cell / 1000; hKm = t.H * t.cell / 1000; }
   else if (m.key === 'hgt') {
     // relieve importado: no viaja en el archivo, tiene que estar cargado y ser el mismo
     if (MAP?.key !== 'hgt' || MAP.name !== m.name || Math.abs(MAP.latN - m.latN) > 1e-6 || Math.abs(MAP.lonW - m.lonW) > 1e-6) err(`El escenario usa el relieve importado "${String(m.name)}". Cargalo primero con "Cargar relieve .hgt" y después el escenario.`);
@@ -125,9 +130,10 @@ export function validateScenario(raw) {
   // objetivos
   const objs = list('objs', setup.objs).map((g, i) => {
     const w = `Objetivo ${i + 1}${typeof g.name === 'string' ? ' (' + g.name + ')' : ''}`;
-    if (!TARGET_TYPES[g.type]) { err(`${w}: tipo de objetivo desconocido "${String(g.type)}". Válidos: ${Object.keys(TARGET_TYPES).join(', ')}.`); return { id: id(w, g.id) }; }   // el id sigue contando para no sumar errores en cascada
+    if (!known(TARGET_TYPES, g.type)) { err(`${w}: tipo de objetivo desconocido "${String(g.type)}". Válidos: ${Object.keys(TARGET_TYPES).join(', ')}.`); return { id: id(w, g.id) }; }   // el id sigue contando para no sumar errores en cascada
     pos(w, g.x, g.y);
-    return { id: id(w, g.id), type: g.type, x: g.x, y: g.y, name: str(w + ' · name', g.name, 120, false), short: str(w + ' · short', g.short, 60), maxHp: num(w + ' · maxHp', g.maxHp, 1, 100000, { opt: true }), desc: str(w + ' · desc', g.desc, 1000), cp: str(w + ' · cp', g.cp, 20) || undefined, hpNow: num(w + ' · hpNow', g.hpNow, 0, 100000, { opt: true }) };
+    const maxHp = num(w + ' · maxHp', g.maxHp, 1, 100000, { opt: true });
+    return { id: id(w, g.id), type: g.type, x: g.x, y: g.y, name: str(w + ' · name', g.name, 120, false), short: str(w + ' · short', g.short, 60), maxHp, desc: str(w + ' · desc', g.desc, 1000), cp: str(w + ' · cp', g.cp, 20) || undefined, hpNow: num(w + ' · hpNow', g.hpNow, 0, maxHp ?? TARGET_TYPES[g.type].hp, { opt: true }) };
   });
   // traslados programados de una defensa (sim/mobility.js): [{ t (s), kmh (marcha), pts: [[x, y], …] }], en orden
   const movesOf = (w, mv) => {
@@ -144,7 +150,7 @@ export function validateScenario(raw) {
   // defensas
   const defs = list('defs', setup.defs).map((u, i) => {
     const w = `Defensa ${i + 1}${typeof u.name === 'string' ? ' (' + u.name + ')' : ''}`;
-    if (!DEFENSES[u.type]) { err(`${w}: tipo de defensa desconocido "${String(u.type)}". Mirá la pestaña Catálogo para ver los disponibles.`); return { id: id(w, u.id) }; }
+    if (!known(DEFENSES, u.type)) { err(`${w}: tipo de defensa desconocido "${String(u.type)}". Mirá la pestaña Catálogo para ver los disponibles.`); return { id: id(w, u.id) }; }
     pos(w, u.x, u.y);
     return {
       id: id(w, u.id), type: u.type, x: u.x, y: u.y, name: str(w + ' · name', u.name, 120),
@@ -156,7 +162,7 @@ export function validateScenario(raw) {
       decoyDoc: u.decoyDoc === undefined ? undefined : (['ignorar', 'tirar'].includes(u.decoyDoc) ? u.decoyDoc : (err(`${w} · decoyDoc: "${String(u.decoyDoc)}" no es "ignorar" ni "tirar".`), undefined)),
       hp: num(w + ' · hp', u.hp, 1, UNIT_TARGET.hp, { int: true, opt: true }), dmgRadar: bool(w + ' · dmgRadar', u.dmgRadar), dmgLauncher: bool(w + ' · dmgLauncher', u.dmgLauncher),
       emcon: u.emcon === undefined ? undefined : (['siempre', 'alerta', 'silencio'].includes(u.emcon) ? u.emcon : (err(`${w} · emcon: "${String(u.emcon)}" no es "siempre", "alerta" ni "silencio".`), undefined)),
-      c2: u.c2 === undefined ? undefined : (C2_LEVELS[u.c2] ? u.c2 : (err(`${w} · c2: "${String(u.c2)}" no es un nivel de C2 válido (${Object.keys(C2_LEVELS).join(', ')}).`), undefined)),
+      c2: u.c2 === undefined ? undefined : (known(C2_LEVELS, u.c2) ? u.c2 : (err(`${w} · c2: "${String(u.c2)}" no es un nivel de C2 válido (${Object.keys(C2_LEVELS).join(', ')}).`), undefined)),
       moves: movesOf(w, u.moves)
     };
   });
@@ -164,9 +170,10 @@ export function validateScenario(raw) {
   // salvas
   const salvos = list('salvos', setup.salvos).map((sv, i) => {
     const w = `Salva ${i + 1}${typeof sv.type === 'string' ? ' (' + sv.type + ')' : ''}`;
-    if (!THREATS[sv.type]) { err(`${w}: arma desconocida "${String(sv.type)}". Mirá la pestaña Catálogo para ver las disponibles.`); return null; }
+    if (!known(THREATS, sv.type)) { err(`${w}: arma desconocida "${String(sv.type)}". Mirá la pestaña Catálogo para ver las disponibles.`); return null; }
     if (!Array.isArray(sv.pts) || sv.pts.length < 2 || sv.pts.length > 100) { err(`${w}: la ruta ("pts") necesita entre 2 y 100 puntos.`); return null; }
     const pts = sv.pts.map((p, k) => Array.isArray(p) && pos(`${w}, punto ${k + 1}`, p[0], p[1]) ? [p[0], p[1]] : null);
+    if (pts.every(p => p && pts[0] && p[0] === pts[0][0] && p[1] === pts[0][1])) err(`${w}: la ruta no va a ninguna parte (todos los puntos son el mismo).`);
     if (sv.targetUnit != null && !defIds.has(sv.targetUnit)) err(`${w}: apunta a la defensa con id ${JSON.stringify(sv.targetUnit)}, que no está en el archivo.`);
     if (sv.targetObj != null && !objIds.has(sv.targetObj)) err(`${w}: apunta al objetivo con id ${JSON.stringify(sv.targetObj)}, que no está en el archivo.`);
     const T = 36000;   // 10 h de tiempo simulado
@@ -179,12 +186,14 @@ export function validateScenario(raw) {
       crpa: CRPA_SIZES.includes(sv.crpa ?? 0) ? sv.crpa : (err(`${w} · crpa: ${JSON.stringify(sv.crpa)} no es una antena válida (${CRPA_SIZES.join(', ')} elementos).`), undefined)
     };
   });
+  const total = salvos.reduce((n, v) => n + (v?.count || 0), 0);
+  if (total > MAX_THREATS) err(`setup.salvos: ${total} armas en total; el máximo es ${MAX_THREATS}.`);
   // interferidores
   const jams = list('jams', setup.jams).map((j, i) => {
     const w = `Interferidor ${i + 1}`;
-    if (!JAMMERS[j.type]) { err(`${w}: tipo desconocido "${String(j.type)}". Válidos: ${Object.keys(JAMMERS).join(', ')}.`); return null; }
+    if (!known(JAMMERS, j.type)) { err(`${w}: tipo desconocido "${String(j.type)}". Válidos: ${Object.keys(JAMMERS).join(', ')}.`); return null; }
     pos(w, j.x, j.y);
-    if (j.mode !== undefined && !JAM_MODES[j.mode]) err(`${w} · mode: "${String(j.mode)}" no es un modo válido (${Object.keys(JAM_MODES).join(', ')}).`);
+    if (j.mode !== undefined && !known(JAM_MODES, j.mode)) err(`${w} · mode: "${String(j.mode)}" no es un modo válido (${Object.keys(JAM_MODES).join(', ')}).`);
     if (j.target != null && !defIds.has(j.target)) err(`${w}: apunta su ruido puntual a la defensa con id ${JSON.stringify(j.target)}, que no está en el archivo.`);
     return { id: id(w, j.id), type: j.type, x: j.x, y: j.y, alt: num(w + ' · alt', j.alt, 0, 20000, { opt: true }), on: bool(w + ' · on', j.on), mode: j.mode, target: j.target ?? undefined };
   });
@@ -200,15 +209,15 @@ export function validateScenario(raw) {
   }
   if (r.gateways !== undefined) {
     if (!Array.isArray(r.gateways)) err('rules.gateways: tiene que ser una lista de pasarelas (' + Object.keys(GATEWAYS).join(', ') + ').');
-    else { for (const k of r.gateways) if (!GATEWAYS[k]) err(`rules.gateways: "${String(k)}" no es una pasarela conocida (${Object.keys(GATEWAYS).join(', ')}).`); rules.gateways = r.gateways.filter(k => GATEWAYS[k]); }
+    else { for (const k of r.gateways) if (!known(GATEWAYS, k)) err(`rules.gateways: "${String(k)}" no es una pasarela conocida (${Object.keys(GATEWAYS).join(', ')}).`); rules.gateways = r.gateways.filter(k => known(GATEWAYS, k)); }
   }
-  if (r.tod !== undefined) { if (!TIMES_OF_DAY[r.tod]) err(`rules.tod: "${String(r.tod)}" no es un momento del día válido (${Object.keys(TIMES_OF_DAY).join(', ')}).`); else rules.tod = r.tod; }
+  if (r.tod !== undefined) { if (!known(TIMES_OF_DAY, r.tod)) err(`rules.tod: "${String(r.tod)}" no es un momento del día válido (${Object.keys(TIMES_OF_DAY).join(', ')}).`); else rules.tod = r.tod; }
   if (r.wxPlan !== undefined) {
     if (!Array.isArray(r.wxPlan) || r.wxPlan.length > 10) err('rules.wxPlan: tiene que ser una lista de hasta 10 cambios { t, weather } (segundos y clima).');
     else rules.wxPlan = r.wxPlan.map((c, i) => {
       const w = `rules.wxPlan[${i}]`;
       if (!c || typeof c !== 'object') { err(w + ': tiene que ser { t, weather }.'); return null; }
-      if (!WEATHER[c.weather]) err(`${w}.weather: "${String(c.weather)}" no es un clima válido (${Object.keys(WEATHER).join(', ')}).`);
+      if (!known(WEATHER, c.weather)) err(`${w}.weather: "${String(c.weather)}" no es un clima válido (${Object.keys(WEATHER).join(', ')}).`);
       return { t: num(w + '.t', c.t, 0, 86400), weather: c.weather };
     }).filter(Boolean).sort((a, b) => a.t - b.t);
   }
@@ -217,13 +226,13 @@ export function validateScenario(raw) {
     else rules.wxZones = r.wxZones.map((z, i) => {
       const w = `rules.wxZones[${i}]`;
       if (!z || typeof z !== 'object') { err(w + ': tiene que ser { x, y, r, weather }.'); return null; }
-      if (!WEATHER[z.weather]) err(`${w}.weather: "${String(z.weather)}" no es un clima válido (${Object.keys(WEATHER).join(', ')}).`);
+      if (!known(WEATHER, z.weather)) err(`${w}.weather: "${String(z.weather)}" no es un clima válido (${Object.keys(WEATHER).join(', ')}).`);
       pos(w, z.x, z.y);
       return { x: z.x, y: z.y, r: num(w + '.r', z.r, 0.5, 300), weather: z.weather };
     }).filter(Boolean);
   }
-  if (r.weather !== undefined && !WEATHER[r.weather]) err(`rules.weather: "${String(r.weather)}" no es un clima válido (${Object.keys(WEATHER).join(', ')}).`);
-  if (r.c2 !== undefined && !C2_LEVELS[r.c2]) err(`rules.c2: "${String(r.c2)}" no es un nivel de mando y control válido (${Object.keys(C2_LEVELS).join(', ')}).`);
+  if (r.weather !== undefined && !known(WEATHER, r.weather)) err(`rules.weather: "${String(r.weather)}" no es un clima válido (${Object.keys(WEATHER).join(', ')}).`);
+  if (r.c2 !== undefined && !known(C2_LEVELS, r.c2)) err(`rules.c2: "${String(r.c2)}" no es un nivel de mando y control válido (${Object.keys(C2_LEVELS).join(', ')}).`);
   if (r.doctrine !== undefined && !DOCTRINES.includes(r.doctrine)) err(`rules.doctrine: "${String(r.doctrine)}" no es ${DOCTRINES.join(' ni ')}.`);
 
   // datos del escenario (briefing y metas)
@@ -233,7 +242,7 @@ export function validateScenario(raw) {
     if (typeof sc !== 'object') err('"scenario" tiene que ser un objeto.');
     else {
       // se completa campo por campo más abajo: registro abierto para @ts-check
-      scenario = /** @type {Record<string, any>} */ ({ base: typeof sc.base === 'string' && SCENARIOS[sc.base] ? sc.base : null, name: str('scenario.name', sc.name, 200) || 'Escenario cargado', player: sc.player ?? 'defensa' });
+      scenario = /** @type {Record<string, any>} */ ({ base: known(SCENARIOS, sc.base) ? sc.base : null, name: str('scenario.name', sc.name, 200) || 'Escenario cargado', player: sc.player ?? 'defensa' });
       if (!SIDES.includes(scenario.player)) err(`scenario.player: "${String(sc.player)}" no es "ataque" ni "defensa".`);
       for (const k of ['time', 'conditions', 'success', 'failure']) scenario[k] = str('scenario.' + k, sc[k], 1000);
       scenario.description = str('scenario.description', sc.description, 5000);

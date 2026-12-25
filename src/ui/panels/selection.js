@@ -13,7 +13,8 @@ import { targetName } from '../../sim/setup.js';
 import { warheadKg, directDamage } from '../../physics/damage.js';
 import { $, isDefenderView, isAttackerView } from '../dom.js';
 import { draw } from '../../render/draw.js';
-import { contactOf, attackerKnows, asAttackerSees, isEmitter, EMCON, mobPhaseOf } from '../../sim/contacts.js';
+import { contactOf, attackerKnows, asAttackerSees, isEmitter, EMCON, mobPhaseOf, jammerVisible } from '../../sim/contacts.js';
+import { viewState } from '../../sim/replay.js';
 import { MOB_PHASE, cantMove } from '../../sim/mobility.js';
 import { campaignBattle } from '../campaign.js';
 import { setMode } from '../modes.js';
@@ -90,7 +91,7 @@ export function renderSel(live) {
   if (!sel) { el.innerHTML = '<h3>Selección</h3><p class="hint">Tocá una unidad, jammer o ruta en el mapa para ver y ajustar sus parámetros. Arrastrá unidades para moverlas (antes de iniciar).</p>'; return; }
   if (live && document.activeElement && el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   if (sel.kind === 'def') {
-    const u = (S.started ? S.units : S.setup.defs).find(v => v.id === sel.id); if (!u) { S.sel = null; return renderSel(); }
+    const Q = viewState(), u = Q.units.find(v => v.id === sel.id); if (!u) { S.sel = null; return renderSel(); }
     const d = D(u), r = d.radar; const ll = latlon(u.x, u.y); const ed = !S.started;
     const ground = Math.round(surf(u.x, u.y));
     if (S.started && !S.replay && isAttackerView()) {
@@ -105,7 +106,7 @@ export function renderSel(live) {
     if (d.sam) html += `<dt>Alcance</dt><dd>${d.sam.maxR} km${d.sam.maxRtbm ? ' (TBM ' + d.sam.maxRtbm + ')' : ''}</dd><dt>Guiado</dt><dd>${d.sam.guid}</dd>`;
     const links = datalinksOf(d).map(k => DATALINKS[k].name).join(', ');
     if (d.sam || r) html += `<dt>Enlace técnico de pistas</dt><dd>${esc(links || 'Sin enlace compatible')}</dd><dt>Coordinación C2 (general)</dt><dd>${esc(C2_LEVELS[S.c2].name)}</dd>`;
-    if (S.started && d.sam) html += `<dt>Munición</dt><dd>${u.magLeft}/${u.mag} · reserva ${u.reserveLeft}</dd><dt>En vuelo</dt><dd>${u.active}/${d.sam.ch}</dd>${u.reloadUntil !== null ? `<dt>Recargando</dt><dd>faltan ${Math.ceil((u.reloadUntil - S.t) / 60)} min</dd>` : ''}`;
+    if (S.started && d.sam) html += `<dt>Munición</dt><dd>${u.magLeft}/${u.mag} · reserva ${u.reserveLeft}</dd><dt>En vuelo</dt><dd>${u.active}/${d.sam.ch}</dd>${u.reloadUntil !== null ? `<dt>Recargando</dt><dd>faltan ${Math.ceil((u.reloadUntil - Q.t) / 60)} min</dd>` : ''}`;
     if (S.started) {
       const hurt = u.alive && (u.dmgRadar || u.dmgLauncher), what = [u.dmgRadar ? 'radar: menos alcance y reacción más lenta' : '', u.dmgLauncher ? 'lanzador fuera de servicio' : ''].filter(Boolean).join('; ');
       html += `<dt>Estado</dt><dd style="color:${!u.alive ? 'var(--red)' : hurt ? 'var(--warn, #e6a53c)' : 'var(--ok)'}">${!u.alive ? 'Destruida' : hurt ? 'Dañada (' + what + ')' : 'Operativa'}${u.alive && u.hp < UNIT_TARGET.hp ? ' · ' + Math.max(0, u.hp) + '/' + UNIT_TARGET.hp + ' HP' : ''}</dd>`;
@@ -153,9 +154,10 @@ export function renderSel(live) {
       $('#sDel').onclick = () => { S.setup.defs = S.setup.defs.filter(v => v.id !== u.id); S.sel = null; renderSel(); schedCov(); };
     }
   } else if (sel.kind === 'jam') {
-    const j = (S.started ? S.jamsLive : S.setup.jams).find(v => v.id === sel.id); if (!j) { S.sel = null; return renderSel(); }
+    const Q = viewState(), view = Q.replay ? 'all' : isDefenderView() ? 'def' : isAttackerView() ? 'atk' : 'all';
+    const j = Q.jams.find(v => v.id === sel.id); if (!j || !jammerVisible(j, view, Q.units, S.started)) { S.sel = null; return renderSel(); }   // una vista no muestra lo que no conoce
     const J = JAMMERS[j.type];
-    el.innerHTML = `<h3>Selección</h3><b style="font-size:15px">${esc(J.name)}</b><dl class="kv"><dt>Posición</dt><dd>${j.x.toFixed(1)}, ${j.y.toFixed(1)} km</dd>${J.bands ? '<dt>Bandas</dt><dd>' + J.bands.join(', ') + '</dd>' : '<dt>Radio</dt><dd>' + J.radius + ' km</dd>'}</dl>
+    el.innerHTML = `<h3>Selección</h3><b style="font-size:15px">${esc(J.name)}</b><dl class="kv"><dt>Posición</dt><dd>${j.x.toFixed(1)}, ${j.y.toFixed(1)} km</dd>${J.bands ? '<dt>Bandas</dt><dd>' + J.bands.join(', ') + '</dd>' : '<dt>Radio</dt><dd>' + J.radius + ' km</dd>'}${S.started ? '<dt>Estado</dt><dd>' + (j.dead ? 'Destruido' : 'Activo') + '</dd>' : ''}</dl>
       ${J.air && !S.started ? `<div class="field"><label for="jAlt">Altitud</label><span class="val">${j.alt} m</span><input id="jAlt" type="range" min="1000" max="12000" step="250" value="${j.alt}"></div>` : ''}
       ${J.bands ? jamModeHtml(j, J) : ''}
       <div class="row"><button class="btn sm" id="jInfo">Ficha</button>${!S.started ? '<button class="btn sm danger" id="jDel">Eliminar</button>' : ''}</div>`;
@@ -172,7 +174,7 @@ export function renderSel(live) {
     $('#vInfo').onclick = () => openFicha('thr', sv.type);
     if ($('#vDel')) $('#vDel').onclick = () => { S.setup.salvos = S.setup.salvos.filter(v => v.id !== sv.id); S.sel = null; renderSel(); renderAtk(); };
   } else if (sel.kind === 'obj') {
-    const g = (S.started ? S.objs : S.setup.objs).find(v => v.id === sel.id); if (!g) { S.sel = null; return renderSel(); }
+    const g = viewState().objs.find(v => v.id === sel.id); if (!g) { S.sel = null; return renderSel(); }
     if (S.started && !S.replay && isAttackerView()) {
       el.innerHTML = `<h3>Selección</h3><b style="font-size:15px">OBJETIVO: ${esc(g.name)}</b><dl class="kv"><dt>Tipo</dt><dd>${esc(TARGET_TYPES[g.type].name)}</dd><dt>Posición</dt><dd>${g.x.toFixed(1)}, ${g.y.toFixed(1)} km</dd><dt>Daño</dt><dd>sin evaluar</dd></dl><p class="hint">Vista del atacante: el daño se conoce en el debrief.</p>`;
       return;
@@ -188,7 +190,7 @@ export function renderSel(live) {
     bindNumber($('#oHp'), () => g.maxHp, value => { g.maxHp = value; });
     if ($('#oDel')) $('#oDel').onclick = () => removeObj(g.id);
   } else if (sel.kind === 'thr') {
-    const th = S.threats.find(t => t.id === sel.id);
+    const Q = viewState(), th = Q.threats.find(t => t.id === sel.id);
     if (th && isDefenderView() && !S.replay) {
       // pista fijada (UX07): solo lo que sabe la defensa; si se pierde, queda el último reporte fechado
       const c = contactOf(th, S.t);
@@ -198,7 +200,7 @@ export function renderSel(live) {
       return;
     }
     if (!th || !th.p) { el.innerHTML = '<h3>Selección</h3><p class="hint">La amenaza ya no está en vuelo.</p>'; return; }
-    const p = th.p, v = speedAt(th, S.t);
+    const p = th.p, v = speedAt(th, Q.t);
     el.innerHTML = `<h3>Selección</h3><b style="font-size:15px">${esc(label(th))}</b><dl class="kv"><dt>Altitud</dt><dd>${Math.round(p.z)} m (${Math.round(p.z - surf(p.x, p.y))} AGL)</dd><dt>Velocidad</dt><dd>${kmh(v)}</dd><dt>Al blanco</dt><dd>${p.rem.toFixed(1)} km</dd>${S.started && !S.replay && isAttackerView() ? '' : `<dt>Primera detección</dt><dd>${th.firstDet === null ? '—' : fmtT(th.firstDet)}</dd>`}</dl><div class="row"><button class="btn sm" id="tInfo">Ficha</button></div>`;
     $('#tInfo').onclick = () => openFicha('thr', th.type);
   }

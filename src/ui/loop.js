@@ -15,6 +15,7 @@ import { autoPhase, AUTO_PHASES } from '../sim/pace.js';
 import { currentSpeed, renderTimeScale } from './controls.js';
 import { tickReplay } from './replay.js';
 import { campaignBattle, campaignStep } from './campaign.js';
+import { watchCoverage } from './coverage.js';
 
 const clock = createSimClock();
 let runUnits = null;
@@ -39,6 +40,7 @@ function loop(now) {
   }
   if (S.replay) tickReplay(dtr);
   draw();
+  if (uiTick % 4 === 0) watchCoverage();
   // refresco de paneles cada 10 cuadros, salvo el panel que tiene un botón apretado: si el botón se
   // reemplaza entre que se aprieta y se suelta, el clic se pierde (Ficha, Ver debrief, Briefing)
   if (++uiTick % 10 === 0) {

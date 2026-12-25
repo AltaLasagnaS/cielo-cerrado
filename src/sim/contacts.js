@@ -4,7 +4,7 @@
 // estimada por estima (posición + velocidad · edad) mientras la pista sigue viva, y el último reporte
 // fechado cuando se pierde. Nunca mira la posición real ni la ruta futura. Anotar no consume azar.
 // Del lado del atacante, attackerKnows dice qué unidades de la defensa conoce.
-import { D } from '../data/index.js';
+import { D, JAMMERS, sideOf } from '../data/index.js';
 import { S } from './state.js';
 
 /** Edad máxima (s) de una pista que se sigue dibujando como viva (la misma ventana de la red). */
@@ -82,6 +82,26 @@ export function asAttackerSees(u, t) {
 
 /** Fase del traslado de u (sim/mobility.js) para mostrar, o null. En la repetición es el nombre. */
 export const mobPhaseOf = u => typeof u.mob === 'string' ? u.mob : u.mob?.phase ?? null;
+
+/**
+ * ¿El jammer j es del bando defensor? Los terrestres sin dueño explícito los opera quien los puso; 'both'
+ * se toma como del defensor. El bando defensor es el de las unidades desplegadas.
+ */
+export function jammerIsDefenders(j, units) {
+  const side = j.owner || JAMMERS[j.type].side, def = units[0] ? sideOf(units[0]) : 'UA';
+  return side === def || side === 'both';
+}
+
+/**
+ * ¿Ve la vista view ('all', 'def' o 'atk') el jammer j durante la corrida? Cada bando ve los suyos; la
+ * defensa ve uno enemigo recién cuando lo ubicó por triangulación (j.fix). Antes de iniciar se está
+ * armando el escenario y se ven todos.
+ */
+export function jammerVisible(j, view, units, started) {
+  if (!started || view === 'all') return true;
+  const own = jammerIsDefenders(j, units) === (view === 'def');
+  return own || (view === 'def' && !!j.fix);
+}
 
 /** ¿El sensor r emite? (los acústicos y ópticos escuchan o miran: son pasivos). */
 export const isEmitter = r => !!r && r.band !== 'ACU' && r.band !== 'OPT';

@@ -4517,6 +4517,7 @@ table.t.mc td.pc{white-space:nowrap}
 
   // src/physics/engagement.js
   var RADAR_GUID = ["TVM", "SARH", "mando", "cañón"];
+  var GUIDED = ["TVM", "SARH", "mando"];
   var isTBM = (th) => th.cls === "balistico" || th.cls === "hiper";
   function trackOK(u, th, t, c2, gws = []) {
     const d = D(u), L = C2_LEVELS[c2], own2 = d.radar ? t - (th.det[u.id] ?? -1e9) <= d.radar.scan * 2 + 0.6 : false;
@@ -4718,10 +4719,16 @@ table.t.mc td.pc{white-space:nowrap}
 
   // src/sim/replay.js
   function recReset() {
-    S.rec = { ints: [], units: [], objs: [], log: [] };
+    S.rec = { base: null, ints: [], units: [], objs: [], jams: [], hoj: [], log: [] };
+  }
+  function recStart() {
+    if (S.rec) S.rec.base = { units: S.units.map((u) => ({ ...u })), objs: S.objs.map((g) => ({ ...g, dmgBy: {} })), jams: S.jamsLive.map((j) => ({ ...j })) };
+  }
+  function recJam(j) {
+    S.rec?.jams.push({ t: S.t, id: j.id, dead: !!j.dead, hp: j.hp, fix: j.fix ? { ...j.fix } : void 0 });
   }
   function recUnit(u) {
-    S.rec?.units.push({ t: S.t, id: u.id, alive: u.alive, dmgRadar: u.dmgRadar, dmgLauncher: u.dmgLauncher, magLeft: u.magLeft, x: u.x, y: u.y, mob: u.mob?.phase ?? null });
+    S.rec?.units.push({ t: S.t, id: u.id, alive: u.alive, dmgRadar: u.dmgRadar, dmgLauncher: u.dmgLauncher, magLeft: u.magLeft, reserveLeft: u.reserveLeft, reloadUntil: u.reloadUntil, active: u.active, hp: u.hp, x: u.x, y: u.y, mob: u.mob?.phase ?? null });
   }
   function recObj(g) {
     S.rec?.objs.push({ t: S.t, id: g.id, hp: g.hp, status: g.status, hits: g.hits });
@@ -4752,13 +4759,22 @@ table.t.mc td.pc{white-space:nowrap}
       if (!p) continue;
       threats.push({ ...th, p, trail: trailAt(th, T), alive: true, lastNet: T });
     }
-    const ints = S.rec.ints.filter((it) => it.tL <= T && T < it.tH).map((it) => ({ ...it, done: false }));
-    const known2 = new Map(S.units.map((u) => [u.id, { emitFrom: u.emitFrom, revealed: u.revealed, fixes: u.fixes }]));
-    const units = stateAt(S.setup.defs.map((d) => ({ ...d, ...known2.get(d.id), alive: true, dmgRadar: false, dmgLauncher: false, magLeft: d.mag, mob: null })), S.rec.units, T);
-    const objs = stateAt(S.setup.objs.map((g) => ({ ...g, hp: g.maxHp, status: "operational", hits: 0 })), S.rec.objs, T);
+    const inFlight = (it) => it.tL <= T && T < it.tH;
+    const ints = S.rec.ints.filter(inFlight).map((it) => ({ ...it, done: false }));
+    const hoj = S.rec.hoj.filter(inFlight).map((h) => ({ ...h, done: false }));
+    const known3 = new Map(S.units.map((u) => [u.id, { emitFrom: u.emitFrom, revealed: u.revealed, fixes: u.fixes }]));
+    const base = S.rec.base || { units: [], objs: [], jams: [] };
+    const units = stateAt(base.units.map((u) => ({ ...u, ...known3.get(u.id), mob: null })), S.rec.units, T);
+    const objs = stateAt(base.objs, S.rec.objs, T);
+    const jams = stateAt(base.jams.map((j) => ({ ...j, fix: void 0 })), S.rec.jams, T);
     const impacts = S.impacts.filter((im) => (im.t ?? 0) <= T);
     const log2 = S.rec.log.filter((l) => l.t <= T);
-    return { t: T, threats, ints, units, objs, impacts, log: log2 };
+    return { t: T, threats, ints, hoj, units, objs, jams, impacts, log: log2 };
+  }
+  function viewState() {
+    if (S.replay && S.rec) return { ...frameAt(S.replay.t), replay: true, started: true };
+    if (S.started) return { t: S.t, threats: S.threats, ints: S.ints, hoj: S.hoj, units: S.units, objs: S.objs, jams: S.jamsLive, impacts: S.impacts, replay: false, started: true };
+    return { t: 0, threats: [], ints: [], hoj: [], units: S.setup.defs, objs: S.setup.objs, jams: S.setup.jams, impacts: [], replay: false, started: false };
   }
   var replayEnd = () => S.t;
 
@@ -4802,7 +4818,7 @@ table.t.mc td.pc{white-space:nowrap}
     if (age < 0 || age > LOST_AGE) return null;
     const q = th.seenPrev, dt = q ? s.t - q.t : 0;
     const vx = dt > 0 ? (s.x - q.x) / dt : 0, vy = dt > 0 ? (s.y - q.y) / dt : 0, vz = dt > 0 ? (s.z - q.z) / dt : 0;
-    const lost = age > TRACK_AGE || !th.alive;
+    const lost = age > TRACK_AGE || th.lostAt != null && th.lostAt <= t;
     const k = lost ? 0 : age;
     return { x: s.x + vx * k, y: s.y + vy * k, z: s.z + vz * k, vx, vy, v: Math.hypot(vx, vy) * 1e3, age, lost, by: s.by };
   }
@@ -4826,6 +4842,15 @@ table.t.mc td.pc{white-space:nowrap}
     return p ? { ...u, x: p.x, y: p.y } : u;
   }
   var mobPhaseOf = (u) => typeof u.mob === "string" ? u.mob : u.mob?.phase ?? null;
+  function jammerIsDefenders(j, units) {
+    const side = j.owner || JAMMERS[j.type].side, def = units[0] ? sideOf(units[0]) : "UA";
+    return side === def || side === "both";
+  }
+  function jammerVisible(j, view, units, started) {
+    if (!started || view === "all") return true;
+    const own2 = jammerIsDefenders(j, units) === (view === "def");
+    return own2 || view === "def" && !!j.fix;
+  }
   var isEmitter = (r) => !!r && r.band !== "ACU" && r.band !== "OPT";
   var EMCON = { siempre: "Emite siempre", alerta: "Se enciende con la primera alerta de la red", silencio: "En silencio (solo pistas de la red)" };
   function emitting(u, t) {
@@ -4860,10 +4885,12 @@ table.t.mc td.pc{white-space:nowrap}
       h.done = true;
       h.j.hojBusy = false;
       h.u.active = Math.max(0, h.u.active - 1);
+      recUnit(h.u);
       const sm = D(h.u).sam, JJ = JAMMERS[h.j.type];
       if (h.j.dead) continue;
       if (rnd() < sm.pkHoj) {
         h.j.dead = true;
+        recJam(h.j);
         log("k", uLabel(h.u) + " derriba al " + JJ.short + " guiándose a su ruido (home-on-jam) — Pk " + Math.round(sm.pkHoj * 100) + "%.", "def");
       } else log("x", "El misil home-on-jam de " + uLabel(h.u) + " falla contra el " + JJ.short + ".", "def");
     }
@@ -4889,12 +4916,13 @@ table.t.mc td.pc{white-space:nowrap}
         if (pair && best <= FIX_MAX_KM && (!j.fix || best < j.fix.err)) {
           if (!j.fix) log("l", JJ.short + " ubicado por triangulación entre " + uLabel(pair[0]) + " y " + uLabel(pair[1]) + ": error ≈ " + best.toFixed(1) + " km.", "def");
           j.fix = { t, err: best };
+          recJam(j);
         }
       }
       if (!JJ.air || !j.fix || j.hojBusy) continue;
       for (const s of st) {
         const u = s.u, sm = D(u).sam;
-        if (!sm?.hoj || u.dmgLauncher || u.magLeft <= 0 || u.reloadUntil !== null) continue;
+        if (!sm?.hoj || u.dmgLauncher || u.magLeft <= 0 || u.active >= sm.ch || u.reloadUntil !== null) continue;
         const p = jamPos(j), d = Math.hypot(p[0] - u.x, p[1] - u.y, (p[2] - antZ(u)) / 1e3);
         if (d > sm.maxR || p[2] > sm.altMax) continue;
         u.magLeft--;
@@ -4904,7 +4932,9 @@ table.t.mc td.pc{white-space:nowrap}
         S.stats.defCost += sm.cost;
         u.revealed ?? (u.revealed = t);
         noteFix(u, t);
-        S.hoj.push({ u, j, tH: t + timeTo(profileOf(sm), d * 1e3) });
+        const h = { u, j, x0: u.x, y0: u.y, tL: t, tH: t + timeTo(profileOf(sm), d * 1e3), shot: sm.shot };
+        S.hoj.push(h);
+        S.rec?.hoj.push(h);
         j.hojBusy = true;
         log("l", uLabel(u) + " dispara un misil home-on-jam contra el " + JJ.short + " a " + d.toFixed(0) + " km.", "def");
         break;
@@ -5093,6 +5123,7 @@ table.t.mc td.pc{white-space:nowrap}
     S.pending.sort((a, b) => a.tLaunch - b.tLaunch);
     S.t = 0;
     S.started = true;
+    recStart();
     log("d", "Inicio de la simulación: " + S.pending.length + " amenazas programadas, " + S.units.length + " unidades de defensa.");
   }
   function resetState() {
@@ -5119,6 +5150,7 @@ table.t.mc td.pc{white-space:nowrap}
     S.stats = newStats();
     S.log = [];
   }
+  var runOver = () => !S.pending.length && S.threats.every((th) => !th.alive) && S.ints.every((i) => i.done) && (S.hoj || []).every((h) => h.done);
   function step(dt) {
     const t = S.t + dt;
     S.t = t;
@@ -5297,9 +5329,18 @@ table.t.mc td.pc{white-space:nowrap}
     }
     ewStep(t);
     for (const it of S.ints) {
-      if (it.done || it.phantom || t < it.tL || !it.th.alive || !it.u.alive) continue;
+      if (it.done || it.phantom || t < it.tL || !it.th.alive) continue;
       const sm = D(it.u).sam;
-      if (sm.guid === "cañón" || !sm.altMin) continue;
+      if (GUIDED.includes(sm.guid) && (!it.u.alive || !emitting(it.u, t))) {
+        it.done = true;
+        it.u.active = Math.max(0, it.u.active - 1);
+        it.aborted = t;
+        it.tH = t;
+        recUnit(it.u);
+        log("x", it.shot + " de " + uLabel(it.u) + " pierde la guía: " + (it.u.alive ? "su radar dejó de emitir." : "su batería fue destruida."), "def");
+        continue;
+      }
+      if (!it.u.alive || sm.guid === "cañón" || !sm.altMin) continue;
       const s = lastSeen(it.th, trackKeys(it.u, it.th, t, it.c2, S.gateways));
       if (!s || s.t <= it.tL) continue;
       if (s.z - surf(s.x, s.y) >= sm.altMin) continue;
@@ -5320,6 +5361,7 @@ table.t.mc td.pc{white-space:nowrap}
       it.done = true;
       const u = it.u;
       u.active = Math.max(0, u.active - 1);
+      recUnit(u);
       if (it.phantom) {
         log("x", it.shot + " de " + uLabel(u) + " no encuentra nada: era un falso blanco.", "def");
         continue;
@@ -5327,10 +5369,6 @@ table.t.mc td.pc{white-space:nowrap}
       const th = it.th;
       if (!th.alive) {
         log("d", it.shot + " de " + uLabel(u) + ": blanco ya destruido, autodestrucción.", "def");
-        continue;
-      }
-      if (!u.alive && RADAR_GUID.includes(D(u).sam.guid)) {
-        log("x", it.shot + " de " + uLabel(u) + " pierde la guía: su batería fue destruida.", "def");
         continue;
       }
       const reach = arrivalReach(u, th, t, it.kin ?? null);
@@ -5344,6 +5382,7 @@ table.t.mc td.pc{white-space:nowrap}
         th.alive = false;
         th.killed = true;
         th.tEnd = t;
+        th.lostAt = t;
         S.stats.killed++;
         if (th.isDecoy) S.stats.decoysKilled++;
         const p = th.p || it;
@@ -5356,7 +5395,7 @@ table.t.mc td.pc{white-space:nowrap}
       }
     }
     if (S.ints.length > 400) S.ints = S.ints.filter((i) => !i.done || t - i.tH < 3);
-    if (!S.pending.length && S.threats.every((th) => !th.alive) && S.ints.every((i) => i.done) && S.started) {
+    if (runOver() && S.started) {
       event("Fin: no quedan amenazas en vuelo", "end");
       if (S.running) {
         S.running = false;
@@ -5368,7 +5407,7 @@ table.t.mc td.pc{white-space:nowrap}
   }
   function canEngage(u, th, t, c2, probe) {
     const d = D(u), sm = d.sam;
-    if (!u.alive || !sm || u.dmgLauncher || u.magLeft <= 0 || u.active >= sm.ch) return null;
+    if (!u.alive || !sm || u.mob || u.dmgLauncher || u.magLeft <= 0 || u.active >= sm.ch) return null;
     if (!th.alive || !th.p || th.firstDet === null) return null;
     const maxR = isTBM(th) ? sm.maxRtbm : sm.maxR;
     if (!maxR) return null;
@@ -5397,6 +5436,7 @@ table.t.mc td.pc{white-space:nowrap}
     if (!sol) return null;
     if ((sol.v ?? speedAt(th, t + sol.tau)) > sm.vmaxT) return null;
     const remote = !(r && t - (th.det[u.id] ?? -1e9) <= r.scan * 2 + 0.6);
+    if (GUIDED.includes(sm.guid) && !emitting(u, t)) return null;
     if (RADAR_GUID.includes(sm.guid) && sm.guid !== "cañón") {
       if (!los(u.x, u.y, antZ(u), sol.p.x, sol.p.y, sol.p.z)) return null;
       if (remote) {
@@ -5417,6 +5457,14 @@ table.t.mc td.pc{white-space:nowrap}
     return dumps.some((g) => g.status !== "destroyed" && Math.hypot(g.x - u.x, g.y - u.y) <= RESUPPLY_KM);
   }
   var costPerKill = (u, th, t) => D(u).sam.cost / Math.max(0.01, calcPk(u, th, t, S.jamsLive, null, true));
+  function canTakeOver(v, th, t, c2net) {
+    const sm = D(v).sam;
+    if (!v.alive || !sm || v.mob || v.dmgLauncher || v.magLeft <= 0 || v.noDrones && th.cls === "dron") return false;
+    if (v.active >= sm.ch && !S.ints.some((i) => i.u === v && !i.done)) return false;
+    if (emitting(v, t) || v.emcon === "alerta" && v.c2 !== "desconectada") return true;
+    const share = C2_LEVELS[unitC2(v, c2net)].share;
+    return v.link !== false && !RADAR_GUID.includes(sm.guid) && (share === "track" || share === "fire");
+  }
   function reaches(v, th, t, keys2) {
     const sm = D(v).sam, lz = surf(v.x, v.y) + 2, tbm = isTBM(th), vel = tbm ? null : trackVel(th, keys2);
     if (!tbm && !vel) return false;
@@ -5460,7 +5508,7 @@ table.t.mc td.pc{white-space:nowrap}
         if (better) continue;
         if (th.cls === "dron") {
           const cpk = costPerKill(u, th, t), keys2 = trackKeys(u, th, t, c2, S.gateways);
-          const layer = S.units.some((v) => v !== u && v.alive && v.link !== false && cpOf(v) === cp && D(v).sam && v.magLeft > 0 && !v.noDrones && D(v).sam.maxR > 0 && costPerKill(v, th, t) * 2 <= cpk && reaches(v, th, t, keys2));
+          const layer = S.units.some((v) => v !== u && v.link !== false && cpOf(v) === cp && canTakeOver(v, th, t, c2net) && D(v).sam.maxR > 0 && costPerKill(v, th, t) * 2 <= cpk && reaches(v, th, t, keys2));
           if (layer) continue;
         }
       }
@@ -5511,6 +5559,7 @@ table.t.mc td.pc{white-space:nowrap}
     th.alive = false;
     th.done = true;
     th.tEnd = S.t;
+    th.lostAt = S.t;
     const tg = th.pts[th.pts.length - 1];
     let x = tg[0], y = tg[1];
     if (th.parent) {
@@ -5543,19 +5592,7 @@ table.t.mc td.pc{white-space:nowrap}
       S.stats.hits++;
       S.impacts.push({ x, y, k: "hit", t: S.t });
       S.fx.push({ x, y, rt: performance.now(), c: "#ff5b4d", big: true });
-      let msg = label(th) + " impacta en el blanco", alt = "Impacto" + (th.firstDet === null ? " de un arma no detectada" : " de la " + pista(th));
-      if (th.targetUnit) {
-        const u = S.units.find((v) => v.id === th.targetUnit && v.alive && (v.x === tg[0] && v.y === tg[1] || Math.hypot(v.x - x, v.y - y) * 1e3 <= (th.T.hitR || (th.cls === "dron" ? 20 : 50))));
-        if (u) {
-          u.alive = false;
-          recUnit(u);
-          S.stats.lost++;
-          msg += " y destruye " + uLabel(u);
-          alt += ": " + uLabel(u) + " destruida";
-          hooks.onUnitLost();
-          event(uLabel(u) + " destruida por " + label(th), "lost:" + u.id);
-        }
-      }
+      const msg = label(th) + " impacta en el blanco", alt = "Impacto" + (th.firstDet === null ? " de un arma no detectada" : " de la " + pista(th));
       log("x", msg + dtxt + ".", "def", alt + dtxt + ".");
     } else {
       S.stats.misses++;
@@ -5599,8 +5636,10 @@ table.t.mc td.pc{white-space:nowrap}
       const res = damageAt(T, UNIT_TARGET, Math.hypot(x - j.x, y - j.y) * 1e3);
       if (!res.dmg) continue;
       j.hp = (j.hp ?? UNIT_TARGET.hp) - Math.round(res.dmg);
+      recJam(j);
       if (j.hp <= 0) {
         j.dead = true;
+        recJam(j);
         S.stats.jamsLost = (S.stats.jamsLost || 0) + 1;
         log("x", JAMMERS[j.type].short + " queda destruido por la explosión de " + T.short + " a " + Math.round(res.edge + UNIT_TARGET.radius) + " m: deja de interferir.", "def");
         event(JAMMERS[j.type].short + " destruido por " + T.short, "jamLost:" + j.id);
@@ -5614,7 +5653,9 @@ table.t.mc td.pc{white-space:nowrap}
       const res = damageAt(T, UNIT_TARGET, Math.hypot(x - u.x, y - u.y) * 1e3);
       if (!res.dmg) continue;
       u.hp -= Math.round(res.dmg);
+      recUnit(u);
       if (u.hp <= 0) {
+        u.hp = 0;
         u.alive = false;
         recUnit(u);
         S.stats.lost++;
@@ -5944,7 +5985,7 @@ table.t.mc td.pc{white-space:nowrap}
   // src/render/draw.js
   function draw() {
     if (!MAP) return;
-    const R = S.replay ? frameAt(S.replay.t) : null, tNow = R ? R.t : S.t;
+    const Q = viewState(), R = Q.replay ? Q : null, tNow = R ? R.t : S.t;
     const w = cv.width / dpr, h = cv.height / dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = "#0a1520";
@@ -6007,8 +6048,9 @@ table.t.mc td.pc{white-space:nowrap}
       ctx.fillStyle = "rgba(235,240,245,.85)";
       ctx.fillText(p[0], sx + 5, sy + 4);
     }
-    const units = (R ? R.units : S.started ? S.units : S.setup.defs).map((u) => av ? asAttackerSees(u, tNow) : u).filter((u) => !!u);
-    const jams = S.started ? S.jamsLive : S.setup.jams;
+    const units = Q.units.map((u) => av ? asAttackerSees(u, tNow) : u).filter((u) => !!u);
+    const view = R ? "all" : hooks.defenderView() ? "def" : av ? "atk" : "all";
+    const jams = Q.jams.filter((j) => jammerVisible(j, view, Q.units, S.started));
     for (const u of units) {
       const d = D(u);
       const [sx, sy] = toS(u.x, u.y);
@@ -6049,16 +6091,17 @@ table.t.mc td.pc{white-space:nowrap}
         }
       }
     }
-    if (S.strobes) for (const u of units) {
+    if (S.strobes && !av) for (const u of units) {
       if (S.started && !u.alive) continue;
       const d = D(u);
       if (!d.radar || d.radar.band === "ACU" || d.radar.band === "OPT") continue;
-      for (const j of jams) {
+      for (const j of Q.jams) {
         if (JAMMERS[j.type].gnssJam || !j.on || j.dead) continue;
         const jaz = azOf(j.x - u.x, j.y - u.y);
         const J = jamJ(u, jaz, [j]);
         if (J < 0.2) continue;
-        const [a, b] = toS(u.x, u.y), [c2, d2] = toS(j.x, j.y);
+        const far = jams.includes(j) ? 1 : (MAP.wKm + MAP.hKm) / Math.max(1e-6, Math.hypot(j.x - u.x, j.y - u.y));
+        const [a, b] = toS(u.x, u.y), [c2, d2] = toS(u.x + (j.x - u.x) * far, u.y + (j.y - u.y) * far);
         ctx.strokeStyle = `rgba(197,140,255,${clamp(0.25 + Math.log10(J + 1) * 0.3, 0.25, 0.9)})`;
         ctx.lineWidth = 1.2;
         ctx.setLineDash([8, 4]);
@@ -6069,9 +6112,9 @@ table.t.mc td.pc{white-space:nowrap}
         ctx.setLineDash([]);
       }
     }
-    if (!R && (!S.started || !S.running)) for (const sv of S.setup.salvos) drawRoute(sv, S.sel && S.sel.kind === "salvo" && S.sel.id === sv.id);
+    if (!R && (!S.started || !S.running && view !== "def")) for (const sv of S.setup.salvos) drawRoute(sv, S.sel && S.sel.kind === "salvo" && S.sel.id === sv.id);
     if (S.route) drawRoute({ type: S.atk.type, pts: S.route.pts, preview: true }, true);
-    for (const g of R ? R.objs : S.started ? S.objs : S.setup.objs) drawObjective(g, S.sel && S.sel.kind === "obj" && S.sel.id === g.id, av);
+    for (const g of Q.objs) drawObjective(g, S.sel && S.sel.kind === "obj" && S.sel.id === g.id, av);
     for (const j of jams) {
       const J = JAMMERS[j.type], [sx, sy] = toS(j.x, j.y);
       const isSel = S.sel && S.sel.kind === "jam" && S.sel.id === j.id;
@@ -6264,6 +6307,21 @@ table.t.mc td.pc{white-space:nowrap}
       const P = profileOf(D(it.u).sam), fl = Math.max(0.1, it.tH - it.tL);
       const f = clamp(distAt(P, tNow - it.tL) / Math.max(1, distAt(P, fl)), 0, 1);
       const [a, b] = toS(it.x0, it.y0), [c2, d2] = toS(it.x0 + (it.px - it.x0) * f, it.y0 + (it.py - it.y0) * f);
+      ctx.strokeStyle = "rgba(120,220,255,.75)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(a, b);
+      ctx.lineTo(c2, d2);
+      ctx.stroke();
+      ctx.fillStyle = "#bff0ff";
+      ctx.beginPath();
+      ctx.arc(c2, d2, 2.2, 0, 7);
+      ctx.fill();
+    }
+    if (!av) for (const h2 of Q.hoj) {
+      if (h2.done || tNow < h2.tL) continue;
+      const f = clamp((tNow - h2.tL) / Math.max(0.1, h2.tH - h2.tL), 0, 1), j = Q.jams.find((x) => x.id === h2.j.id) || h2.j;
+      const [a, b] = toS(h2.x0, h2.y0), [c2, d2] = toS(h2.x0 + (j.x - h2.x0) * f, h2.y0 + (j.y - h2.y0) * f);
       ctx.strokeStyle = "rgba(120,220,255,.75)";
       ctx.lineWidth = 1.2;
       ctx.beginPath();
@@ -6577,16 +6635,23 @@ table.t.mc td.pc{white-space:nowrap}
 
   // src/physics/coverage.js
   function coverageGrid(units, jams, ref, agl, wx = null) {
+    const zoned = typeof wx === "function", flat = zoned ? null : wx;
+    const path = (
+      /** @type {(ax: number, ay: number, bx: number, by: number) => any} */
+      /** @type {unknown} */
+      wx
+    );
     const W2 = MAP.W, H = MAP.H, c = MAP.cellKm, data = MAP.data;
     const cov = new Uint8Array(W2 * H), stamp = new Int32Array(W2 * H).fill(-1);
     let ri = 0;
     for (const u of units) {
       const d = D(u), r = d.radar;
-      if (!r) continue;
+      if (!r || u.mob) continue;
+      if (u.emcon === "silencio" && r.band !== "ACU" && r.band !== "OPT") continue;
       ri++;
       if (r.band === "ACU") {
         if (ref.cls !== "dron" || agl > (r.altMax || 3e3)) continue;
-        const R = detR(u, ref, 0, 1, wx), i0 = Math.max(0, (u.y - R) / c | 0), i1 = Math.min(H - 1, (u.y + R) / c | 0), j0 = Math.max(0, (u.x - R) / c | 0), j1 = Math.min(W2 - 1, (u.x + R) / c | 0);
+        const R = detR(u, ref, 0, 1, zoned ? path(u.x, u.y, u.x, u.y) : flat), i0 = Math.max(0, (u.y - R) / c | 0), i1 = Math.min(H - 1, (u.y + R) / c | 0), j0 = Math.max(0, (u.x - R) / c | 0), j1 = Math.min(W2 - 1, (u.x + R) / c | 0);
         for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
           const k = i * W2 + j;
           if (stamp[k] !== ri && Math.hypot((j + 0.5) * c - u.x, (i + 0.5) * c - u.y) <= R) {
@@ -6597,14 +6662,15 @@ table.t.mc td.pc{white-space:nowrap}
         continue;
       }
       const hr = antZ(u), st = c * 0.6;
-      if (!belowCeiling(r, wx, agl)) continue;
-      const Rmax = detR(u, ref, 0, 1, wx);
+      if (!zoned && !belowCeiling(r, flat, agl)) continue;
+      const Rmax = detR(u, ref, 0, 1, flat);
       const N = clamp(Math.ceil(2 * Math.PI * Math.min(Rmax, MAP.wKm + MAP.hKm) / (c * 0.7)), 360, 6e3);
       for (let a = 0; a < N; a++) {
         const az = a * 360 / N;
         if (!inSector(u, az)) continue;
         const J = jamJ(u, az, jams);
-        const R = detR(u, ref, J, 1, wx);
+        const R = detR(u, ref, J, 1, flat);
+        let bucket = -1, reach = R;
         const dx = Math.sin(az * Math.PI / 180), dy = -Math.cos(az * Math.PI / 180);
         let tmin = 0, tmax = R;
         for (const [o, dd, lo, hi] of [[u.x, dx, 0, MAP.wKm], [u.y, dy, 0, MAP.hKm]]) {
@@ -6632,7 +6698,12 @@ table.t.mc td.pc{white-space:nowrap}
             }
           }
           const tS = (e + LOS_MARGIN - curv - hr) / dm, gS = (e + agl - curv - hr) / dm;
-          if (k >= 0 && gS >= maxS && stamp[k] !== ri) {
+          if (zoned && Math.floor(dist / 2) !== bucket) {
+            bucket = Math.floor(dist / 2);
+            const w = path(u.x, u.y, x, y);
+            reach = belowCeiling(r, w, agl) ? detR(u, ref, J, 1, w) : 0;
+          }
+          if (k >= 0 && gS >= maxS && dist <= reach && stamp[k] !== ri) {
             stamp[k] = ri;
             cov[k]++;
           }
@@ -6703,7 +6774,6 @@ table.t.mc td.pc{white-space:nowrap}
   var active = null;
   var isMonteCarloRunning = () => active !== null;
   var paramSeed = (s) => (Math.imul(s, 2654435761) ^ 1540483477) >>> 0;
-  var ended = () => !S.pending.length && S.threats.every((t) => !t.alive) && S.ints.every((i) => i.done);
   function summarizeRun(S2, seed) {
     const { goals, outcome } = evaluateGoals(S2.scen, S2);
     const st = S2.stats, real = S2.threats.filter((t) => !t.isDecoy).length;
@@ -6760,12 +6830,12 @@ table.t.mc td.pc{white-space:nowrap}
             if (sample) applySample(seeded(paramSeed(seed + mc.current)));
             setRandom(rng);
           }
-          while (!ended()) {
+          while (!runOver()) {
             if (S.t >= deadline) throw new Error("Monte Carlo: la corrida no terminó después del último ataque. No se contabilizó como resultado.");
             step(MC_STEP);
             if (Date.now() - t0 >= budgetMs) break;
           }
-          if (ended()) {
+          if (runOver()) {
             mc.results.push(summarizeRun(S, seed + mc.current));
             rng = null;
           }
@@ -8350,7 +8420,7 @@ table.t.mc td.pc{white-space:nowrap}
     const requestId = () => `battle-${mission.id}-${++serial2}`;
     const functional = (campaign, id2) => campaign.inventory.components.some((c) => c.id === id2 && ["operational", "degraded"].includes(c.condition));
     const currentCondition = (id2) => session.getCampaign().inventory.components.find((c) => c.id === id2)?.condition;
-    const ended2 = () => !S.pending.length && S.threats.every((th) => !th.alive) && S.ints.every((it) => it.done) && S.hoj.every((it) => it.done);
+    const ended = () => !S.pending.length && S.threats.every((th) => !th.alive) && S.ints.every((it) => it.done) && S.hoj.every((it) => it.done);
     function prepareCounters() {
       const campaign = session.getCampaign();
       for (const [u, a] of assetsByUnit) {
@@ -8443,7 +8513,7 @@ table.t.mc td.pc{white-space:nowrap}
           setRandom(null);
         }
         recordEffects();
-        if (ended2()) finalize();
+        if (ended()) finalize();
         return !finished;
       },
       getOperation() {
@@ -9353,7 +9423,7 @@ table.t.mc td.pc{white-space:nowrap}
   function renderStats() {
     const s = S.stats, v = S.started ? viewNow() : "all";
     const rate = s.launched ? Math.round(100 * s.killed / s.launched) : 0;
-    const done = S.started && !S.running && !S.pending.length && S.threats.length && S.threats.every((t) => !t.alive);
+    const done = S.started && !S.running && S.threats.length && runOver();
     if (v !== "all" && !done) {
       $("#stats").innerHTML = v === "def" ? `
     <div class="stat g"><b>${s.killed}</b><small>Derribos propios</small></div>
@@ -9960,7 +10030,7 @@ table.t.mc td.pc{white-space:nowrap}
     }
     if (live && document.activeElement && el.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
     if (sel.kind === "def") {
-      const u = (S.started ? S.units : S.setup.defs).find((v) => v.id === sel.id);
+      const Q = viewState(), u = Q.units.find((v) => v.id === sel.id);
       if (!u) {
         S.sel = null;
         return renderSel();
@@ -9986,7 +10056,7 @@ table.t.mc td.pc{white-space:nowrap}
       if (d.sam) html += `<dt>Alcance</dt><dd>${d.sam.maxR} km${d.sam.maxRtbm ? " (TBM " + d.sam.maxRtbm + ")" : ""}</dd><dt>Guiado</dt><dd>${d.sam.guid}</dd>`;
       const links = datalinksOf(d).map((k) => DATALINKS[k].name).join(", ");
       if (d.sam || r) html += `<dt>Enlace técnico de pistas</dt><dd>${esc(links || "Sin enlace compatible")}</dd><dt>Coordinación C2 (general)</dt><dd>${esc(C2_LEVELS[S.c2].name)}</dd>`;
-      if (S.started && d.sam) html += `<dt>Munición</dt><dd>${u.magLeft}/${u.mag} · reserva ${u.reserveLeft}</dd><dt>En vuelo</dt><dd>${u.active}/${d.sam.ch}</dd>${u.reloadUntil !== null ? `<dt>Recargando</dt><dd>faltan ${Math.ceil((u.reloadUntil - S.t) / 60)} min</dd>` : ""}`;
+      if (S.started && d.sam) html += `<dt>Munición</dt><dd>${u.magLeft}/${u.mag} · reserva ${u.reserveLeft}</dd><dt>En vuelo</dt><dd>${u.active}/${d.sam.ch}</dd>${u.reloadUntil !== null ? `<dt>Recargando</dt><dd>faltan ${Math.ceil((u.reloadUntil - Q.t) / 60)} min</dd>` : ""}`;
       if (S.started) {
         const hurt = u.alive && (u.dmgRadar || u.dmgLauncher), what = [u.dmgRadar ? "radar: menos alcance y reacción más lenta" : "", u.dmgLauncher ? "lanzador fuera de servicio" : ""].filter(Boolean).join("; ");
         html += `<dt>Estado</dt><dd style="color:${!u.alive ? "var(--red)" : hurt ? "var(--warn, #e6a53c)" : "var(--ok)"}">${!u.alive ? "Destruida" : hurt ? "Dañada (" + what + ")" : "Operativa"}${u.alive && u.hp < UNIT_TARGET.hp ? " · " + Math.max(0, u.hp) + "/" + UNIT_TARGET.hp + " HP" : ""}</dd>`;
@@ -10073,13 +10143,14 @@ table.t.mc td.pc{white-space:nowrap}
         };
       }
     } else if (sel.kind === "jam") {
-      const j = (S.started ? S.jamsLive : S.setup.jams).find((v) => v.id === sel.id);
-      if (!j) {
+      const Q = viewState(), view = Q.replay ? "all" : isDefenderView() ? "def" : isAttackerView() ? "atk" : "all";
+      const j = Q.jams.find((v) => v.id === sel.id);
+      if (!j || !jammerVisible(j, view, Q.units, S.started)) {
         S.sel = null;
         return renderSel();
       }
       const J = JAMMERS[j.type];
-      el.innerHTML = `<h3>Selección</h3><b style="font-size:15px">${esc(J.name)}</b><dl class="kv"><dt>Posición</dt><dd>${j.x.toFixed(1)}, ${j.y.toFixed(1)} km</dd>${J.bands ? "<dt>Bandas</dt><dd>" + J.bands.join(", ") + "</dd>" : "<dt>Radio</dt><dd>" + J.radius + " km</dd>"}</dl>
+      el.innerHTML = `<h3>Selección</h3><b style="font-size:15px">${esc(J.name)}</b><dl class="kv"><dt>Posición</dt><dd>${j.x.toFixed(1)}, ${j.y.toFixed(1)} km</dd>${J.bands ? "<dt>Bandas</dt><dd>" + J.bands.join(", ") + "</dd>" : "<dt>Radio</dt><dd>" + J.radius + " km</dd>"}${S.started ? "<dt>Estado</dt><dd>" + (j.dead ? "Destruido" : "Activo") + "</dd>" : ""}</dl>
       ${J.air && !S.started ? `<div class="field"><label for="jAlt">Altitud</label><span class="val">${j.alt} m</span><input id="jAlt" type="range" min="1000" max="12000" step="250" value="${j.alt}"></div>` : ""}
       ${J.bands ? jamModeHtml(j, J) : ""}
       <div class="row"><button class="btn sm" id="jInfo">Ficha</button>${!S.started ? '<button class="btn sm danger" id="jDel">Eliminar</button>' : ""}</div>`;
@@ -10127,7 +10198,7 @@ table.t.mc td.pc{white-space:nowrap}
         renderAtk();
       };
     } else if (sel.kind === "obj") {
-      const g = (S.started ? S.objs : S.setup.objs).find((v) => v.id === sel.id);
+      const g = viewState().objs.find((v) => v.id === sel.id);
       if (!g) {
         S.sel = null;
         return renderSel();
@@ -10155,7 +10226,7 @@ table.t.mc td.pc{white-space:nowrap}
       });
       if ($("#oDel")) $("#oDel").onclick = () => removeObj(g.id);
     } else if (sel.kind === "thr") {
-      const th = S.threats.find((t) => t.id === sel.id);
+      const Q = viewState(), th = Q.threats.find((t) => t.id === sel.id);
       if (th && isDefenderView() && !S.replay) {
         const c = contactOf(th, S.t);
         if (!c) {
@@ -10170,7 +10241,7 @@ table.t.mc td.pc{white-space:nowrap}
         el.innerHTML = '<h3>Selección</h3><p class="hint">La amenaza ya no está en vuelo.</p>';
         return;
       }
-      const p = th.p, v = speedAt(th, S.t);
+      const p = th.p, v = speedAt(th, Q.t);
       el.innerHTML = `<h3>Selección</h3><b style="font-size:15px">${esc(label(th))}</b><dl class="kv"><dt>Altitud</dt><dd>${Math.round(p.z)} m (${Math.round(p.z - surf(p.x, p.y))} AGL)</dd><dt>Velocidad</dt><dd>${kmh(v)}</dd><dt>Al blanco</dt><dd>${p.rem.toFixed(1)} km</dd>${S.started && !S.replay && isAttackerView() ? "" : `<dt>Primera detección</dt><dd>${th.firstDet === null ? "—" : fmtT(th.firstDet)}</dd>`}</dl><div class="row"><button class="btn sm" id="tInfo">Ficha</button></div>`;
       $("#tInfo").onclick = () => openFicha("thr", th.type);
     }
@@ -10368,14 +10439,14 @@ table.t.mc td.pc{white-space:nowrap}
       startSim();
       S.running = true;
       schedCov();
-    } else if (!S.pending.length && S.threats.every((t) => !t.alive)) {
+    } else if (runOver()) {
       resetSim();
       return;
     } else S.running = !S.running;
     updatePlay();
   }
   function updatePlay() {
-    $("#play").textContent = S.running ? "❚❚ Pausa" : S.started ? campaignBattle() || S.pending.length || S.threats.some((t) => t.alive) ? "▶ Seguir" : "↺ Nueva corrida" : "▶ Iniciar";
+    $("#play").textContent = S.running ? "❚❚ Pausa" : S.started ? campaignBattle() || !runOver() ? "▶ Seguir" : "↺ Nueva corrida" : "▶ Iniciar";
     for (const b of $("#speeds").children) b.classList.toggle("act", S.auto ? b.dataset.s === "auto" : +b.dataset.s === S.speed);
     $("#clock").textContent = fmtT(S.t);
     renderTimeScale();
@@ -10612,7 +10683,6 @@ table.t.mc td.pc{white-space:nowrap}
       <h4 title="Celdas donde el tiempo es distinto del general (una tormenta de 15 km, un banco de niebla, un claro). Adentro manda la zona: la lluvia atenúa el radar solo en el tramo del camino que la cruza; la niebla o las nubes en el lugar del sensor o del blanco tapan la óptica.">Zonas de clima</h4>
       ${(S.wxZones || []).map((z, i) => `<div class="row wxz"><select class="sel" data-zw="${i}" aria-label="Clima de la zona ${i + 1}">${Object.entries(WEATHER).map(([k, W2]) => `<option value="${k}" ${z.weather === k ? "selected" : ""}>${esc(W2.name)}</option>`).join("")}</select><input class="inp" type="number" min="0.5" max="300" step="0.5" style="width:64px" data-zr="${i}" value="${z.r}" aria-label="Radio de la zona ${i + 1} (km)"> km <button class="btn sm" data-zx="${i}" aria-label="Quitar la zona ${i + 1}">✕</button></div>`).join("") || '<p class="hint">Ninguna: el tiempo es el mismo en todo el mapa.</p>'}
       <div class="row"><select id="optZw" class="sel" aria-label="Clima de la zona nueva">${Object.entries(WEATHER).map(([k, W2]) => `<option value="${k}" ${k === "tormenta" ? "selected" : ""}>${esc(W2.name)}</option>`).join("")}</select><button class="btn sm" id="optZadd">Ubicar zona en el mapa</button></div>
-      <p class="hint">El mapa de cobertura sigue mostrando el tiempo general; la detección durante la corrida sí usa las zonas.</p>
       <div class="field"><label for="optWindFrom">Sopla desde</label><select id="optWindFrom" class="sel">${WIND_DIRS.map(([n2, a]) => `<option value="${a}" ${S.wind.from === a ? "selected" : ""}>${n2} (${a}°)</option>`).join("")}</select></div>
     </div>
     <div class="grp"><h3>Cobertura de radar ${infoBtn("horizon")} ${infoBtn("los")}</h3>
@@ -10780,7 +10850,7 @@ table.t.mc td.pc{white-space:nowrap}
     const el = $("#covInfo");
     if (!el) return;
     const T = THREATS[S.covRef];
-    el.innerHTML = `Turquesa: al menos un sensor ve un <b>${esc(T.short)}</b> a <b>${S.covAgl} m</b> sobre el terreno (más intenso = 2+ sensores). Oscuro: hueco de cobertura. ${S.covStat ? "Cubierto: <b>" + S.covStat.pct + "%</b> del mapa." : ""}`;
+    el.innerHTML = `${S.covStat?.operative ? "<b>Cobertura operativa</b> (radares encendidos y desplegados en este instante)." : "<b>Cobertura potencial</b> (para planificar)."} Turquesa: al menos un sensor ve un <b>${esc(T.short)}</b> a <b>${S.covAgl} m</b> sobre el terreno (más intenso = 2+ sensores). Oscuro: hueco de cobertura. ${S.covStat ? "Cubierto: <b>" + S.covStat.pct + "%</b> del mapa." : ""}`;
   }
 
   // src/ui/coverage.js
@@ -10789,16 +10859,40 @@ table.t.mc td.pc{white-space:nowrap}
     clearTimeout(covTimer);
     covTimer = setTimeout(computeCov, 120);
   }
+  function coveringUnits(v) {
+    if (!v.started) return v.units;
+    return v.units.filter((u) => u.alive && !mobPhaseOf(u) && emitting(u, v.t));
+  }
   function computeCov() {
     if (!MAP) return;
-    const units = S.started ? S.units.filter((u) => u.alive) : S.setup.defs;
-    const jams = S.started ? S.jamsLive : S.setup.jams;
-    const cov = coverageGrid(units, jams, THREATS[S.covRef], S.covAgl, wxNow());
+    const v = viewState(), live = S.wxLive;
+    if (v.replay) S.wxLive = (S.wxPlan || []).filter((c) => c.t <= v.t).at(-1)?.weather ?? S.weather;
+    const wx = S.wxZones?.length ? wxPath : wxNow();
+    const cov = coverageGrid(coveringUnits(v), v.jams, THREATS[S.covRef], S.covAgl, wx);
+    S.wxLive = live;
     paintCoverage(cov, MAP.W, MAP.H);
     S._cov = cov;
-    S.covStat = { pct: Math.round(100 * cov.reduce((a, v) => a + (v > 0 ? 1 : 0), 0) / (MAP.W * MAP.H)) };
+    S.covStat = { pct: Math.round(100 * cov.reduce((a, c) => a + (c > 0 ? 1 : 0), 0) / (MAP.W * MAP.H)), operative: v.started };
     draw();
     renderCovInfo();
+  }
+  var lastSig = "";
+  function watchCoverage() {
+    if (!S.started || !S.showCov) return;
+    const v = viewState();
+    const sig = JSON.stringify([
+      v.replay,
+      v.replay ? (S.wxPlan || []).filter((c) => c.t <= v.t).length : S.wxLive,
+      v.units.map((u) => {
+        const m = !!mobPhaseOf(u);
+        return [u.id, u.alive, !!u.dmgRadar, m, m ? 0 : u.x, m ? 0 : u.y, emitting(u, v.t)];
+      }),
+      v.jams.map((j) => [j.id, !!j.dead, !!j.on])
+    ]);
+    if (sig !== lastSig) {
+      lastSig = sig;
+      schedCov();
+    }
   }
 
   // src/ui/app.js
@@ -10830,11 +10924,12 @@ table.t.mc td.pc{white-space:nowrap}
   // src/ui/input.js
   var DRAG_PX = 6;
   function hitTest(sx, sy) {
-    const units = S.started ? S.units : S.setup.defs, jams = S.started ? S.jamsLive : S.setup.jams, objs = S.started ? S.objs : S.setup.objs;
-    if (S.started && !S.replay) {
-      const dv = isDefenderView();
-      for (const th of S.threats) {
-        const c = dv ? contactOf(th, S.t) : th.alive && th.p ? th.p : null;
+    const Q = viewState(), { units, objs } = Q, view = Q.replay ? "all" : isDefenderView() ? "def" : isAttackerView() ? "atk" : "all";
+    const jams = Q.jams.filter((j) => jammerVisible(j, view, units, S.started));
+    if (S.started) {
+      const dv = view === "def";
+      for (const th of Q.threats) {
+        const c = dv ? contactOf(th, Q.t) : th.alive && th.p ? th.p : null;
         if (!c) continue;
         const [a, b] = toS(c.x, c.y);
         if (Math.hypot(a - sx, b - sy) < 9) return { kind: "thr", id: th.id };
@@ -10842,7 +10937,7 @@ table.t.mc td.pc{white-space:nowrap}
     }
     const av = S.started && !S.replay && isAttackerView();
     for (const u0 of units) {
-      const u = av ? asAttackerSees(u0, S.t) : u0;
+      const u = av ? asAttackerSees(u0, Q.t) : u0;
       if (!u) continue;
       const [a, b] = toS(u.x, u.y);
       if (Math.hypot(a - sx, b - sy) < 11) return { kind: "def", id: u.id };
@@ -11087,22 +11182,22 @@ table.t.mc td.pc{white-space:nowrap}
     let txt = "";
     const [wx, wy] = toW(sx, sy);
     if (h && h.kind === "thr") {
-      const th = S.threats.find((t) => t.id === h.id);
-      const dv = isDefenderView();
-      const by = Object.keys(th.det).filter((k) => S.t - th.det[k] < 12).map((k) => uLabel(S.units.find((u) => u.id == k))).join(", ") || "nadie";
+      const Q = viewState(), th = Q.threats.find((t) => t.id === h.id);
+      const dv = !Q.replay && isDefenderView();
+      const by = Object.keys(th.det).filter((k) => th.det[k] <= Q.t && Q.t - th.det[k] < 12).map((k) => uLabel(Q.units.find((u) => u.id == k))).join(", ") || "nadie";
       if (dv) {
-        const c = contactOf(th, S.t);
+        const c = contactOf(th, Q.t);
         if (!c) return;
         txt = "Pista #" + th.id + (c.lost ? " · perdida hace " + Math.round(c.age) + " s" : "") + "\nAlt: " + Math.round(c.z) + " m (" + Math.round(c.z - surf(c.x, c.y)) + " AGL)\nVel: " + kmh(c.v) + " · " + mach(c.v) + " (estimada)\nDetectada por: " + by;
       } else {
-        const p = th.p, v = speedAt(th, S.t);
+        const p = th.p, v = speedAt(th, Q.t);
         txt = label(th) + "\nAlt: " + Math.round(p.z) + " m (" + Math.round(p.z - surf(p.x, p.y)) + " AGL)\nVel: " + kmh(v) + " · " + mach(v) + "\nA " + p.rem.toFixed(1) + " km del blanco" + (S.started && !S.replay && isAttackerView() ? "" : "\nDetectada por: " + by);
       }
     } else if (h && h.kind === "def") {
-      const u = (S.started ? S.units : S.setup.defs).find((u2) => u2.id === h.id);
+      const u = viewState().units.find((u2) => u2.id === h.id);
       txt = (u.name || D(u).short) + "\n" + D(u).name;
     } else if (h && h.kind === "obj") {
-      const g = (S.started ? S.objs : S.setup.objs).find((v) => v.id === h.id), hp = g.hp ?? g.maxHp;
+      const g = viewState().objs.find((v) => v.id === h.id), hp = g.hp ?? g.maxHp;
       txt = "OBJETIVO: " + g.name + "\n" + TARGET_TYPES[g.type].name + (S.started && !S.replay && isAttackerView() ? "\nDaño: sin evaluar (vista del atacante)" : "\nHP " + hp + " / " + g.maxHp + " · " + TARGET_STATUS[g.status || "operational"]);
     } else if (MAP && wx >= 0 && wy >= 0 && wx <= MAP.wKm && wy <= MAP.hKm) {
       const e = elev(wx, wy), ll = latlon(wx, wy);
@@ -11185,9 +11280,11 @@ table.t.mc td.pc{white-space:nowrap}
   var VERSION = 1;
   var EDGE_KM = 1;
   var MAX_ITEMS = 500;
+  var MAX_THREATS = 5e3;
   var SIDES = ["ataque", "defensa"];
   var GOAL_KINDS = ["destroy", "damage", "protect", "survive", "killUnit", "keepUnit"];
   var DOCTRINES = ["salva", "sls"];
+  var known2 = (cat, k) => typeof k === "string" && Object.hasOwn(cat, k);
   var pick = (o, keys2) => {
     const r = {};
     for (const k of keys2) if (o[k] !== void 0) r[k] = structuredClone(o[k]);
@@ -11241,7 +11338,7 @@ table.t.mc td.pc{white-space:nowrap}
     const m = raw.map;
     let wKm, hKm, map = null;
     if (!m || typeof m.key !== "string") err('Falta el mapa ("map.key").');
-    else if (TERRAIN[m.key]) {
+    else if (known2(TERRAIN, m.key)) {
       const t = TERRAIN[m.key];
       map = { key: m.key, builtin: true };
       wKm = t.W * t.cell / 1e3;
@@ -11322,12 +11419,13 @@ table.t.mc td.pc{white-space:nowrap}
     if (!setup || typeof setup !== "object") return { ok: false, errors: ['Falta la sección "setup" con objetivos, defensas, salvas y jammers.'], warnings };
     const objs = list4("objs", setup.objs).map((g, i) => {
       const w = `Objetivo ${i + 1}${typeof g.name === "string" ? " (" + g.name + ")" : ""}`;
-      if (!TARGET_TYPES[g.type]) {
+      if (!known2(TARGET_TYPES, g.type)) {
         err(`${w}: tipo de objetivo desconocido "${String(g.type)}". Válidos: ${Object.keys(TARGET_TYPES).join(", ")}.`);
         return { id: id2(w, g.id) };
       }
       pos(w, g.x, g.y);
-      return { id: id2(w, g.id), type: g.type, x: g.x, y: g.y, name: str(w + " · name", g.name, 120, false), short: str(w + " · short", g.short, 60), maxHp: num2(w + " · maxHp", g.maxHp, 1, 1e5, { opt: true }), desc: str(w + " · desc", g.desc, 1e3), cp: str(w + " · cp", g.cp, 20) || void 0, hpNow: num2(w + " · hpNow", g.hpNow, 0, 1e5, { opt: true }) };
+      const maxHp = num2(w + " · maxHp", g.maxHp, 1, 1e5, { opt: true });
+      return { id: id2(w, g.id), type: g.type, x: g.x, y: g.y, name: str(w + " · name", g.name, 120, false), short: str(w + " · short", g.short, 60), maxHp, desc: str(w + " · desc", g.desc, 1e3), cp: str(w + " · cp", g.cp, 20) || void 0, hpNow: num2(w + " · hpNow", g.hpNow, 0, maxHp ?? TARGET_TYPES[g.type].hp, { opt: true }) };
     });
     const movesOf = (w, mv) => {
       if (mv === void 0) return void 0;
@@ -11349,7 +11447,7 @@ table.t.mc td.pc{white-space:nowrap}
     };
     const defs = list4("defs", setup.defs).map((u, i) => {
       const w = `Defensa ${i + 1}${typeof u.name === "string" ? " (" + u.name + ")" : ""}`;
-      if (!DEFENSES[u.type]) {
+      if (!known2(DEFENSES, u.type)) {
         err(`${w}: tipo de defensa desconocido "${String(u.type)}". Mirá la pestaña Catálogo para ver los disponibles.`);
         return { id: id2(w, u.id) };
       }
@@ -11375,14 +11473,14 @@ table.t.mc td.pc{white-space:nowrap}
         dmgRadar: bool(w + " · dmgRadar", u.dmgRadar),
         dmgLauncher: bool(w + " · dmgLauncher", u.dmgLauncher),
         emcon: u.emcon === void 0 ? void 0 : ["siempre", "alerta", "silencio"].includes(u.emcon) ? u.emcon : (err(`${w} · emcon: "${String(u.emcon)}" no es "siempre", "alerta" ni "silencio".`), void 0),
-        c2: u.c2 === void 0 ? void 0 : C2_LEVELS[u.c2] ? u.c2 : (err(`${w} · c2: "${String(u.c2)}" no es un nivel de C2 válido (${Object.keys(C2_LEVELS).join(", ")}).`), void 0),
+        c2: u.c2 === void 0 ? void 0 : known2(C2_LEVELS, u.c2) ? u.c2 : (err(`${w} · c2: "${String(u.c2)}" no es un nivel de C2 válido (${Object.keys(C2_LEVELS).join(", ")}).`), void 0),
         moves: movesOf(w, u.moves)
       };
     });
     const objIds = new Set(objs.filter(Boolean).map((g) => g.id)), defIds = new Set(defs.filter(Boolean).map((u) => u.id));
     const salvos = list4("salvos", setup.salvos).map((sv, i) => {
       const w = `Salva ${i + 1}${typeof sv.type === "string" ? " (" + sv.type + ")" : ""}`;
-      if (!THREATS[sv.type]) {
+      if (!known2(THREATS, sv.type)) {
         err(`${w}: arma desconocida "${String(sv.type)}". Mirá la pestaña Catálogo para ver las disponibles.`);
         return null;
       }
@@ -11391,6 +11489,7 @@ table.t.mc td.pc{white-space:nowrap}
         return null;
       }
       const pts = sv.pts.map((p, k) => Array.isArray(p) && pos(`${w}, punto ${k + 1}`, p[0], p[1]) ? [p[0], p[1]] : null);
+      if (pts.every((p) => p && pts[0] && p[0] === pts[0][0] && p[1] === pts[0][1])) err(`${w}: la ruta no va a ninguna parte (todos los puntos son el mismo).`);
       if (sv.targetUnit != null && !defIds.has(sv.targetUnit)) err(`${w}: apunta a la defensa con id ${JSON.stringify(sv.targetUnit)}, que no está en el archivo.`);
       if (sv.targetObj != null && !objIds.has(sv.targetObj)) err(`${w}: apunta al objetivo con id ${JSON.stringify(sv.targetObj)}, que no está en el archivo.`);
       const T = 36e3;
@@ -11413,14 +11512,16 @@ table.t.mc td.pc{white-space:nowrap}
         crpa: CRPA_SIZES.includes(sv.crpa ?? 0) ? sv.crpa : (err(`${w} · crpa: ${JSON.stringify(sv.crpa)} no es una antena válida (${CRPA_SIZES.join(", ")} elementos).`), void 0)
       };
     });
+    const total = salvos.reduce((n2, v) => n2 + (v?.count || 0), 0);
+    if (total > MAX_THREATS) err(`setup.salvos: ${total} armas en total; el máximo es ${MAX_THREATS}.`);
     const jams = list4("jams", setup.jams).map((j, i) => {
       const w = `Interferidor ${i + 1}`;
-      if (!JAMMERS[j.type]) {
+      if (!known2(JAMMERS, j.type)) {
         err(`${w}: tipo desconocido "${String(j.type)}". Válidos: ${Object.keys(JAMMERS).join(", ")}.`);
         return null;
       }
       pos(w, j.x, j.y);
-      if (j.mode !== void 0 && !JAM_MODES[j.mode]) err(`${w} · mode: "${String(j.mode)}" no es un modo válido (${Object.keys(JAM_MODES).join(", ")}).`);
+      if (j.mode !== void 0 && !known2(JAM_MODES, j.mode)) err(`${w} · mode: "${String(j.mode)}" no es un modo válido (${Object.keys(JAM_MODES).join(", ")}).`);
       if (j.target != null && !defIds.has(j.target)) err(`${w}: apunta su ruido puntual a la defensa con id ${JSON.stringify(j.target)}, que no está en el archivo.`);
       return { id: id2(w, j.id), type: j.type, x: j.x, y: j.y, alt: num2(w + " · alt", j.alt, 0, 2e4, { opt: true }), on: bool(w + " · on", j.on), mode: j.mode, target: j.target ?? void 0 };
     });
@@ -11434,12 +11535,12 @@ table.t.mc td.pc{white-space:nowrap}
     if (r.gateways !== void 0) {
       if (!Array.isArray(r.gateways)) err("rules.gateways: tiene que ser una lista de pasarelas (" + Object.keys(GATEWAYS).join(", ") + ").");
       else {
-        for (const k of r.gateways) if (!GATEWAYS[k]) err(`rules.gateways: "${String(k)}" no es una pasarela conocida (${Object.keys(GATEWAYS).join(", ")}).`);
-        rules.gateways = r.gateways.filter((k) => GATEWAYS[k]);
+        for (const k of r.gateways) if (!known2(GATEWAYS, k)) err(`rules.gateways: "${String(k)}" no es una pasarela conocida (${Object.keys(GATEWAYS).join(", ")}).`);
+        rules.gateways = r.gateways.filter((k) => known2(GATEWAYS, k));
       }
     }
     if (r.tod !== void 0) {
-      if (!TIMES_OF_DAY[r.tod]) err(`rules.tod: "${String(r.tod)}" no es un momento del día válido (${Object.keys(TIMES_OF_DAY).join(", ")}).`);
+      if (!known2(TIMES_OF_DAY, r.tod)) err(`rules.tod: "${String(r.tod)}" no es un momento del día válido (${Object.keys(TIMES_OF_DAY).join(", ")}).`);
       else rules.tod = r.tod;
     }
     if (r.wxPlan !== void 0) {
@@ -11450,7 +11551,7 @@ table.t.mc td.pc{white-space:nowrap}
           err(w + ": tiene que ser { t, weather }.");
           return null;
         }
-        if (!WEATHER[c.weather]) err(`${w}.weather: "${String(c.weather)}" no es un clima válido (${Object.keys(WEATHER).join(", ")}).`);
+        if (!known2(WEATHER, c.weather)) err(`${w}.weather: "${String(c.weather)}" no es un clima válido (${Object.keys(WEATHER).join(", ")}).`);
         return { t: num2(w + ".t", c.t, 0, 86400), weather: c.weather };
       }).filter(Boolean).sort((a, b) => a.t - b.t);
     }
@@ -11462,13 +11563,13 @@ table.t.mc td.pc{white-space:nowrap}
           err(w + ": tiene que ser { x, y, r, weather }.");
           return null;
         }
-        if (!WEATHER[z.weather]) err(`${w}.weather: "${String(z.weather)}" no es un clima válido (${Object.keys(WEATHER).join(", ")}).`);
+        if (!known2(WEATHER, z.weather)) err(`${w}.weather: "${String(z.weather)}" no es un clima válido (${Object.keys(WEATHER).join(", ")}).`);
         pos(w, z.x, z.y);
         return { x: z.x, y: z.y, r: num2(w + ".r", z.r, 0.5, 300), weather: z.weather };
       }).filter(Boolean);
     }
-    if (r.weather !== void 0 && !WEATHER[r.weather]) err(`rules.weather: "${String(r.weather)}" no es un clima válido (${Object.keys(WEATHER).join(", ")}).`);
-    if (r.c2 !== void 0 && !C2_LEVELS[r.c2]) err(`rules.c2: "${String(r.c2)}" no es un nivel de mando y control válido (${Object.keys(C2_LEVELS).join(", ")}).`);
+    if (r.weather !== void 0 && !known2(WEATHER, r.weather)) err(`rules.weather: "${String(r.weather)}" no es un clima válido (${Object.keys(WEATHER).join(", ")}).`);
+    if (r.c2 !== void 0 && !known2(C2_LEVELS, r.c2)) err(`rules.c2: "${String(r.c2)}" no es un nivel de mando y control válido (${Object.keys(C2_LEVELS).join(", ")}).`);
     if (r.doctrine !== void 0 && !DOCTRINES.includes(r.doctrine)) err(`rules.doctrine: "${String(r.doctrine)}" no es ${DOCTRINES.join(" ni ")}.`);
     let scenario = null;
     if (raw.scenario != null) {
@@ -11476,7 +11577,7 @@ table.t.mc td.pc{white-space:nowrap}
       if (typeof sc2 !== "object") err('"scenario" tiene que ser un objeto.');
       else {
         scenario = /** @type {Record<string, any>} */
-        { base: typeof sc2.base === "string" && SCENARIOS[sc2.base] ? sc2.base : null, name: str("scenario.name", sc2.name, 200) || "Escenario cargado", player: sc2.player ?? "defensa" };
+        { base: known2(SCENARIOS, sc2.base) ? sc2.base : null, name: str("scenario.name", sc2.name, 200) || "Escenario cargado", player: sc2.player ?? "defensa" };
         if (!SIDES.includes(scenario.player)) err(`scenario.player: "${String(sc2.player)}" no es "ataque" ni "defensa".`);
         for (const k of ["time", "conditions", "success", "failure"]) scenario[k] = str("scenario." + k, sc2[k], 1e3);
         scenario.description = str("scenario.description", sc2.description, 5e3);
@@ -11681,6 +11782,7 @@ table.t.mc td.pc{white-space:nowrap}
     }
     if (S.replay) tickReplay(dtr);
     draw();
+    if (uiTick % 4 === 0) watchCoverage();
     if (++uiTick % 10 === 0) {
       const free = (id2) => !(pressedBtn && document.querySelector(id2)?.contains(pressedBtn));
       if (free("#stats")) renderStats();

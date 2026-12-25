@@ -5,10 +5,13 @@ on:
     paths:
       - 'experimentos/catalogo-presupuesto/**'
       - '.github/workflows/catalogo-presupuesto.yml'
+      # el puente de campaña importa el motor: un cambio en src/ también se prueba
+      - 'src/**'
   push:
     paths:
       - 'experimentos/catalogo-presupuesto/**'
       - '.github/workflows/catalogo-presupuesto.yml'
+      - 'src/**'
   workflow_dispatch:
 
 permissions:

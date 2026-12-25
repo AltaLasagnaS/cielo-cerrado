@@ -45,7 +45,6 @@ export function renderDef() {
       <h4 title="Celdas donde el tiempo es distinto del general (una tormenta de 15 km, un banco de niebla, un claro). Adentro manda la zona: la lluvia atenúa el radar solo en el tramo del camino que la cruza; la niebla o las nubes en el lugar del sensor o del blanco tapan la óptica.">Zonas de clima</h4>
       ${(S.wxZones || []).map((z, i) => `<div class="row wxz"><select class="sel" data-zw="${i}" aria-label="Clima de la zona ${i + 1}">${Object.entries(WEATHER).map(([k, W]) => `<option value="${k}" ${z.weather === k ? 'selected' : ''}>${esc(W.name)}</option>`).join('')}</select><input class="inp" type="number" min="0.5" max="300" step="0.5" style="width:64px" data-zr="${i}" value="${z.r}" aria-label="Radio de la zona ${i + 1} (km)"> km <button class="btn sm" data-zx="${i}" aria-label="Quitar la zona ${i + 1}">✕</button></div>`).join('') || '<p class="hint">Ninguna: el tiempo es el mismo en todo el mapa.</p>'}
       <div class="row"><select id="optZw" class="sel" aria-label="Clima de la zona nueva">${Object.entries(WEATHER).map(([k, W]) => `<option value="${k}" ${k === 'tormenta' ? 'selected' : ''}>${esc(W.name)}</option>`).join('')}</select><button class="btn sm" id="optZadd">Ubicar zona en el mapa</button></div>
-      <p class="hint">El mapa de cobertura sigue mostrando el tiempo general; la detección durante la corrida sí usa las zonas.</p>
       <div class="field"><label for="optWindFrom">Sopla desde</label><select id="optWindFrom" class="sel">${WIND_DIRS.map(([n, a]) => `<option value="${a}" ${S.wind.from === a ? 'selected' : ''}>${n} (${a}°)</option>`).join('')}</select></div>
     </div>
     <div class="grp"><h3>Cobertura de radar ${infoBtn('horizon')} ${infoBtn('los')}</h3>
@@ -83,4 +82,4 @@ export function renderDef() {
   renderCovInfo();
 }
 /** Texto explicativo bajo las opciones de cobertura (incluye el % cubierto). */
-export function renderCovInfo() { const el = $('#covInfo'); if (!el) return; const T = THREATS[S.covRef]; el.innerHTML = `Turquesa: al menos un sensor ve un <b>${esc(T.short)}</b> a <b>${S.covAgl} m</b> sobre el terreno (más intenso = 2+ sensores). Oscuro: hueco de cobertura. ${S.covStat ? 'Cubierto: <b>' + S.covStat.pct + '%</b> del mapa.' : ''}`; }
+export function renderCovInfo() { const el = $('#covInfo'); if (!el) return; const T = THREATS[S.covRef]; el.innerHTML = `${S.covStat?.operative ? '<b>Cobertura operativa</b> (radares encendidos y desplegados en este instante).' : '<b>Cobertura potencial</b> (para planificar).'} Turquesa: al menos un sensor ve un <b>${esc(T.short)}</b> a <b>${S.covAgl} m</b> sobre el terreno (más intenso = 2+ sensores). Oscuro: hueco de cobertura. ${S.covStat ? 'Cubierto: <b>' + S.covStat.pct + '%</b> del mapa.' : ''}`; }

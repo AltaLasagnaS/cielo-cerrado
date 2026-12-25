@@ -24,24 +24,30 @@ import { antZ, belowCeiling, detR, inSector, jamJ } from './radar.js';
  * viewshed radial, O(rayos × pasos) en vez de O(celdas × pasos).
  */
 export function coverageGrid(units, jams, ref, agl, wx = null) {
+  // wx: un clima para todo el mapa, o una función (ax, ay, bx, by) → clima del camino (zonas de clima)
+  const zoned = typeof wx === 'function', flat = zoned ? null : wx;
+  const path = /** @type {(ax: number, ay: number, bx: number, by: number) => any} */ (/** @type {unknown} */ (wx));
   const W = MAP.W, H = MAP.H, c = MAP.cellKm, data = MAP.data;
   const cov = new Uint8Array(W * H), stamp = new Int32Array(W * H).fill(-1);
   let ri = 0;
   for (const u of units) {
-    const d = D(u), r = d.radar; if (!r) continue; ri++;
+    const d = D(u), r = d.radar; if (!r || u.mob) continue;   // trasladándose: radar plegado
+    if (u.emcon === 'silencio' && r.band !== 'ACU' && r.band !== 'OPT') continue;   // en silencio no ve
+    ri++;
     if (r.band === 'ACU') {
       if (ref.cls !== 'dron' || agl > (r.altMax || 3000)) continue;
-      const R = detR(u, ref, 0, 1, wx), i0 = Math.max(0, ((u.y - R) / c) | 0), i1 = Math.min(H - 1, ((u.y + R) / c) | 0), j0 = Math.max(0, ((u.x - R) / c) | 0), j1 = Math.min(W - 1, ((u.x + R) / c) | 0);
+      const R = detR(u, ref, 0, 1, zoned ? path(u.x, u.y, u.x, u.y) : flat), i0 = Math.max(0, ((u.y - R) / c) | 0), i1 = Math.min(H - 1, ((u.y + R) / c) | 0), j0 = Math.max(0, ((u.x - R) / c) | 0), j1 = Math.min(W - 1, ((u.x + R) / c) | 0);
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = i * W + j; if (stamp[k] !== ri && Math.hypot((j + .5) * c - u.x, (i + .5) * c - u.y) <= R) { stamp[k] = ri; cov[k]++; } }
       continue;
     }
     const hr = antZ(u), st = c * 0.6;
-    if (!belowCeiling(r, wx, agl)) continue;
-    const Rmax = detR(u, ref, 0, 1, wx);
+    if (!zoned && !belowCeiling(r, flat, agl)) continue;
+    const Rmax = detR(u, ref, 0, 1, flat);
     const N = clamp(Math.ceil(2 * Math.PI * Math.min(Rmax, MAP.wKm + MAP.hKm) / (c * 0.7)), 360, 6000);
     for (let a = 0; a < N; a++) {
       const az = a * 360 / N; if (!inSector(u, az)) continue;
-      const J = jamJ(u, az, jams); const R = detR(u, ref, J, 1, wx);
+      const J = jamJ(u, az, jams); const R = detR(u, ref, J, 1, flat);
+      let bucket = -1, reach = R;   // con zonas, el alcance se recalcula cada 2 km de rayo
       const dx = Math.sin(az * Math.PI / 180), dy = -Math.cos(az * Math.PI / 180);
       // intersección rayo-caja
       let tmin = 0, tmax = R;
@@ -57,7 +63,11 @@ export function coverageGrid(units, jams, ref, agl, wx = null) {
         let e = 0, k = -1;
         if (dist >= tmin) { const j = (x / c) | 0, i = (y / c) | 0; if (j >= 0 && i >= 0 && j < W && i < H) { k = i * W + j; e = Math.max(0, data[k]); } }
         const tS = (e + LOS_MARGIN - curv - hr) / dm, gS = (e + agl - curv - hr) / dm;
-        if (k >= 0 && gS >= maxS && stamp[k] !== ri) { stamp[k] = ri; cov[k]++; }
+        if (zoned && Math.floor(dist / 2) !== bucket) {
+          bucket = Math.floor(dist / 2); const w = path(u.x, u.y, x, y);
+          reach = belowCeiling(r, w, agl) ? detR(u, ref, J, 1, w) : 0;
+        }
+        if (k >= 0 && gS >= maxS && dist <= reach && stamp[k] !== ri) { stamp[k] = ri; cov[k]++; }
         if (tS > maxS) maxS = tS;
       }
     }
