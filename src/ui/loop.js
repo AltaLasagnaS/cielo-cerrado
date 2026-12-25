@@ -17,6 +17,7 @@ import { tickReplay } from './replay.js';
 import { campaignBattle, campaignStep } from './campaign.js';
 import { watchCoverage } from './coverage.js';
 import { watchSetup } from './history.js';
+import { tick3d } from './view3d.js';
 
 const clock = createSimClock();
 let runUnits = null;
@@ -41,6 +42,7 @@ function loop(now) {
   }
   if (S.replay) tickReplay(dtr);
   draw();
+  tick3d();
   if (uiTick % 4 === 0) watchCoverage();
   if (uiTick % 15 === 0 && !pressedBtn && !pointerDown) watchSetup();
   // refresco de paneles cada 10 cuadros, salvo el panel que tiene un botón apretado: si el botón se

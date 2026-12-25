@@ -47,7 +47,7 @@
         <div class="grpbar transport"><button id="play" class="btn pri sm">▶ Iniciar</button><button id="reset" class="btn sm">↺ Reiniciar</button></div>
         <div class="grpbar"><span class="clock" id="clock">T+00:00</span><div class="speeds" id="speeds"></div></div>
         <div class="grpbar"><button id="undo" class="btn sm" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>↶</button><button id="redo" class="btn sm" title="Rehacer (Ctrl+Y)" aria-label="Rehacer" disabled>↷</button><button id="mcBtn" class="btn sm" title="Correr la misma situación muchas veces y ver la distribución de resultados">Monte Carlo</button></div>
-        <div class="grpbar"><select id="view" class="sel" aria-label="Qué se muestra en el mapa" title="Completa: la verdad. Defensor: solo sus pistas. Atacante: sus armas y las defensas que conoce."><option value="all">Vista completa</option><option value="def">Vista del defensor</option><option value="atk">Vista del atacante</option></select>
+        <div class="grpbar"><button id="view3d" class="btn sm" aria-pressed="false" title="Vista en perspectiva: relieve, alturas y alcances">3D</button><select id="view" class="sel" aria-label="Qué se muestra en el mapa" title="Completa: la verdad. Defensor: solo sus pistas. Atacante: sus armas y las defensas que conoce."><option value="all">Vista completa</option><option value="def">Vista del defensor</option><option value="atk">Vista del atacante</option></select>
           <details class="menu" id="layersMenu"><summary class="btn sm">Capas</summary><div class="menubody">
             <div class="relief" id="relief" role="group" aria-label="Lectura del relieve"><span>Relieve</span></div>
             <label class="check"><input type="checkbox" id="layCov" checked> Cobertura de radar</label>
@@ -57,6 +57,10 @@
           </div></details></div>
       </div>
       <span class="tscale" id="tscale"></span>
+      <div class="wrap3d" id="wrap3d" hidden>
+        <canvas id="gl3d"></canvas><canvas id="ov3d" aria-label="Vista 3D: arrastrá para girar, botón derecho o dos dedos para mover, rueda o pellizco para acercar"></canvas>
+        <div class="ctl3d"><label for="zx3d">Altura <b id="zx3dVal">×6</b></label><input id="zx3d" type="range" min="1" max="20" value="6"><button class="btn sm" id="home3d">Encuadrar</button></div>
+      </div>
       <div class="replaybar" id="replayBar" role="group" aria-label="Repetición de la corrida" hidden></div>
       <div class="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="zfit" aria-label="Encuadrar">⤢</button><button id="zrule" aria-label="Regla para medir distancias (M)" title="Regla para medir distancias (M)">↔</button></div>
       <div class="legend" id="legend" hidden>

@@ -30,6 +30,7 @@ import { openDebrief } from './ui/debrief.js';
 import { openMonteCarlo } from './ui/montecarlo.js';
 import { initHistory } from './ui/history.js';
 import { initChrome } from './ui/chrome.js';
+import { init3dUI } from './ui/view3d.js';
 import { openBriefing } from './ui/panels/scenario.js';
 import { startLoop } from './ui/loop.js';
 import { openCampaign, campaignBattle, campaignStep } from './ui/campaign.js';
@@ -58,6 +59,7 @@ initAcademy();
 $('#mcBtn').onclick = openMonteCarlo;
 initHistory();
 initChrome();
+init3dUI();
 
 const sc = $('#scenario');
 sc.innerHTML = Object.entries(SCENARIOS).map(([k, s]) => `<option value="${k}">${esc(s.name)}</option>`).join('');

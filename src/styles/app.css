@@ -291,3 +291,13 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
 .simbar .btn{white-space:nowrap} .simbar .btn.sm{padding:1px 7px} .speeds button{padding:1px 4px} .simbar .sel{max-width:132px}
 .clock{min-width:64px;font-size:16px}
 #view{text-overflow:ellipsis}
+
+.wrap3d{position:absolute;inset:0;background:#03070c}
+.wrap3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ov3d{touch-action:none;cursor:grab}
+.ctl3d{position:absolute;right:10px;bottom:10px;display:flex;gap:8px;align-items:center;padding:4px 8px;background:rgba(6,14,23,.92);border:1px solid var(--line2);font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+.ctl3d input{width:90px}
+.wrap3d:not([hidden]) ~ .zoom,.wrap3d:not([hidden]) ~ .legend{display:none}
+
+.simbar,.replaybar,.modebar,.tip{z-index:6}
+.wrap3d:not([hidden]) ~ .tscale{z-index:6}

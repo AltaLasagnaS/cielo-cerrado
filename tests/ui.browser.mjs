@@ -187,6 +187,21 @@ try {
   const again = await runToEnd();
   assert.ok(first[0] >= 1); assert.deepEqual(again, first, 'misma semilla, misma corrida');
   await page.evaluate(() => window.__dbg.resetSim());
+  // vista 3D: se abre, dibuja el relieve y los símbolos, se puede girar y elegir una unidad, y se cierra
+  await page.evaluate(() => { window.__dbg.loadScenario('mb_noche'); });
+  if (await page.locator('#modal').isVisible()) await page.locator('#sheet .x').click();
+  await page.click('#view3d');
+  if (await page.locator('#wrap3d').isVisible()) {
+    await page.waitForTimeout(300);
+    const box = await page.locator('#ov3d').boundingBox();
+    await page.mouse.move(box.x + 100, box.y + 200); await page.mouse.down(); await page.mouse.move(box.x + 180, box.y + 230, { steps: 4 }); await page.mouse.up();
+    await page.waitForTimeout(200);
+    const pick = await page.evaluate(async () => { const { picks, C3 } = await import('/render/view3d.js'); const p = picks.find(k => k.kind === 'def'); return { p, yaw: C3.yaw, n: picks.length }; });
+    assert.ok(pick.yaw !== 0 && pick.n > 10, 'gira y dibuja símbolos: ' + JSON.stringify(pick));
+    await page.mouse.click(box.x + pick.p.sx, box.y + pick.p.sy);
+    assert.equal(await page.evaluate(() => window.__S.sel?.kind), 'def', 'se elige una unidad en 3D');
+    await page.click('#view3d'); assert.equal(await page.locator('#wrap3d').isVisible(), false, 'vuelve al mapa');
+  } else console.log('(sin WebGL: la vista 3D avisa y no se abre)');
   // campaña (lógica de Codex, experimentos/catalogo-presupuesto): asignar, pedir y cargar munición, jugar la
   // guardia en el mapa y llegar al parte de cierre y a la guardia siguiente
   page.on('dialog', d => d.accept());
@@ -253,5 +268,5 @@ try {
   await page.click('#cNext');
   assert.match(await page.locator('#sheet').innerText(), /Tercera guardia/i, 'con "Tres guardias" llega a la tercera');
   assert.deepEqual(errors, []);
-  console.log('Interfaz: valores numéricos, atajos, Monte Carlo, Academia de pulsos, regla, selección múltiple y por rectángulo, traslado, zonas de clima, deshacer, semilla, guardia a mitad, campaña OK');
+  console.log('Interfaz: valores numéricos, atajos, Monte Carlo, Academia de pulsos, regla, selección múltiple y por rectángulo, traslado, zonas de clima, deshacer, semilla, guardia a mitad, 3D, campaña OK');
 } finally { await browser.close(); }
