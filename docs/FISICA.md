@@ -121,7 +121,7 @@ L (`rainKm`) es el largo máximo del camino dentro de la lluvia: las celdas de l
 
 Sin zonas, `wxPath` devuelve el clima de fondo: las corridas no cambian. Simplificaciones:
 - Zonas superpuestas suman su largo como si no se pisaran.
-- El mapa de cobertura sigue mostrando el clima de fondo; la detección durante la corrida sí usa las zonas.
+- El mapa de cobertura también usa las zonas: recalcula el clima del camino cada 2 km de cada rayo (`physics/coverage.js`), así que sus bordes son aproximados.
 
 **No se modela:** el efecto del clima sobre los buscadores IR de los misiles, ni nieve húmeda (que sí atenúa).
 
