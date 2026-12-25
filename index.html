@@ -313,9 +313,9 @@ img{max-width:100%}
 
 /* Layout: consola táctica — barra superior, panel de mando a la izquierda, carta al centro, estado a la derecha. Tema oscuro único, deliberado. */
 :root{
-  --bg:#0c1219; --panel:#121a24; --panel2:#17212d; --line:#253343; --line2:#31445a;
-  --fg:#d9e2ec; --muted:#8a9aac; --dim:#5d6d80;
-  --accent:#e6a53c; --blue:#62b6ff; --ru:#ff9f5a; --red:#ff5b4d; --teal:#4fd1c5; --violet:#c58cff; --ok:#6fd08c;
+  --bg:#04080d; --panel:#08101a; --panel2:#0d1824; --line:#1b2c3f; --line2:#2b4560;
+  --fg:#cfe0ee; --muted:#7f98ad; --dim:#526a80;
+  --accent:#ffb020; --cyan:#38c7e8; --blue:#4db2ff; --ru:#ff9a4d; --red:#ff4a3d; --teal:#2fc7b6; --violet:#b98cff; --ok:#52d98a;
   --f-disp:"Barlow Condensed","Arial Narrow",sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
@@ -504,21 +504,109 @@ table.t.mc td.pc{white-space:nowrap}
 .hist .hb i{display:block;width:100%;background:var(--teal);border-radius:4px 4px 0 0;min-height:0}
 .hist .hb span{position:absolute;left:0;right:0;text-align:center;font-family:var(--f-mono);font-size:11px;color:var(--muted);top:-14px}
 .histx{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:11px;color:var(--dim);margin-top:3px}
+
+/* ---- Consola táctica: acero oscuro, filetes finos, mayúsculas condensadas, ángulos rectos ---- */
+header.top{padding:5px 12px;gap:6px 14px;background:linear-gradient(#0e1c2b,#08121d);border-bottom:1px solid var(--line2);box-shadow:0 1px 0 #000;position:relative;z-index:8}
+.brand{align-items:center;gap:10px}
+.brand h1{font-size:19px;letter-spacing:.22em;color:#e8f4ff}
+.brand small{font-family:var(--f-disp);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-size:12px}
+.emblem{width:13px;height:13px;border:2px solid var(--cyan);transform:rotate(45deg);box-shadow:inset 0 0 0 2px var(--bg),inset 0 0 0 5px var(--cyan)}
+.sel,.btn,.inp{border-radius:1px;border-color:var(--line2);background:linear-gradient(#142436,#0b1622);min-height:26px;padding:3px 9px}
+.btn,.tabs button,.speeds button,.relief button,.ub,summary.btn{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.btn{font-size:14px} .btn.sm{font-size:13px;min-height:24px;padding:1px 9px}
+.btn:hover{border-color:var(--cyan);color:#eaf8ff}
+.btn.pri{background:linear-gradient(#ffc04d,#e6961a);color:#160e02;border-color:#ffce70}
+.btn[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan);box-shadow:inset 0 0 0 1px var(--cyan)}
+.btn:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:1px solid var(--cyan)}
+input[type=range],input[type=checkbox]{accent-color:var(--cyan)!important}
+.menu{position:relative} .menu>summary{list-style:none;display:inline-flex;align-items:center;cursor:pointer;gap:5px}
+.menu>summary::-webkit-details-marker{display:none} .menu>summary::after{content:"▾";font-size:10px;color:var(--dim)}
+.menu[open]>summary{border-color:var(--cyan);color:var(--cyan)}
+.menubody{position:absolute;right:0;top:calc(100% + 4px);z-index:12;display:flex;flex-direction:column;gap:6px;padding:9px;min-width:190px;background:#08121e;border:1px solid var(--cyan);box-shadow:0 10px 28px rgba(0,0,0,.7)}
+.menubody .btn{text-align:left;justify-content:flex-start;display:flex;align-items:center}
+.menubody .check{font-size:12px;white-space:nowrap}
+.main{grid-template-columns:286px minmax(0,1fr) 296px}
+.side,.right{background:var(--panel)} .side{border-right:1px solid var(--line2)} .right{border-left:1px solid var(--line2)}
+.tabs{padding:0;gap:0;background:#06101a;border-bottom:1px solid var(--line2)}
+.tabs button{flex:1;padding:7px 2px!important;border:0;border-right:1px solid var(--line);border-bottom:2px solid transparent;font-size:13px!important;letter-spacing:.08em!important}
+.tabs button.act{background:#0f2235;color:var(--cyan);border-bottom-color:var(--cyan)}
+.tabbody{padding:0 0 16px;gap:0}
+.tabbody>*{margin:8px 10px 0}
+.tabbody>.grp{margin:0;padding:0 10px 9px;border-bottom:1px solid var(--line);gap:6px}
+h3{font-size:12.5px;letter-spacing:.16em;color:#8fb6d4}
+.tabbody .grp>h3,.card>h3,.card>.row>h3{padding:5px 0 4px}
+.tabbody .grp>h3{margin:0 -10px;padding:5px 10px 4px;background:#0b1826;cursor:pointer;display:flex;align-items:center;gap:6px}
+.tabbody .grp>h3::before{content:"▾";font-size:10px;color:var(--cyan);width:9px}
+.tabbody .grp.folded>h3::before{content:"▸"}
+.tabbody .grp.folded>*:not(h3){display:none!important}
+.tabbody .grp.folded{padding-bottom:0}
+body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
+.unitgrid{gap:3px}
+.ub{border-radius:1px;border-left-width:2px;padding:3px 4px 3px 7px;background:#0b1724;font-size:13.5px;letter-spacing:.03em;text-transform:none}
+.ub:hover{background:#122538} .ub.act{border-color:var(--accent);background:#2a1e08}
+.ub i{width:15px;height:15px;font-size:10px;border-radius:1px}
+.card{padding:8px 11px 10px;gap:7px;border-bottom:1px solid var(--line)}
+.kv{gap:1px 10px} .kv dt{font-family:var(--f-disp);letter-spacing:.07em;text-transform:uppercase;font-size:12px} .kv dd{color:#dff1ff}
+.stats{gap:3px} .stat{border-radius:1px;padding:3px 7px;background:#060d15}
+.stat b{font-size:17px;color:#dff1ff} .stat small{font-family:var(--f-disp);letter-spacing:.07em;text-transform:uppercase;font-size:11px}
+.log{font-size:11px;background:#040a11;border:1px solid var(--line);padding:5px 7px;max-height:260px}
+.chip{border-radius:1px;font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em}
+.hpbar,.mcprog,.pbar{border-radius:0;height:4px}
+.spec,.item,.widget,.okbox,.warn,.formula,.sheet,.tip,.modebar,.replaybar,.legend,.concept .engine,.debrief .dbres{border-radius:1px}
+.modal{background:rgba(1,4,8,.78)}
+.sheet{border-color:var(--cyan);box-shadow:0 18px 60px rgba(0,0,0,.75)}
+.sheet header{background:linear-gradient(#10233a,#0a1624);padding:10px 16px}
+.sheet header h2{font-size:23px;letter-spacing:.05em}
+.mapwrap{background:#03070c}
+.simbar{left:8px;top:8px;gap:4px;background:none;border:0;padding:0;max-width:calc(100% - 52px);align-items:stretch}
+.grpbar{display:flex;align-items:center;gap:4px;padding:3px 5px;background:rgba(6,14,23,.92);border:1px solid var(--line2)}
+.simbar .sel{font-size:12px;width:auto;min-height:24px;padding:1px 4px}
+.clock{font-size:17px;color:var(--ok);letter-spacing:.04em;padding:0 4px;text-shadow:0 0 8px rgba(82,217,138,.35)}
+.speeds button{border-radius:1px;background:#0b1622;font-size:12px}
+.speeds button.act{border-color:var(--cyan);color:var(--cyan);background:#0f2a3d}
+.tscale{order:9;flex-basis:100%;font-size:10px;text-shadow:0 1px 2px #000;pointer-events:none}
+.zoom{right:8px;top:8px;gap:3px}
+.zoom button{width:28px;height:28px;border-radius:1px;background:rgba(6,14,23,.92);font-size:15px}
+.menubody .relief{position:static;display:grid;grid-template-columns:1fr 1fr;gap:3px;background:none;border:0;padding:0 0 6px;border-bottom:1px solid var(--line);max-width:none}
+.menubody .relief span{grid-column:1/-1;margin:0}
+.menubody .relief button.act{border-color:var(--cyan);color:var(--cyan)}
+.legend{bottom:10px;background:rgba(6,14,23,.94);border-color:var(--line2)}
+.sym{width:11px;height:9px;display:inline-block;border:1.5px solid var(--blue);background:#0d2c47}
+.sym.ru{border-color:var(--ru);background:#40230d}
+.sym.hostile,.sym.unknown,.sym.ew{width:8px;height:8px;transform:rotate(45deg);border-color:var(--red);background:#4a100c}
+.sym.unknown{border-color:#ffd84d;background:#463905} .sym.ew{border-color:var(--violet);background:#2a1a4a}
+.modebar{background:rgba(20,14,3,.96);border-color:var(--accent)}
+@media (max-width:1150px){ .main{grid-template-columns:272px minmax(0,1fr)} }
+@media (max-width:760px){
+  .main{grid-template-columns:minmax(0,1fr)}
+  .topctl{width:100%} #scenario{flex:1 1 100%}
+  .simbar{position:absolute;gap:3px} .grpbar{padding:2px 3px} .tscale{display:none}
+  .clock{font-size:14px}
+}
+
+.tscale{position:absolute;left:10px;bottom:8px;order:0;flex-basis:auto;max-width:calc(100% - 300px)}
+.simbar .btn{white-space:nowrap} .simbar .btn.sm{padding:1px 7px} .speeds button{padding:1px 4px} .simbar .sel{max-width:132px}
+.clock{min-width:64px;font-size:16px}
+#view{text-overflow:ellipsis}
 </style>
 </head>
 <body>
 
 <div class="app">
   <header class="top">
-    <div class="brand"><h1>Cielo <span>Cerrado</span></h1><small>Simulador táctico de defensa aérea · datos públicos aproximados</small></div>
+    <div class="brand"><i class="emblem" aria-hidden="true"></i><h1>Cielo Cerrado</h1><small>Defensa aérea · simulación educativa</small></div>
     <div class="topctl">
       <select id="scenario" class="sel" aria-label="Escenario"></select>
-      <button id="saveScen" class="btn" title="Descargar el escenario armado como archivo .json">Guardar</button>
-      <label class="btn" for="loadScen" title="Abrir un escenario guardado (.json)">Cargar</label>
+      <details class="menu" id="fileMenu"><summary class="btn">Archivo</summary><div class="menubody">
+        <button id="saveScen" class="btn" title="Descargar el escenario armado como archivo .json">Guardar escenario</button>
+        <label class="btn" for="loadScen" title="Abrir un escenario guardado (.json)">Cargar escenario</label>
+        <label class="btn" for="hgt" title="Cargar un tile SRTM .hgt descomprimido">Cargar relieve .hgt</label>
+      </div></details>
       <input id="loadScen" type="file" accept=".json,application/json" hidden>
-      <label class="btn" for="hgt" title="Cargar un tile SRTM .hgt descomprimido">Cargar relieve .hgt</label>
       <input id="hgt" type="file" accept=".hgt" hidden>
       <button id="campBtn" class="btn" title="Campaña experimental: varias guardias seguidas con presupuesto, munición limitada y daño que se arrastra">Campaña</button>
+      <button id="hintsBtn" class="btn" aria-pressed="false" title="Mostrar las explicaciones de cada control">Ayudas</button>
       <button id="helpBtn" class="btn">Cómo se usa</button>
     </div>
   </header>
@@ -540,23 +628,27 @@ table.t.mc td.pc{white-space:nowrap}
     <section class="mapwrap" id="mapwrap">
       <canvas id="map"></canvas>
       <div class="simbar">
-        <button id="play" class="btn pri sm">▶ Iniciar</button>
-        <button id="reset" class="btn sm">↺ Reiniciar</button>
-        <button id="undo" class="btn sm" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>↶</button><button id="redo" class="btn sm" title="Rehacer (Ctrl+Y)" aria-label="Rehacer" disabled>↷</button>
-        <button id="mcBtn" class="btn sm" title="Correr la misma situación muchas veces y ver la distribución de resultados">Monte Carlo</button>
-        <span class="clock" id="clock">T+00:00</span>
-        <span class="tscale" id="tscale"></span>
-        <div class="speeds" id="speeds"></div>
-        <select id="view" class="sel" style="font-size:12px;width:auto" aria-label="Qué se muestra en el mapa" title="Completa: la verdad. Defensor: solo sus pistas. Atacante: sus armas y las defensas que conoce."><option value="all">Vista completa</option><option value="def">Vista del defensor</option><option value="atk">Vista del atacante</option></select>
+        <div class="grpbar transport"><button id="play" class="btn pri sm">▶ Iniciar</button><button id="reset" class="btn sm">↺ Reiniciar</button></div>
+        <div class="grpbar"><span class="clock" id="clock">T+00:00</span><div class="speeds" id="speeds"></div></div>
+        <div class="grpbar"><button id="undo" class="btn sm" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>↶</button><button id="redo" class="btn sm" title="Rehacer (Ctrl+Y)" aria-label="Rehacer" disabled>↷</button><button id="mcBtn" class="btn sm" title="Correr la misma situación muchas veces y ver la distribución de resultados">Monte Carlo</button></div>
+        <div class="grpbar"><select id="view" class="sel" aria-label="Qué se muestra en el mapa" title="Completa: la verdad. Defensor: solo sus pistas. Atacante: sus armas y las defensas que conoce."><option value="all">Vista completa</option><option value="def">Vista del defensor</option><option value="atk">Vista del atacante</option></select>
+          <details class="menu" id="layersMenu"><summary class="btn sm">Capas</summary><div class="menubody">
+            <div class="relief" id="relief" role="group" aria-label="Lectura del relieve"><span>Relieve</span></div>
+            <label class="check"><input type="checkbox" id="layCov" checked> Cobertura de radar</label>
+            <label class="check"><input type="checkbox" id="layRings" checked> Anillos de alcance</label>
+            <label class="check"><input type="checkbox" id="layStr" checked> Interferencia (strobes)</label>
+            <label class="check"><input type="checkbox" id="layLegend"> Leyenda</label>
+          </div></details></div>
       </div>
+      <span class="tscale" id="tscale"></span>
       <div class="replaybar" id="replayBar" role="group" aria-label="Repetición de la corrida" hidden></div>
-      <div class="relief" id="relief" role="group" aria-label="Lectura del relieve"><span>Relieve</span></div>
-      <div class="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="zfit" aria-label="Encuadrar" style="font-size:12px">⤢</button><button id="zrule" aria-label="Regla para medir distancias (M)" title="Regla para medir distancias (M)" style="font-size:12px">📏</button></div>
-      <div class="legend" id="legend">
-        <span><i class="sw" style="background:#62b6ff"></i>Defensa (Ucrania/OTAN)</span>
-        <span><i class="sw" style="background:#ff9f5a"></i>Defensa (Rusia)</span>
-        <span><i class="sw" style="background:#ff5b4d"></i>Amenaza</span>
-        <span><i class="sw" style="background:#c58cff"></i>Guerra electrónica</span>
+      <div class="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="zfit" aria-label="Encuadrar">⤢</button><button id="zrule" aria-label="Regla para medir distancias (M)" title="Regla para medir distancias (M)">↔</button></div>
+      <div class="legend" id="legend" hidden>
+        <span><i class="sym friend"></i>Defensa (Ucrania/OTAN)</span>
+        <span><i class="sym friend ru"></i>Defensa (Rusia)</span>
+        <span><i class="sym hostile"></i>Arma atacante</span>
+        <span><i class="sym unknown"></i>Pista sin identificar</span>
+        <span><i class="sym ew"></i>Guerra electrónica</span>
         <span><i class="sw" style="background:rgba(79,209,197,.55)"></i>Cobertura radar</span>
       </div>
       <div class="modebar" id="modebar" hidden></div>
@@ -3414,6 +3506,7 @@ table.t.mc td.pc{white-space:nowrap}
       /** @type {number | null} */
       null
     ),
+    rings: true,
     nextSeed: (
       /** @type {number | null} */
       null
@@ -5891,7 +5984,7 @@ table.t.mc td.pc{white-space:nowrap}
     paths = null;
     analysis();
   }
-  var STOPS = [[0, [64, 78, 62]], [0.15, [86, 98, 70]], [0.35, [118, 112, 80]], [0.6, [140, 122, 96]], [0.85, [160, 150, 136]], [1, [196, 196, 192]]];
+  var STOPS = [[0, [34, 50, 42]], [0.15, [46, 62, 46]], [0.35, [70, 72, 52]], [0.6, [92, 82, 64]], [0.85, [114, 108, 98]], [1, [160, 162, 160]]];
   var tint = (t) => {
     for (let i = 1; i < STOPS.length; i++) if (t <= STOPS[i][0]) {
       const a = STOPS[i - 1], b = STOPS[i], f = (t - a[0]) / (b[0] - a[0]);
@@ -5931,9 +6024,9 @@ table.t.mc td.pc{white-space:nowrap}
       const wet = water && water[Math.min(H - 1, y / k | 0) * W2 + Math.min(W2 - 1, x / k | 0)] === 1;
       if (e <= 0 || wet) {
         const t = wet ? 0.05 : clamp(-e / 2500, 0, 1);
-        r = 22 - 12 * t;
-        g = 44 - 22 * t;
-        b = 62 - 22 * t;
+        r = 8 - 4 * t;
+        g = 30 - 16 * t;
+        b = 52 - 24 * t;
         if (wet) {
           r += 8;
           g += 14;
@@ -6078,23 +6171,134 @@ table.t.mc td.pc{white-space:nowrap}
       for (let x = 0; x < RW; x++) {
         const fx = clamp((x + 0.5) / k - 0.5, 0, W2 - 1.001);
         const a1 = smooth(at(one, fx, fy)), a2 = smooth(at(two, fx, fy)), o = (y * RW + x) * 4;
-        const aCov = 62 + 43 * a2;
+        const aCov = 38 + 30 * a2;
         px[o] = 10 + 69 * a1;
         px[o + 1] = 4 + 205 * a1;
         px[o + 2] = 12 + 185 * a1;
-        px[o + 3] = 150 + (aCov - 150) * a1;
+        px[o + 3] = 120 + (aCov - 120) * a1;
       }
     }
     cx.putImageData(img, 0, 0);
   }
 
+  // src/render/symbols.js
+  var SIDE_STYLE = { UA: ["#4db2ff", "#0d2c47"], RU: ["#ff9a4d", "#40230d"] };
+  function unitSymbol(ctx2, x, y, kind, side, sel, dead) {
+    const [line, fill] = dead ? ["#5d6b7a", "#1a222c"] : SIDE_STYLE[side] || SIDE_STYLE.UA;
+    ctx2.save();
+    ctx2.translate(x, y);
+    if (sel) {
+      ctx2.strokeStyle = "#ffb020";
+      ctx2.lineWidth = 1.5;
+      ctx2.strokeRect(-13, -11, 26, 22);
+    }
+    ctx2.fillStyle = fill;
+    ctx2.strokeStyle = line;
+    ctx2.lineWidth = 1.5;
+    ctx2.beginPath();
+    if (kind === "aew") {
+      ctx2.arc(0, 3, 10, Math.PI, 0);
+      ctx2.closePath();
+    } else ctx2.rect(-9, -7, 18, 14);
+    ctx2.fill();
+    ctx2.stroke();
+    ctx2.fillStyle = line;
+    ctx2.lineWidth = 1.3;
+    ctx2.beginPath();
+    if (kind === "sensor" || kind === "aew") {
+      ctx2.arc(0, 3, 6, Math.PI * 1.15, Math.PI * 1.85);
+      ctx2.stroke();
+      ctx2.beginPath();
+      ctx2.moveTo(0, 3);
+      ctx2.lineTo(4, -3);
+      ctx2.stroke();
+    } else if (kind === "acoustic") {
+      for (const r of [2, 4.5]) {
+        ctx2.beginPath();
+        ctx2.arc(-3, 0, r, -0.9, 0.9);
+        ctx2.stroke();
+      }
+    } else if (kind === "gun") {
+      ctx2.moveTo(-5, 3);
+      ctx2.lineTo(5, -3);
+      ctx2.stroke();
+      ctx2.beginPath();
+      ctx2.arc(-4, 3, 2, 0, 7);
+      ctx2.fill();
+    } else if (kind === "manpads") {
+      ctx2.moveTo(0, -4);
+      ctx2.lineTo(0, 4);
+      ctx2.moveTo(-4, 4);
+      ctx2.lineTo(0, -4);
+      ctx2.lineTo(4, 4);
+      ctx2.stroke();
+    } else {
+      ctx2.arc(0, 4, 7, Math.PI, 0);
+      ctx2.stroke();
+      ctx2.beginPath();
+      ctx2.arc(0, 1, 1.6, 0, 7);
+      ctx2.fill();
+    }
+    if (dead) {
+      ctx2.strokeStyle = "#ff4a3d";
+      ctx2.lineWidth = 2;
+      ctx2.beginPath();
+      ctx2.moveTo(-9, -7);
+      ctx2.lineTo(9, 7);
+      ctx2.moveTo(9, -7);
+      ctx2.lineTo(-9, 7);
+      ctx2.stroke();
+    }
+    ctx2.restore();
+  }
+  function airSymbol(ctx2, x, y, { heading = 0, lead = 0, unknown = false, lost = false, decoy = false, cls = "" }) {
+    const col = unknown ? "#ffd84d" : "#ff4a3d", fill = unknown ? "#463905" : "#4a100c";
+    ctx2.save();
+    ctx2.translate(x, y);
+    ctx2.strokeStyle = col;
+    ctx2.lineWidth = 1.3;
+    if (lost) {
+      ctx2.globalAlpha = 0.6;
+      ctx2.setLineDash([2, 2]);
+    }
+    if (lead > 0 && !lost) {
+      ctx2.beginPath();
+      ctx2.moveTo(0, 0);
+      ctx2.lineTo(Math.cos(heading) * lead, Math.sin(heading) * lead);
+      ctx2.stroke();
+    }
+    ctx2.fillStyle = lost || decoy ? "rgba(0,0,0,0)" : fill;
+    ctx2.beginPath();
+    if (unknown) {
+      for (let k = 0; k < 4; k++) {
+        const a = k * Math.PI / 2;
+        ctx2.arc(Math.cos(a) * 3.2, Math.sin(a) * 3.2, 3.2, a - Math.PI / 2, a + Math.PI / 2);
+      }
+    } else {
+      ctx2.moveTo(0, -6);
+      ctx2.lineTo(6, 0);
+      ctx2.lineTo(0, 6);
+      ctx2.lineTo(-6, 0);
+    }
+    ctx2.closePath();
+    ctx2.fill();
+    ctx2.stroke();
+    ctx2.setLineDash([]);
+    if (!unknown && (cls === "balistico" || cls === "hiper")) {
+      ctx2.fillStyle = col;
+      ctx2.fillRect(-1.5, -1.5, 3, 3);
+    }
+    ctx2.restore();
+  }
+
   // src/render/draw.js
   function draw() {
     if (!MAP) return;
+    placed = [];
     const Q = viewState(), R = Q.replay ? Q : null, tNow = R ? R.t : S.t;
     const w = cv.width / dpr, h = cv.height / dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#0a1520";
+    ctx.fillStyle = "#03070c";
     ctx.fillRect(0, 0, w, h);
     const [ox, oy] = toS(0, 0), mw = MAP.wKm * V.s, mh = MAP.hKm * V.s;
     const av = S.started && !R && hooks.attackerView();
@@ -6104,12 +6308,12 @@ table.t.mc td.pc{white-space:nowrap}
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(covCanvas, ox, oy, mw, mh);
     }
-    ctx.strokeStyle = "rgba(230,165,60,.5)";
+    ctx.strokeStyle = "rgba(56,199,232,.45)";
     ctx.lineWidth = 1;
     ctx.strokeRect(ox, oy, mw, mh);
     ctx.font = '10px "IBM Plex Mono", monospace';
-    ctx.fillStyle = "rgba(200,215,230,.55)";
-    ctx.strokeStyle = "rgba(200,215,230,.08)";
+    ctx.fillStyle = "rgba(120,190,215,.55)";
+    ctx.strokeStyle = "rgba(56,199,232,.11)";
     const gs = V.s > 12 ? 5 : 10;
     for (let x = 0; x <= MAP.wKm; x += gs) {
       const [sx] = toS(x, 0);
@@ -6158,15 +6362,19 @@ table.t.mc td.pc{white-space:nowrap}
     const view = R ? "all" : hooks.defenderView() ? "def" : av ? "atk" : "all";
     const jams = Q.jams.filter((j) => jammerVisible(j, view, Q.units, S.started));
     for (const u of units) {
+      const [sx, sy] = toS(u.x, u.y);
+      placed.push([sx - 10, sy - 8, 20, 16]);
+    }
+    for (const u of units) {
       const d = D(u);
       const [sx, sy] = toS(u.x, u.y);
       const dead = S.started && !u.alive && !av;
       if (dead) continue;
       const isSel = S.sel && S.sel.kind === "def" && S.sel.id === u.id;
-      if (d.sam) {
-        ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = isSel ? "rgba(230,165,60,.9)" : sideOf(u) === "RU" ? "rgba(255,159,90,.45)" : "rgba(98,182,255,.45)";
-        ctx.lineWidth = isSel ? 1.6 : 1;
+      if (d.sam && (S.rings || isSel)) {
+        ctx.setLineDash(isSel ? [] : [2, 5]);
+        ctx.strokeStyle = isSel ? "rgba(255,176,32,.9)" : sideOf(u) === "RU" ? "rgba(255,154,77,.35)" : "rgba(77,178,255,.32)";
+        ctx.lineWidth = isSel ? 1.4 : 1;
         ctx.beginPath();
         ctx.arc(sx, sy, d.sam.maxR * V.s, 0, 7);
         ctx.stroke();
@@ -6266,55 +6474,17 @@ table.t.mc td.pc{white-space:nowrap}
     for (const u of units) {
       const d = D(u), [sx, sy] = toS(u.x, u.y), dead = S.started && !u.alive && !av;
       const isSel = S.sel && S.sel.kind === "def" && S.sel.id === u.id || S.multi.includes(u.id);
-      const c = sideOf(u) === "RU" ? "#ff9f5a" : "#62b6ff";
-      ctx.lineWidth = isSel ? 2.2 : 1.2;
-      ctx.strokeStyle = isSel ? "#e6a53c" : "#08101a";
-      ctx.fillStyle = dead ? "#3a4452" : c;
-      ctx.beginPath();
-      if (d.kind === "sensor" || d.kind === "aew") {
-        ctx.moveTo(sx, sy - 8);
-        ctx.lineTo(sx + 8, sy);
-        ctx.lineTo(sx, sy + 8);
-        ctx.lineTo(sx - 8, sy);
-        ctx.closePath();
-      } else if (d.kind === "acoustic") {
-        ctx.arc(sx, sy, 5, 0, 7);
-      } else if (d.kind === "gun") {
-        ctx.rect(sx - 6, sy - 6, 12, 12);
-      } else {
-        ctx.moveTo(sx, sy - 9);
-        ctx.lineTo(sx + 8, sy + 6);
-        ctx.lineTo(sx - 8, sy + 6);
-        ctx.closePath();
-      }
-      ctx.fill();
-      ctx.stroke();
-      if (d.kind === "aew") {
-        ctx.strokeStyle = c;
-        ctx.beginPath();
-        ctx.arc(sx, sy, 12, 0, 7);
-        ctx.stroke();
-      }
+      unitSymbol(ctx, sx, sy, d.kind, sideOf(u), isSel, dead);
       if (S.started && !dead && !av && (u.dmgRadar || u.dmgLauncher)) {
-        ctx.strokeStyle = "#e6a53c";
+        ctx.strokeStyle = "#ffb020";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(sx, sy, 12, 0, 7);
-        ctx.stroke();
-      }
-      if (dead) {
-        ctx.strokeStyle = "#ff5b4d";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(sx - 7, sy - 7);
-        ctx.lineTo(sx + 7, sy + 7);
-        ctx.moveTo(sx + 7, sy - 7);
-        ctx.lineTo(sx - 7, sy + 7);
+        ctx.arc(sx, sy, 14, 0, 7);
         ctx.stroke();
       }
       const ammo = S.started && d.sam && u.alive && !av ? " " + u.magLeft : "";
       const ph = !av && !dead ? mobPhaseOf(u) : null;
-      labelAt(sx, sy, (u.name || d.short) + ammo + (ph ? " · " + MOB_PHASE[ph] : ""), dead ? "#6b7888" : ph ? "#e6a53c" : "#e6eef6");
+      labelAt(sx, sy, (u.name || d.short) + ammo + (ph ? " · " + MOB_PHASE[ph] : ""), dead ? "#6b7888" : ph ? "#ffb020" : "#cfe0ee", isSel);
     }
     if (!av) {
       const paths2 = [];
@@ -6359,9 +6529,8 @@ table.t.mc td.pc{white-space:nowrap}
         if (!th.alive || !th.p) continue;
         const tracked = tNow - th.lastNet <= 12;
         if (dv && !tracked) continue;
-        const decoyLook = th.isDecoy && !dv;
-        const col = tracked ? "#ff5b4d" : "rgba(255,91,77,.55)";
-        ctx.strokeStyle = "rgba(255,91,77,.35)";
+        const col = tracked ? "rgba(255,74,61,.45)" : "rgba(255,74,61,.22)";
+        ctx.strokeStyle = col;
         ctx.lineWidth = 1;
         ctx.beginPath();
         for (const p of th.trail) {
@@ -6374,38 +6543,12 @@ table.t.mc td.pc{white-space:nowrap}
         }
         ctx.stroke();
         const [sx, sy] = toS(th.p.x, th.p.y);
-        const nx = posAt(th, tNow + 2);
-        const hd = nx ? Math.atan2(nx.y - th.p.y, nx.x - th.p.x) : 0;
-        ctx.save();
-        ctx.translate(sx, sy);
-        ctx.rotate(hd);
-        ctx.fillStyle = decoyLook ? "transparent" : col;
-        ctx.strokeStyle = decoyLook ? "#e6a53c" : tracked ? "#2a0806" : col;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        if (th.cls === "dron") {
-          ctx.moveTo(6, 0);
-          ctx.lineTo(-4, -5);
-          ctx.lineTo(-2, 0);
-          ctx.lineTo(-4, 5);
-        } else if (th.cls === "balistico" || th.cls === "hiper") {
-          ctx.moveTo(7, 0);
-          ctx.lineTo(0, -4);
-          ctx.lineTo(-7, 0);
-          ctx.lineTo(0, 4);
-        } else {
-          ctx.moveTo(8, 0);
-          ctx.lineTo(-6, -3);
-          ctx.lineTo(-6, 3);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
+        const nx = posAt(th, tNow + 30), dx = nx ? (nx.x - th.p.x) * V.s : 0, dy = nx ? (nx.y - th.p.y) * V.s : 0;
+        airSymbol(ctx, sx, sy, { heading: Math.atan2(dy, dx), lead: Math.min(40, Math.hypot(dx, dy)), lost: !tracked, decoy: th.isDecoy && !dv, cls: th.cls });
         if (V.s > 9) {
           ctx.font = '10px "IBM Plex Mono", monospace';
           ctx.fillStyle = "rgba(255,190,180,.9)";
-          ctx.fillText(dv ? "#" + th.id : th.T.short, sx + 7, sy - 6);
+          ctx.fillText(dv ? "#" + th.id : th.T.short, sx + 8, sy - 6);
         }
       }
     if (!av) for (const it of R ? R.ints : S.ints) {
@@ -6492,37 +6635,32 @@ table.t.mc td.pc{white-space:nowrap}
       if (th.isDecoyChild && !th.seen) continue;
       const c = contactOf(th, tNow);
       if (!c) continue;
-      const [sx, sy] = toS(c.x, c.y), hd = Math.atan2(c.vy, c.vx);
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(hd);
-      ctx.fillStyle = c.lost ? "transparent" : "#ff5b4d";
-      ctx.strokeStyle = c.lost ? "rgba(255,91,77,.6)" : "#2a0806";
-      ctx.lineWidth = 1.2;
-      if (c.lost) ctx.setLineDash([2, 2]);
-      ctx.beginPath();
-      ctx.moveTo(8, 0);
-      ctx.lineTo(-6, -4);
-      ctx.lineTo(-6, 4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
+      const [sx, sy] = toS(c.x, c.y);
+      airSymbol(ctx, sx, sy, { heading: Math.atan2(c.vy, c.vx), lead: Math.min(40, c.v / 1e3 * 30 * V.s), unknown: !th.clsAs, decoy: th.clsAs === "señuelo", lost: c.lost, cls: th.cls });
       if (V.s > 9 || c.lost) {
         ctx.font = '10px "IBM Plex Mono", monospace';
-        ctx.fillStyle = c.lost ? "rgba(255,190,180,.6)" : "rgba(255,190,180,.9)";
+        ctx.fillStyle = th.clsAs ? c.lost ? "rgba(255,190,180,.6)" : "rgba(255,190,180,.9)" : "rgba(255,216,77,.9)";
         ctx.fillText("#" + th.id + (c.lost ? " · hace " + Math.round(c.age) + " s" : ""), sx + 7, sy - 6);
       }
     }
   }
-  function labelAt(sx, sy, txt, c) {
-    ctx.font = '500 11px "IBM Plex Sans", sans-serif';
-    const w = ctx.measureText(txt).width;
-    ctx.fillStyle = "rgba(8,13,20,.72)";
-    ctx.fillRect(sx + 10, sy - 7, w + 6, 14);
+  var placed = (
+    /** @type {number[][]} */
+    []
+  );
+  function labelAt(sx, sy, txt, c, force = false) {
+    ctx.font = '500 10.5px "IBM Plex Mono", monospace';
+    const w = ctx.measureText(txt).width + 6;
+    const spots = [[sx + 12, sy - 6], [sx - 12 - w, sy - 6], [sx - w / 2, sy - 22], [sx - w / 2, sy + 10]];
+    const free = ([x2, y2]) => !placed.some((r) => x2 < r[0] + r[2] && x2 + w > r[0] && y2 < r[1] + r[3] && y2 + 13 > r[1]);
+    const spot = spots.find(free) || (force ? spots[0] : null);
+    if (!spot) return;
+    const [x, y] = spot;
+    placed.push([x, y, w, 13]);
+    ctx.fillStyle = "rgba(3,8,14,.78)";
+    ctx.fillRect(x, y, w, 13);
     ctx.fillStyle = c;
-    ctx.fillText(txt, sx + 13, sy + 4);
+    ctx.fillText(txt, x + 3, y + 10);
   }
   function drawScale(w, h) {
     const targets = [1, 2, 5, 10, 20, 50];
@@ -6636,6 +6774,7 @@ table.t.mc td.pc{white-space:nowrap}
     }
     ctx.font = '600 10.5px "IBM Plex Sans", sans-serif';
     const txt = g.short || g.name, tw = Math.max(ctx.measureText(txt).width, 40), x0 = sx - tw / 2;
+    placed.push([x0 - 4, sy - 8, tw + 8, 38]);
     ctx.fillStyle = "rgba(8,13,20,.8)";
     ctx.fillRect(x0 - 4, sy + 10, tw + 8, 20);
     ctx.fillStyle = "#f2e6c9";
@@ -7158,10 +7297,10 @@ table.t.mc td.pc{white-space:nowrap}
         repairComponentId: null
       });
     }
-    const mission = (id2, scenarioKey, title, next2, delayBeforeSeconds, later) => ({
+    const mission = (id2, scenarioKey, title2, next2, delayBeforeSeconds, later) => ({
       id: id2,
       scenarioKey,
-      title,
+      title: title2,
       mapKey: "odesa",
       role: "defence",
       delayBeforeSeconds,
@@ -9004,7 +9143,7 @@ table.t.mc td.pc{white-space:nowrap}
   var conceptById = (id2) => CONCEPTS.find((c) => c.id === id2);
 
   // src/ui/academy.js
-  var infoBtn = (id2, title) => `<button class="cinfo" data-concept="${id2}" title="${esc(title || "Qué es: " + (conceptById(id2)?.title || id2))}" aria-label="Explicación">ⓘ</button>`;
+  var infoBtn = (id2, title2) => `<button class="cinfo" data-concept="${id2}" title="${esc(title2 || "Qué es: " + (conceptById(id2)?.title || id2))}" aria-label="Explicación">ⓘ</button>`;
   var bandChip = (b) => `<button class="chip" data-concept="band:${b}" title="${esc(BANDS[b].name + " · " + BANDS[b].freq)}">${esc(b)}</button>`;
   function showConcept(id2) {
     const c = conceptById(id2);
@@ -10827,9 +10966,9 @@ table.t.mc td.pc{white-space:nowrap}
   }
   function renderDef() {
     const el = $("#tab-def");
-    const grp = (title, filter) => {
+    const grp = (title2, filter) => {
       const ks = Object.keys(DEFENSES).filter((k) => filter(DEFENSES[k]));
-      return `<div class="grp"><h3>${title}</h3><div class="unitgrid">${ks.map((k) => unitBtn(k, DEFENSES[k], S.mode === "placeDef" && S.placeType === k, DEFENSES[k].side === "RU" ? "ru" : "")).join("")}</div></div>`;
+      return `<div class="grp"><h3>${title2}</h3><div class="unitgrid">${ks.map((k) => unitBtn(k, DEFENSES[k], S.mode === "placeDef" && S.placeType === k, DEFENSES[k].side === "RU" ? "ru" : "")).join("")}</div></div>`;
     };
     el.innerHTML = `
     ${grp("Ucrania / OTAN", (d) => (d.side === "UA" || d.side === "both") && d.kind !== "sensor" && d.kind !== "aew" && d.kind !== "acoustic")}
@@ -12016,6 +12155,104 @@ table.t.mc td.pc{white-space:nowrap}
     for (const b of $("#relief").querySelectorAll("[data-relief]")) b.classList.toggle("act", b.dataset.relief === S.relief);
   }
 
+  // src/ui/chrome.js
+  var folded = /* @__PURE__ */ new Set(["Clima", "Cobertura de radar"]);
+  var title = (h) => (h.firstChild?.textContent || "").trim();
+  function fold(body) {
+    for (const h of body.querySelectorAll(".grp > h3")) {
+      const closed = folded.has(title(h));
+      h.parentElement.classList.toggle("folded", closed);
+      h.setAttribute("role", "button");
+      h.setAttribute("tabindex", "0");
+      h.setAttribute("aria-expanded", String(!closed));
+    }
+  }
+  function initChrome() {
+    for (const body of document.querySelectorAll(".tabbody")) {
+      new window.MutationObserver(() => fold(body)).observe(body, { childList: true });
+      fold(body);
+      const toggle = (e) => {
+        const t = (
+          /** @type {HTMLElement} */
+          e.target
+        ), h = t.closest?.(".grp > h3");
+        if (!h || t.closest("button")) return;
+        if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        e.stopPropagation();
+        const k = title(h);
+        if (folded.has(k)) folded.delete(k);
+        else folded.add(k);
+        fold(body);
+      };
+      body.addEventListener("click", toggle);
+      body.addEventListener("keydown", toggle);
+    }
+    const menus = () => (
+      /** @type {NodeListOf<HTMLDetailsElement>} */
+      document.querySelectorAll("details.menu")
+    );
+    document.addEventListener("pointerdown", (e) => {
+      for (const m of menus()) if (!m.contains(
+        /** @type {Node} */
+        e.target
+      )) m.open = false;
+    }, true);
+    $("#fileMenu").addEventListener("click", (e) => {
+      if (
+        /** @type {HTMLElement} */
+        e.target.closest(".menubody .btn")
+      ) setTimeout(() => {
+        $("#fileMenu").open = false;
+      }, 0);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") for (const m of menus()) m.open = false;
+    });
+    $("#layersMenu").addEventListener("toggle", () => {
+      const set = (id2, v) => {
+        $(id2).checked = v;
+      };
+      set("#layCov", S.showCov);
+      set("#layRings", S.rings);
+      set("#layStr", S.strobes);
+    });
+    $("#layCov").onchange = (e) => {
+      S.showCov = /** @type {HTMLInputElement} */
+      e.target.checked;
+      const o = (
+        /** @type {HTMLInputElement | null} */
+        $("#optCov")
+      );
+      if (o) o.checked = S.showCov;
+      if (S.showCov) schedCov();
+      draw();
+    };
+    $("#layRings").onchange = (e) => {
+      S.rings = /** @type {HTMLInputElement} */
+      e.target.checked;
+      draw();
+    };
+    $("#layStr").onchange = (e) => {
+      S.strobes = /** @type {HTMLInputElement} */
+      e.target.checked;
+      const o = (
+        /** @type {HTMLInputElement | null} */
+        $("#optStr")
+      );
+      if (o) o.checked = S.strobes;
+      draw();
+    };
+    $("#layLegend").onchange = (e) => {
+      $("#legend").hidden = !/** @type {HTMLInputElement} */
+      e.target.checked;
+    };
+    $("#hintsBtn").onclick = () => {
+      const on = document.body.classList.toggle("hints");
+      $("#hintsBtn").setAttribute("aria-pressed", String(on));
+    };
+  }
+
   // src/ui/loop.js
   var clock = createSimClock();
   var runUnits = null;
@@ -12115,6 +12352,7 @@ table.t.mc td.pc{white-space:nowrap}
   initAcademy();
   $("#mcBtn").onclick = openMonteCarlo;
   initHistory();
+  initChrome();
   var sc = $("#scenario");
   sc.innerHTML = Object.entries(SCENARIOS).map(([k, s]) => `<option value="${k}">${esc(s.name)}</option>`).join("");
   sc.onchange = (e) => {

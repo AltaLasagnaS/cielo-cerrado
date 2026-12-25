@@ -29,7 +29,7 @@ export function buildBase() {
 }
 
 /** @type {Array<[number, number[]]>} */
-const STOPS = [[0, [64, 78, 62]], [0.15, [86, 98, 70]], [0.35, [118, 112, 80]], [0.6, [140, 122, 96]], [0.85, [160, 150, 136]], [1, [196, 196, 192]]];
+const STOPS = [[0, [34, 50, 42]], [0.15, [46, 62, 46]], [0.35, [70, 72, 52]], [0.6, [92, 82, 64]], [0.85, [114, 108, 98]], [1, [160, 162, 160]]];
 const tint = t => { for (let i = 1; i < STOPS.length; i++) if (t <= STOPS[i][0]) { const a = STOPS[i - 1], b = STOPS[i], f = (t - a[0]) / (b[0] - a[0]); return a[1].map((v, k) => v + (b[1][k] - v) * f); } return STOPS[STOPS.length - 1][1]; };
 
 /**
@@ -69,7 +69,7 @@ function buildRaster(mode) {
     // máscara de ríos y lagos (solo dibujo): celda de la grilla que contiene al píxel
     const wet = water && water[Math.min(H - 1, (y / k) | 0) * W + Math.min(W - 1, (x / k) | 0)] === 1;
     if (e <= 0 || wet) {
-      const t = wet ? 0.05 : clamp(-e / 2500, 0, 1); r = 22 - 12 * t; g = 44 - 22 * t; b = 62 - 22 * t;
+      const t = wet ? 0.05 : clamp(-e / 2500, 0, 1); r = 8 - 4 * t; g = 30 - 16 * t; b = 52 - 24 * t;
       if (wet) { r += 8; g += 14; b += 22; }
       if (mode === 'shade' || mode === 'contours') { r *= 0.8; g *= 0.8; b *= 0.85; }
     } else {

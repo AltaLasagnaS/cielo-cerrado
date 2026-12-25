@@ -159,6 +159,7 @@ try {
   await page.evaluate(() => { window.__dbg.loadScenario('mb_noche'); });
   if (await page.locator('#modal').isVisible()) await page.locator('#sheet .x').click();
   await page.locator('[data-tab="def"]').click();
+  await page.locator('#tab-def h3', { hasText: 'Clima' }).click();   // sección plegada por defecto
   await page.selectOption('#optZw', 'niebla');
   await page.click('#optZadd');
   const zc = await page.evaluate(async () => { const { toS } = await import('/render/view.js'); const r = document.querySelector('canvas').getBoundingClientRect(); const [a, b] = toS(40, 60); return [r.left + a, r.top + b]; });

@@ -17,23 +17,25 @@ import { viewState } from '../sim/replay.js';
 import { cv, ctx, dpr, V, toS } from './view.js';
 import { drawTerrain, drawPeaks } from './terrain.js';
 import { covCanvas } from './coverage.js';
+import { unitSymbol, airSymbol } from './symbols.js';
 
 export function draw() {
   if (!MAP) return;
+  placed = [];
   // el cuadro que se mira: preparación, corrida en vivo o instante de la repetición (sim/replay.js#viewState)
   const Q = viewState(), R = Q.replay ? Q : null, tNow = R ? R.t : S.t;
   const w = cv.width / dpr, h = cv.height / dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#0a1520'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#03070c'; ctx.fillRect(0, 0, w, h);
   // relieve (raster suavizado + vectores) y cobertura (interpolada, sin bloques)
   const [ox, oy] = toS(0, 0), mw = MAP.wKm * V.s, mh = MAP.hKm * V.s;
   // vista del atacante (no en la repetición, que muestra la verdad): solo las defensas que conoce, sin su estado
   const av = S.started && !R && hooks.attackerView();
   drawTerrain({ ctx, dpr, s: V.s, ox, oy }, S.relief);
   if (S.showCov && covCanvas.width && !av) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(covCanvas, ox, oy, mw, mh); }
-  ctx.strokeStyle = 'rgba(230,165,60,.5)'; ctx.lineWidth = 1; ctx.strokeRect(ox, oy, mw, mh);
+  ctx.strokeStyle = 'rgba(56,199,232,.45)'; ctx.lineWidth = 1; ctx.strokeRect(ox, oy, mw, mh);
   // grilla km
-  ctx.font = '10px "IBM Plex Mono", monospace'; ctx.fillStyle = 'rgba(200,215,230,.55)'; ctx.strokeStyle = 'rgba(200,215,230,.08)';
+  ctx.font = '10px "IBM Plex Mono", monospace'; ctx.fillStyle = 'rgba(120,190,215,.55)'; ctx.strokeStyle = 'rgba(56,199,232,.11)';
   const gs = V.s > 12 ? 5 : 10;
   for (let x = 0; x <= MAP.wKm; x += gs) { const [sx] = toS(x, 0); ctx.beginPath(); ctx.moveTo(sx, oy); ctx.lineTo(sx, oy + mh); ctx.stroke(); if (x % 10 === 0) ctx.fillText(x + '', sx + 2, oy + 11); }
   for (let y = 0; y <= MAP.hKm; y += gs) { const [, sy] = toS(0, y); ctx.beginPath(); ctx.moveTo(ox, sy); ctx.lineTo(ox + mw, sy); ctx.stroke(); if (y % 10 === 0 && y) ctx.fillText(y + '', ox + 2, sy - 2); }
@@ -56,13 +58,15 @@ export function draw() {
   // qué bando mira (en la repetición y la vista completa, la verdad)
   const view = R ? 'all' : hooks.defenderView() ? 'def' : av ? 'atk' : 'all';
   const jams = Q.jams.filter(j => jammerVisible(j, view, Q.units, S.started));
+  // las etiquetas esquivan los símbolos: primero se reserva el lugar de cada unidad
+  for (const u of units) { const [sx, sy] = toS(u.x, u.y); placed.push([sx - 10, sy - 8, 20, 16]); }
   // anillos de alcance y sectores
   for (const u of units) {
     const d = D(u); const [sx, sy] = toS(u.x, u.y); const dead = S.started && !u.alive && !av;
     if (dead) continue;
     const isSel = S.sel && S.sel.kind === 'def' && S.sel.id === u.id;
-    if (d.sam) {
-      ctx.setLineDash([5, 5]); ctx.strokeStyle = isSel ? 'rgba(230,165,60,.9)' : (sideOf(u) === 'RU' ? 'rgba(255,159,90,.45)' : 'rgba(98,182,255,.45)'); ctx.lineWidth = isSel ? 1.6 : 1;
+    if (d.sam && (S.rings || isSel)) {
+      ctx.setLineDash(isSel ? [] : [2, 5]); ctx.strokeStyle = isSel ? 'rgba(255,176,32,.9)' : (sideOf(u) === 'RU' ? 'rgba(255,154,77,.35)' : 'rgba(77,178,255,.32)'); ctx.lineWidth = isSel ? 1.4 : 1;
       ctx.beginPath(); ctx.arc(sx, sy, d.sam.maxR * V.s, 0, 7); ctx.stroke();
       if (d.sam.maxRtbm && d.sam.maxRtbm !== d.sam.maxR) { ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.arc(sx, sy, d.sam.maxRtbm * V.s, 0, 7); ctx.stroke(); }
       ctx.setLineDash([]);
@@ -102,20 +106,11 @@ export function draw() {
   for (const u of units) {
     const d = D(u), [sx, sy] = toS(u.x, u.y), dead = S.started && !u.alive && !av;
     const isSel = (S.sel && S.sel.kind === 'def' && S.sel.id === u.id) || S.multi.includes(u.id);
-    const c = sideOf(u) === 'RU' ? '#ff9f5a' : '#62b6ff';
-    ctx.lineWidth = isSel ? 2.2 : 1.2; ctx.strokeStyle = isSel ? '#e6a53c' : '#08101a'; ctx.fillStyle = dead ? '#3a4452' : c;
-    ctx.beginPath();
-    if (d.kind === 'sensor' || d.kind === 'aew') { ctx.moveTo(sx, sy - 8); ctx.lineTo(sx + 8, sy); ctx.lineTo(sx, sy + 8); ctx.lineTo(sx - 8, sy); ctx.closePath(); }
-    else if (d.kind === 'acoustic') { ctx.arc(sx, sy, 5, 0, 7); }
-    else if (d.kind === 'gun') { ctx.rect(sx - 6, sy - 6, 12, 12); }
-    else { ctx.moveTo(sx, sy - 9); ctx.lineTo(sx + 8, sy + 6); ctx.lineTo(sx - 8, sy + 6); ctx.closePath(); }
-    ctx.fill(); ctx.stroke();
-    if (d.kind === 'aew') { ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(sx, sy, 12, 0, 7); ctx.stroke(); }
-    if (S.started && !dead && !av && (u.dmgRadar || u.dmgLauncher)) { ctx.strokeStyle = '#e6a53c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, 12, 0, 7); ctx.stroke(); }   // dañada
-    if (dead) { ctx.strokeStyle = '#ff5b4d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx - 7, sy - 7); ctx.lineTo(sx + 7, sy + 7); ctx.moveTo(sx + 7, sy - 7); ctx.lineTo(sx - 7, sy + 7); ctx.stroke(); }
+    unitSymbol(ctx, sx, sy, d.kind, sideOf(u), isSel, dead);
+    if (S.started && !dead && !av && (u.dmgRadar || u.dmgLauncher)) { ctx.strokeStyle = '#ffb020'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, 14, 0, 7); ctx.stroke(); }   // dañada
     const ammo = S.started && d.sam && u.alive && !av ? ' ' + u.magLeft : '';
     const ph = !av && !dead ? mobPhaseOf(u) : null;   // trasladándose: fuera de servicio
-    labelAt(sx, sy, (u.name || d.short) + ammo + (ph ? ' · ' + MOB_PHASE[ph] : ''), dead ? '#6b7888' : ph ? '#e6a53c' : '#e6eef6');
+    labelAt(sx, sy, (u.name || d.short) + ammo + (ph ? ' · ' + MOB_PHASE[ph] : ''), dead ? '#6b7888' : ph ? '#ffb020' : '#cfe0ee', isSel);
   }
   // traslados: el que se está marcando y el resto del trayecto de los que están en camino (no en la vista del atacante)
   if (!av) {
@@ -138,20 +133,13 @@ export function draw() {
     if (!th.alive || !th.p) continue;
     const tracked = tNow - th.lastNet <= 12;
     if (dv && !tracked) continue;
-    const decoyLook = th.isDecoy && !dv;
-    const col = tracked ? '#ff5b4d' : 'rgba(255,91,77,.55)';
-    ctx.strokeStyle = 'rgba(255,91,77,.35)'; ctx.lineWidth = 1; ctx.beginPath();
+    const col = tracked ? 'rgba(255,74,61,.45)' : 'rgba(255,74,61,.22)';
+    ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath();
     for (const p of th.trail) { const [a, b] = toS(p[0], p[1]); ctx.lineTo(a, b); } { const [a, b] = toS(th.p.x, th.p.y); ctx.lineTo(a, b); } ctx.stroke();
     const [sx, sy] = toS(th.p.x, th.p.y);
-    const nx = posAt(th, tNow + 2); const hd = nx ? Math.atan2(nx.y - th.p.y, nx.x - th.p.x) : 0;
-    ctx.save(); ctx.translate(sx, sy); ctx.rotate(hd);
-    ctx.fillStyle = decoyLook ? 'transparent' : col; ctx.strokeStyle = decoyLook ? '#e6a53c' : (tracked ? '#2a0806' : col); ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    if (th.cls === 'dron') { ctx.moveTo(6, 0); ctx.lineTo(-4, -5); ctx.lineTo(-2, 0); ctx.lineTo(-4, 5); }
-    else if (th.cls === 'balistico' || th.cls === 'hiper') { ctx.moveTo(7, 0); ctx.lineTo(0, -4); ctx.lineTo(-7, 0); ctx.lineTo(0, 4); }
-    else { ctx.moveTo(8, 0); ctx.lineTo(-6, -3); ctx.lineTo(-6, 3); }
-    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-    if (V.s > 9) { ctx.font = '10px "IBM Plex Mono", monospace'; ctx.fillStyle = 'rgba(255,190,180,.9)'; ctx.fillText(dv ? '#' + th.id : th.T.short, sx + 7, sy - 6); }
+    const nx = posAt(th, tNow + 30), dx = nx ? (nx.x - th.p.x) * V.s : 0, dy = nx ? (nx.y - th.p.y) * V.s : 0;
+    airSymbol(ctx, sx, sy, { heading: Math.atan2(dy, dx), lead: Math.min(40, Math.hypot(dx, dy)), lost: !tracked, decoy: th.isDecoy && !dv, cls: th.cls });
+    if (V.s > 9) { ctx.font = '10px "IBM Plex Mono", monospace'; ctx.fillStyle = 'rgba(255,190,180,.9)'; ctx.fillText(dv ? '#' + th.id : th.T.short, sx + 8, sy - 6); }
   }
   // interceptores (el atacante no los ve)
   if (!av) for (const it of R ? R.ints : S.ints) {
@@ -204,17 +192,28 @@ function drawContacts(tNow) {
   for (const th of S.threats) {
     if (th.isDecoyChild && !th.seen) continue;
     const c = contactOf(th, tNow); if (!c) continue;
-    const [sx, sy] = toS(c.x, c.y), hd = Math.atan2(c.vy, c.vx);
-    ctx.save(); ctx.translate(sx, sy); ctx.rotate(hd);
-    ctx.fillStyle = c.lost ? 'transparent' : '#ff5b4d'; ctx.strokeStyle = c.lost ? 'rgba(255,91,77,.6)' : '#2a0806'; ctx.lineWidth = 1.2;
-    if (c.lost) ctx.setLineDash([2, 2]);
-    ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-6, -4); ctx.lineTo(-6, 4); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
-    if (V.s > 9 || c.lost) { ctx.font = '10px "IBM Plex Mono", monospace'; ctx.fillStyle = c.lost ? 'rgba(255,190,180,.6)' : 'rgba(255,190,180,.9)'; ctx.fillText('#' + th.id + (c.lost ? ' · hace ' + Math.round(c.age) + ' s' : ''), sx + 7, sy - 6); }
+    const [sx, sy] = toS(c.x, c.y);
+    // sin clasificar es "desconocido" (ámbar); clasificada como señuelo, rombo hueco
+    airSymbol(ctx, sx, sy, { heading: Math.atan2(c.vy, c.vx), lead: Math.min(40, c.v / 1000 * 30 * V.s), unknown: !th.clsAs, decoy: th.clsAs === 'señuelo', lost: c.lost, cls: th.cls });
+    if (V.s > 9 || c.lost) { ctx.font = '10px "IBM Plex Mono", monospace'; ctx.fillStyle = th.clsAs ? (c.lost ? 'rgba(255,190,180,.6)' : 'rgba(255,190,180,.9)') : 'rgba(255,216,77,.9)'; ctx.fillText('#' + th.id + (c.lost ? ' · hace ' + Math.round(c.age) + ' s' : ''), sx + 7, sy - 6); }
   }
 }
 
-/** Etiqueta con fondo oscuro a la derecha de un símbolo. */
-export function labelAt(sx, sy, txt, c) { ctx.font = '500 11px "IBM Plex Sans", sans-serif'; const w = ctx.measureText(txt).width; ctx.fillStyle = 'rgba(8,13,20,.72)'; ctx.fillRect(sx + 10, sy - 7, w + 6, 14); ctx.fillStyle = c; ctx.fillText(txt, sx + 13, sy + 4); }
+/** Rectángulos ya ocupados por etiquetas en este cuadro (para que no se encimen). */
+let placed = /** @type {number[][]} */ ([]);
+/**
+ * Etiqueta junto a un símbolo: prueba a la derecha, a la izquierda, arriba y abajo, y si no hay lugar no la
+ * dibuja (salvo force: la seleccionada). El nombre sigue disponible al pasar el puntero.
+ */
+export function labelAt(sx, sy, txt, c, force = false) {
+  ctx.font = '500 10.5px "IBM Plex Mono", monospace';
+  const w = ctx.measureText(txt).width + 6;
+  const spots = [[sx + 12, sy - 6], [sx - 12 - w, sy - 6], [sx - w / 2, sy - 22], [sx - w / 2, sy + 10]];
+  const free = ([x, y]) => !placed.some(r => x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + 13 > r[1]);
+  const spot = spots.find(free) || (force ? spots[0] : null); if (!spot) return;
+  const [x, y] = spot; placed.push([x, y, w, 13]);
+  ctx.fillStyle = 'rgba(3,8,14,.78)'; ctx.fillRect(x, y, w, 13); ctx.fillStyle = c; ctx.fillText(txt, x + 3, y + 10);
+}
 /**
  * Barra de escala en km (abajo a la derecha) con cuánto tarda en recorrerla un dron y un misil de
  * crucero: ayuda a leer las distancias en tiempo (1× es tiempo real).
@@ -262,6 +261,7 @@ function drawObjective(g, isSel, hide = false) {
   // nombre corto + barra de vida, centrados debajo del ícono (no compiten con las etiquetas de unidades)
   ctx.font = '600 10.5px "IBM Plex Sans", sans-serif';
   const txt = g.short || g.name, tw = Math.max(ctx.measureText(txt).width, 40), x0 = sx - tw / 2;
+  placed.push([x0 - 4, sy - 8, tw + 8, 38]);
   ctx.fillStyle = 'rgba(8,13,20,.8)'; ctx.fillRect(x0 - 4, sy + 10, tw + 8, 20);
   ctx.fillStyle = '#f2e6c9'; ctx.fillText(txt, x0, sy + 21);
   const f = Math.max(0, hp / g.maxHp);
