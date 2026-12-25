@@ -4,6 +4,7 @@ import { fmtT, esc, money } from '../../util/format.js';
 import { S } from '../../sim/state.js';
 import { $, viewNow } from '../dom.js';
 import { logFor } from '../../sim/log.js';
+import { runOver } from '../../sim/engine.js';
 import { openDebrief } from '../debrief.js';
 
 let logDirty = true;
@@ -17,7 +18,7 @@ export function renderLogIfDirty() { if (logDirty) renderLog(); }
 export function renderStats() {
   const s = S.stats, v = S.started ? viewNow() : 'all';
   const rate = s.launched ? Math.round(100 * s.killed / s.launched) : 0;
-  const done = S.started && !S.running && !S.pending.length && S.threats.length && S.threats.every(t => !t.alive);
+  const done = S.started && !S.running && S.threats.length && runOver();
   if (v !== 'all' && !done) {
     // vistas por bando: cada uno ve lo que sabe durante la noche; el debrief muestra todo al final
     $('#stats').innerHTML = v === 'def' ? `

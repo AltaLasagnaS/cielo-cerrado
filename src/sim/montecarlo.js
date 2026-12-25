@@ -17,7 +17,7 @@ import { applySample, applyProbable } from '../data/index.js';
 import { setRandom, seeded } from '../util/rng.js';
 import { S } from './state.js';
 import { hooks } from './hooks.js';
-import { startSim, step, resetState } from './engine.js';
+import { startSim, step, resetState, runOver } from './engine.js';
 import { evaluateGoals } from './goals.js';
 import { SIM_STEP } from './clock.js';
 
@@ -30,7 +30,6 @@ export const isMonteCarloRunning = () => active !== null;
 /** Semilla del sorteo de parámetros de la corrida con semilla s (independiente de la de la simulación). */
 export const paramSeed = s => (Math.imul(s, 0x9E3779B1) ^ 0x5bd1e995) >>> 0;
 
-const ended = () => !S.pending.length && S.threats.every(t => !t.alive) && S.ints.every(i => i.done);
 
 /** Resumen de una corrida terminada (lo único que se guarda de cada una). */
 export function summarizeRun(S, seed) {
@@ -80,12 +79,12 @@ export function createMonteCarlo({ runs = 20, seed = 1, sample = true } = {}) {
           if (sample) applySample(seeded(paramSeed(seed + mc.current)));   // el mismo sorteo de esta corrida
           setRandom(rng);
         }
-        while (!ended()) {
+        while (!runOver()) {
           if (S.t >= deadline) throw new Error('Monte Carlo: la corrida no terminó después del último ataque. No se contabilizó como resultado.');
           step(MC_STEP);
           if (Date.now() - t0 >= budgetMs) break;
         }
-        if (ended()) { mc.results.push(summarizeRun(S, seed + mc.current)); rng = null; }
+        if (runOver()) { mc.results.push(summarizeRun(S, seed + mc.current)); rng = null; }
         setRandom(null); if (sample) applyProbable();
       } while (Date.now() - t0 < budgetMs && !mc.done);
     } catch (error) {

@@ -13,6 +13,12 @@ import { trackVel, predictAt } from './track.js';
 /** Guiados que necesitan que el radar PROPIO de la batería vea el blanco hasta el final. */
 export const RADAR_GUID = ['TVM', 'SARH', 'mando', 'cañón'];
 
+/**
+ * Guiados que además dependen de la batería DURANTE el vuelo: su radar tiene que estar emitiendo (ilumina
+ * o manda correcciones). La ráfaga de un cañón ya salió: no depende de que la batería siga en pie.
+ */
+export const GUIDED = ['TVM', 'SARH', 'mando'];
+
 /** ¿El blanco es balístico o hipersónico (usa el alcance anti-TBM de la defensa)? */
 export const isTBM = th => th.cls === 'balistico' || th.cls === 'hiper';
 

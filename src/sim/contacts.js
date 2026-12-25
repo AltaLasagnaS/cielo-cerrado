@@ -37,7 +37,8 @@ export function contactOf(th, t) {
   const age = t - s.t; if (age < 0 || age > LOST_AGE) return null;
   const q = th.seenPrev, dt = q ? s.t - q.t : 0;
   const vx = dt > 0 ? (s.x - q.x) / dt : 0, vy = dt > 0 ? (s.y - q.y) / dt : 0, vz = dt > 0 ? (s.z - q.z) / dt : 0;
-  const lost = age > TRACK_AGE || !th.alive;
+  // perdida por edad o porque la defensa se enteró (derribo o caída, th.lostAt); nunca por la verdad oculta
+  const lost = age > TRACK_AGE || (th.lostAt != null && th.lostAt <= t);
   const k = lost ? 0 : age;   // pista viva: estima; perdida: queda donde se la vio por última vez
   return { x: s.x + vx * k, y: s.y + vy * k, z: s.z + vz * k, vx, vy, v: Math.hypot(vx, vy) * 1000, age, lost, by: s.by };
 }

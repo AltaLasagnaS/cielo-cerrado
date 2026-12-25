@@ -508,7 +508,7 @@
     20
    ]
   ],
-  "log": 190
+  "log": 191
  },
  "mb_noche_plano": {
   "t": 1550,
@@ -666,8 +666,8 @@
   "t": 1551.5,
   "stats": {
    "launched": 38,
-   "killed": 31,
-   "hits": 4,
+   "killed": 32,
+   "hits": 3,
    "misses": 3,
    "decoys": 0,
    "decoysKilled": 0,
@@ -684,8 +684,8 @@
    "dmgByWeapon": {
     "Storm Shadow": 900
    },
-   "missSum": 1219.8119842137896,
-   "missN": 7,
+   "missSum": 1208.9001995856145,
+   "missN": 6,
    "objsDestroyed": 1,
    "satChannels": {
     "Tor-M2": 10,
@@ -697,7 +697,7 @@
     "S-400": 1
    },
    "reloads": 0,
-   "unitsDamaged": 0
+   "unitsDamaged": 2
   },
   "impacts": [
    [
@@ -706,33 +706,28 @@
     "hit"
    ],
    [
-    51.7173,
-    28.4536,
+    51.471,
+    28.1489,
     "miss"
    ],
    [
-    52.1501,
-    27.9861,
+    51.8573,
+    27.9828,
     "miss"
    ],
    [
-    52.0545,
-    27.488,
+    51.503,
+    28.0255,
     "miss"
    ],
    [
-    57.8021,
-    32.5005,
+    57.7997,
+    32.4996,
     "hit"
    ],
    [
-    57.8001,
-    32.4972,
-    "hit"
-   ],
-   [
-    57.8003,
-    32.5007,
+    57.7997,
+    32.5035,
     "hit"
    ]
   ],
@@ -768,10 +763,10 @@
     0
    ]
   ],
-  "log": 192
+  "log": 194
  },
  "gb_ruso_s9": {
-  "t": 1535.25,
+  "t": 1541.5,
   "stats": {
    "launched": 38,
    "killed": 34,
@@ -779,18 +774,18 @@
    "misses": 2,
    "decoys": 0,
    "decoysKilled": 0,
-   "shots": 58,
-   "defCost": 54.29999999999998,
+   "shots": 60,
+   "defCost": 54.59999999999998,
    "atkCost": 52.2,
    "lost": 1,
    "byUnit": {
     "Tor-M2": 16,
     "S-400": 32,
-    "Pantsir-1": 10
+    "Pantsir-1": 12
    },
    "damage": 0,
    "dmgByWeapon": {},
-   "missSum": 598.6133989481714,
+   "missSum": 614.4460521545694,
    "missN": 4,
    "objsDestroyed": 0,
    "satChannels": {
@@ -802,7 +797,7 @@
     "Tor-M2": 1
    },
    "reloads": 0,
-   "unitsDamaged": 0
+   "unitsDamaged": 2
   },
   "impacts": [
    [
@@ -811,18 +806,18 @@
     "hit"
    ],
    [
-    51.9862,
-    28.0075,
+    52.0116,
+    28.0165,
     "hit"
    ],
    [
-    52.296,
-    27.8166,
+    52.3521,
+    27.9946,
     "miss"
    ],
    [
-    51.9627,
-    27.7706,
+    51.9971,
+    27.7601,
     "miss"
    ]
   ],
@@ -835,7 +830,7 @@
    [
     "Pantsir-1",
     true,
-    2
+    0
    ],
    [
     "Pantsir-2",
@@ -858,7 +853,7 @@
     0
    ]
   ],
-  "log": 182
+  "log": 189
  },
  "gb_refineria_s1": {
   "t": 1528,

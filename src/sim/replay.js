@@ -13,7 +13,7 @@ import { S } from './state.js';
 import { posAt } from '../physics/kinematics.js';
 
 /** Empieza a grabar una corrida nueva (startSim). */
-export function recReset() { S.rec = { ints: [], units: [], objs: [], log: [] }; }
+export function recReset() { S.rec = { ints: [], units: [], objs: [], jams: [], hoj: [], log: [] }; }
 
 /** Anota el estado de una unidad después de un cambio (disparo, recarga, daño o pérdida). */
 export function recUnit(u) { S.rec?.units.push({ t: S.t, id: u.id, alive: u.alive, dmgRadar: u.dmgRadar, dmgLauncher: u.dmgLauncher, magLeft: u.magLeft, x: u.x, y: u.y, mob: u.mob?.phase ?? null }); }

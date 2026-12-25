@@ -3,7 +3,7 @@
 // Barra sobre el mapa: iniciar/pausar, reiniciar, velocidad y vista del defensor.
 import { fmtT } from '../util/format.js';
 import { S } from '../sim/state.js';
-import { startSim } from '../sim/engine.js';
+import { startSim, runOver } from '../sim/engine.js';
 import { isMonteCarloRunning } from '../sim/montecarlo.js';
 import { draw } from '../render/draw.js';
 import { $ } from './dom.js';
@@ -36,14 +36,14 @@ export function togglePlay() {
   // en una guardia, el botón solo pausa y sigue: la corrida la arma y la cierra la campaña
   if (campaignBattle()) { S.running = !S.running; updatePlay(); return; }
   if (!S.started) { if (!S.setup.salvos.length) { toast('Agregá al menos un ataque en la pestaña Ataque.'); return; } setMode('select'); startSim(); S.running = true; schedCov(); }
-  else if (!S.pending.length && S.threats.every(t => !t.alive)) { resetSim(); return; }
+  else if (runOver()) { resetSim(); return; }
   else S.running = !S.running;
   updatePlay();
 }
 
 /** Refresca el botón principal, la velocidad marcada y el reloj. */
 export function updatePlay() {
-  $('#play').textContent = S.running ? '❚❚ Pausa' : (S.started ? (campaignBattle() || S.pending.length || S.threats.some(t => t.alive) ? '▶ Seguir' : '↺ Nueva corrida') : '▶ Iniciar');
+  $('#play').textContent = S.running ? '❚❚ Pausa' : (S.started ? (campaignBattle() || !runOver() ? '▶ Seguir' : '↺ Nueva corrida') : '▶ Iniciar');
   for (const b of $('#speeds').children) b.classList.toggle('act', S.auto ? b.dataset.s === 'auto' : +b.dataset.s === S.speed);
   $('#clock').textContent = fmtT(S.t);
   renderTimeScale();

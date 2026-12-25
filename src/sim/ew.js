@@ -60,11 +60,12 @@ export function ewStep(t) {
     if (!JJ.air || !j.fix || j.hojBusy) continue;
     for (const s of st) {
       const u = s.u, sm = D(u).sam;
-      if (!sm?.hoj || u.dmgLauncher || u.magLeft <= 0 || u.reloadUntil !== null) continue;
+      if (!sm?.hoj || u.dmgLauncher || u.magLeft <= 0 || u.active >= sm.ch || u.reloadUntil !== null) continue;
       const p = jamPos(j), d = Math.hypot(p[0] - u.x, p[1] - u.y, (p[2] - antZ(u)) / 1000);
       if (d > sm.maxR || p[2] > sm.altMax) continue;
       u.magLeft--; u.active++; recUnit(u); S.stats.shots++; S.stats.defCost += sm.cost; u.revealed ??= t; noteFix(u, t);
-      S.hoj.push({ u, j, tH: t + timeTo(profileOf(sm), d * 1000) });
+      const h = { u, j, x0: u.x, y0: u.y, tL: t, tH: t + timeTo(profileOf(sm), d * 1000), shot: sm.shot };
+      S.hoj.push(h); S.rec?.hoj.push(h);
       j.hojBusy = true;
       log('l', uLabel(u) + ' dispara un misil home-on-jam contra el ' + JJ.short + ' a ' + d.toFixed(0) + ' km.', 'def');
       break;
