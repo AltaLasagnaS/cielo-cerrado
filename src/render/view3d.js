@@ -37,7 +37,7 @@ export function init3d(glCanvas, overlay) {
   prog = /** @type {WebGLProgram} */ (gl.createProgram());
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
   loc = { p: gl.getAttribLocation(prog, 'p'), c: gl.getAttribLocation(prog, 'c'), m: gl.getUniformLocation(prog, 'm'), z: gl.getUniformLocation(prog, 'z') };
-  lineBuf = gl.createBuffer(); meshKey = '';
+  lineBuf = gl.createBuffer(); mesh = null; meshKey = '';
   return true;
 }
 
@@ -102,7 +102,7 @@ export function draw3d() {
   if (!w || !h) return;
   for (const c of [glCv, ov]) if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const key = MAP.key + '|' + MAP.name + '|' + MAP.W + 'x' + MAP.H + '|' + MAP.max;
-  if (key !== meshKey) { mesh = buildMesh(); meshKey = key; home3d(); }
+  if (key !== meshKey) { if (mesh) { g.deleteBuffer(mesh.vb); g.deleteBuffer(mesh.ib); } mesh = buildMesh(); meshKey = key; home3d(); }
   const m = camera(w / h);
 
   const Q = viewState(), R = Q.replay, t = Q.t;

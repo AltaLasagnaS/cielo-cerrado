@@ -9,6 +9,15 @@ export const rnd = () => (source || Math.random)();
 /** Reemplaza la fuente de azar (null vuelve a Math.random). */
 export function setRandom(fn) { source = fn; }
 
+/**
+ * Corre fn sin gastar el azar de la corrida (consultas de la interfaz, como armar una trayectoria de
+ * muestra): si no, mirar una ficha cambiaría lo que pasa después con la misma semilla.
+ */
+export function aside(fn) {
+  const keep = source; source = null;
+  try { return fn(); } finally { source = keep; }
+}
+
 /** Generador con semilla (mulberry32): rápido, 32 bits, suficiente para un juego. */
 export function seeded(seed) {
   let s = seed >>> 0;

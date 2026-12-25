@@ -3525,6 +3525,18 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       /** @type {number | null} */
       null
     ),
+    orders: (
+      /** @type {any[]} */
+      []
+    ),
+    script: (
+      /** @type {any[] | null} */
+      null
+    ),
+    startRules: (
+      /** @type {any} */
+      null
+    ),
     diag: (
       /** @type {Record<string, any>} */
       {}
@@ -3697,19 +3709,43 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     attackerView: () => false
   };
 
-  // src/physics/decoys.js
-  var DECOY_HARD = 4;
-  var MISCLASS = 0.03;
-  var frac = (x) => x - Math.floor(x);
-  var classifyTau = (r) => BANDS[r.band].decoyTau / (r.discrim || 1);
-  var classifyGain = (r) => BANDS[r.band]?.decoyTau ? r.scan : 0;
-  function classify(th) {
-    if (!th.clsT || !th.clsTau) return null;
-    const tau = th.clsTau * (th.isDecoyChild ? DECOY_HARD : 1);
-    const u = frac(th.phase * 977.13);
-    if (1 - Math.exp(-th.clsT / tau) < u) return null;
-    if (th.isDecoy) return "señuelo";
-    return frac(th.phase * 7919.7) < MISCLASS ? "señuelo" : "arma";
+  // src/sim/log.js
+  function log(cls, msg, who = "all", alt = null) {
+    const e = { t: S.t, cls, msg, who, alt };
+    S.log.unshift(e);
+    if (S.log.length > 300) S.log.pop();
+    S.rec?.log.push(e);
+    hooks.onLog();
+  }
+  function logFor(entries, view) {
+    if (view === "all") return entries.map((e) => ({ ...e, text: e.msg }));
+    return entries.filter((e) => (e.who || "all") === "all" || e.who === view).map((e) => ({ ...e, text: view === "def" && e.alt ? e.alt : e.msg }));
+  }
+  function pista(th) {
+    return "pista #" + th.id + (th.clsAs ? " (" + th.clsAs + ")" : "");
+  }
+  function label(th) {
+    return (th.isDecoyChild ? "Señuelo de " : "") + th.T.short + " #" + th.id;
+  }
+  function uLabel(u) {
+    return u.name || D(u).short;
+  }
+  function event(text3, key3) {
+    if (key3 && S.events.some((e) => e.key === key3)) return;
+    S.events.push({ t: S.t, text: text3, key: key3 || null });
+  }
+
+  // src/util/math.js
+  var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  var azOf = (dx, dy) => (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+  var angDiff = (a, b) => {
+    let d = Math.abs(a - b) % 360;
+    return d > 180 ? 360 - d : d;
+  };
+  function segDist(px, py, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1;
+    const t = clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1);
+    return Math.hypot(px - ax - dx * t, py - ay - dy * t);
   }
 
   // src/util/ids.js
@@ -3725,6 +3761,15 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
   function setRandom(fn) {
     source = fn;
   }
+  function aside(fn) {
+    const keep4 = source;
+    source = null;
+    try {
+      return fn();
+    } finally {
+      source = keep4;
+    }
+  }
   function seeded(seed) {
     let s = seed >>> 0;
     return () => {
@@ -3734,19 +3779,6 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
-  }
-
-  // src/util/math.js
-  var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  var azOf = (dx, dy) => (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
-  var angDiff = (a, b) => {
-    let d = Math.abs(a - b) % 360;
-    return d > 180 ? 360 - d : d;
-  };
-  function segDist(px, py, ax, ay, bx, by) {
-    const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1;
-    const t = clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1);
-    return Math.hypot(px - ax - dx * t, py - ay - dy * t);
   }
 
   // src/physics/weather.js
@@ -3808,6 +3840,391 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     if (disc <= 0) return 0;
     const sq = Math.sqrt(disc), t0 = Math.max(0, -b - sq), t1 = Math.min(L, -b + sq);
     return Math.max(0, t1 - t0);
+  }
+
+  // src/physics/kinematics.js
+  var OFFMAP_PROFILES = ["ballistic", "highdive", "hilo", "glide"];
+  var isOffmap = (T) => OFFMAP_PROFILES.includes(T.prof);
+  function groundSpeed(v, ux, uy, wind) {
+    if (!wind || !(wind.v > 0)) return v;
+    const a = wind.from * Math.PI / 180, wx = -wind.v * Math.sin(a), wy = wind.v * Math.cos(a);
+    const along2 = wx * ux + wy * uy, cross = wx * uy - wy * ux;
+    if (cross * cross >= v * v) return 0.1 * v;
+    return Math.max(0.1 * v, along2 + Math.sqrt(v * v - cross * cross));
+  }
+  function buildThreat(sv, k, tLaunch, wind = null) {
+    const T = THREATS[sv.type];
+    let pts = sv.pts.map((p) => [p[0], p[1]]);
+    const offmap = isOffmap(T);
+    if (offmap) {
+      const tg2 = pts[pts.length - 1], a = pts[0];
+      const dx = a[0] - tg2[0], dy = a[1] - tg2[1], n2 = Math.hypot(dx, dy) || 1;
+      const L2 = sv.launchDist || T.launchDist;
+      pts = [[tg2[0] + dx / n2 * L2, tg2[1] + dy / n2 * L2], tg2];
+    }
+    if (sv.count > 1 && !offmap) {
+      const sp = (k - (sv.count - 1) / 2) * 0.25;
+      pts = pts.map((p, i) => i === 0 || i === pts.length - 1 ? p : [p[0] + sp, p[1] + sp * 0.5]);
+      if (pts.length > 1) {
+        pts[0] = [pts[0][0] + sp, pts[0][1] - sp];
+      }
+    }
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const L = cum[cum.length - 1];
+    let ph;
+    if (T.prof === "highdive") ph = [[0, Math.max(0, L - T.diveDist), T.v], [Math.max(0, L - T.diveDist), L, T.vDive]];
+    else if (T.prof === "hilo") ph = [[0, Math.max(0, L - 60), T.v], [Math.max(0, L - 60), L, T.vLow]];
+    else ph = [[0, L, T.v]];
+    if (wind && wind.v > 0 && !offmap) {
+      wind = { from: wind.from, v: windAt(wind.v, sv.agl ?? T.agl ?? T.cruiseAlt ?? 100) };
+      const out = [];
+      for (const [s0, s1, v] of ph) for (let i = 1; i < pts.length; i++) {
+        const a0 = Math.max(s0, cum[i - 1]), a1 = Math.min(s1, cum[i]);
+        if (a1 <= a0) continue;
+        const seg = cum[i] - cum[i - 1] || 1e-6;
+        out.push([a0, a1, groundSpeed(v, (pts[i][0] - pts[i - 1][0]) / seg, (pts[i][1] - pts[i - 1][1]) / seg, wind)]);
+      }
+      ph = out;
+    }
+    let acc = 0;
+    ph = ph.map((p) => {
+      const o = { s0: p[0], s1: p[1], v: p[2], t0: acc };
+      acc += (p[1] - p[0]) * 1e3 / p[2];
+      return o;
+    });
+    const tg = pts[pts.length - 1];
+    return {
+      id: nextId(),
+      type: sv.type,
+      T,
+      sv: sv.id,
+      n: k + 1,
+      tLaunch,
+      pts,
+      cum,
+      L,
+      ph,
+      ft: acc,
+      gT: surf(tg[0], tg[1]),
+      agl: sv.agl ?? T.agl,
+      maneuver: !!sv.maneuver,
+      link: !!(sv.link && T.datalink),
+      crpa: sv.crpa ?? 0,
+      decoyRel: sv.decoys ? T.decoys || 0 : 0,
+      released: false,
+      alive: false,
+      done: false,
+      det: {},
+      mn: {},
+      mnT: {},
+      net: {},
+      lastNet: -1e9,
+      firstDet: null,
+      cueFirst: null,
+      netFirst: null,
+      clsT: 0,
+      clsTau: null,
+      clsAs: null,
+      trail: [],
+      navErr: 0,
+      gnssHit: false,
+      targetUnit: sv.targetUnit ?? null,
+      targetObj: sv.targetObj ?? null,
+      cls: T.cls,
+      isDecoy: !!T.decoy,
+      phase: rnd() * 6.28
+    };
+  }
+  function sAt(th, tau) {
+    if (tau <= 0) return 0;
+    for (const p of th.ph) {
+      const dur = (p.s1 - p.s0) * 1e3 / p.v;
+      if (tau <= p.t0 + dur) return p.s0 + (tau - p.t0) * p.v / 1e3;
+    }
+    return th.L + 1e-6;
+  }
+  function xyAt(th, s) {
+    const c = th.cum, P = th.pts;
+    let i = 1;
+    while (i < c.length - 1 && c[i] < s) i++;
+    const seg = c[i] - c[i - 1] || 1e-6, f = clamp((s - c[i - 1]) / seg, 0, 1);
+    const dx = P[i][0] - P[i - 1][0], dy = P[i][1] - P[i - 1][1];
+    return [P[i - 1][0] + dx * f, P[i - 1][1] + dy * f, dx / seg, dy / seg];
+  }
+  var termZone = (th) => ({ ballistic: 25, hilo: 15, highdive: 15 })[th.T.prof] || 10;
+  function posAt(th, Tm) {
+    if (th.parent) return decoyPos(th, Tm);
+    const tau = Tm - th.tLaunch;
+    const s = sAt(th, tau);
+    if (s >= th.L) return null;
+    let [x, y, ux, uy] = xyAt(th, s);
+    const T = th.T, L = th.L, rem = L - s;
+    if (th.maneuver && rem < termZone(th)) {
+      const A = T.prof === "ballistic" ? 0.4 : 0.15;
+      const off = A * Math.sin(2 * Math.PI * (rem / 5) + th.phase) * Math.min(1, rem / 1.5);
+      x += -uy * off;
+      y += ux * off;
+    }
+    let z;
+    const ahead = (k) => {
+      let m = 0;
+      for (const d of k) {
+        const q = xyAt(th, Math.min(L, s + d));
+        m = Math.max(m, surf(q[0], q[1]));
+      }
+      return m;
+    };
+    switch (T.prof) {
+      case "drone": {
+        const base = ahead([0, 0.4, 0.9]) + th.agl;
+        z = rem < 2 ? th.gT + (base - th.gT) * rem / 2 : base;
+        break;
+      }
+      case "cruise": {
+        const base = ahead([0, 0.4, 0.8, 1.5]) + th.agl;
+        z = rem < 0.5 ? th.gT + (base - th.gT) * rem / 0.5 : base;
+        break;
+      }
+      case "bunt": {
+        const base = ahead([0, 0.4, 0.8, 1.5]) + th.agl;
+        if (rem > 8) z = base;
+        else if (rem > 3) z = base + (8 - rem) / 5 * 1500;
+        else z = th.gT + (base + 1500 - th.gT) * rem / 3;
+        break;
+      }
+      case "ballistic": {
+        const f = s / L;
+        z = 4 * T.apogee * 1e3 * f * (1 - f) + th.gT * f;
+        break;
+      }
+      case "highdive": {
+        const dd = Math.min(T.diveDist, L);
+        z = rem > dd ? T.cruiseAlt : th.gT + (T.cruiseAlt - th.gT) * rem / dd;
+        break;
+      }
+      case "glide": {
+        z = th.gT + (T.cruiseAlt - th.gT) * Math.pow(rem / L, 0.7);
+        break;
+      }
+      case "hilo": {
+        const low = ahead([0, 0.5, 1]) + th.agl;
+        z = rem > 60 ? T.cruiseAlt : rem > 40 ? low + (T.cruiseAlt - low) * (rem - 40) / 20 : low;
+        break;
+      }
+    }
+    return { x, y, z, s, rem };
+  }
+  function decoyPos(th, Tm) {
+    const p = posAt(th.parent, Tm);
+    if (!p) {
+      return null;
+    }
+    const f = clamp((th.parent.L - p.rem - th.sRel) / Math.max(1, th.parent.L - th.sRel), 0, 1);
+    return { x: p.x + th.off[0] * f, y: p.y + th.off[1] * f, z: p.z + 300 * f, s: p.s, rem: p.rem };
+  }
+  function speedAt(th, Tm) {
+    const a = posAt(th, Tm - 0.5), b = posAt(th, Tm + 0.5);
+    if (!a || !b) return th.T.vDive || th.T.vLow || th.T.v;
+    return Math.hypot((b.x - a.x) * 1e3, (b.y - a.y) * 1e3, b.z - a.z);
+  }
+
+  // src/sim/replay.js
+  function recReset() {
+    S.rec = { base: null, ints: [], units: [], objs: [], jams: [], hoj: [], log: [] };
+  }
+  function recStart() {
+    if (S.rec) S.rec.base = { units: S.units.map((u) => ({ ...u })), objs: S.objs.map((g) => ({ ...g, dmgBy: {} })), jams: S.jamsLive.map((j) => ({ ...j })) };
+  }
+  function recJam(j) {
+    S.rec?.jams.push({ t: S.t, id: j.id, dead: !!j.dead, hp: j.hp, fix: j.fix ? { ...j.fix } : void 0 });
+  }
+  function recUnit(u) {
+    S.rec?.units.push({ t: S.t, id: u.id, alive: u.alive, dmgRadar: u.dmgRadar, dmgLauncher: u.dmgLauncher, magLeft: u.magLeft, reserveLeft: u.reserveLeft, reloadUntil: u.reloadUntil, active: u.active, hp: u.hp, x: u.x, y: u.y, mob: u.mob?.phase ?? null });
+  }
+  function recObj(g) {
+    S.rec?.objs.push({ t: S.t, id: g.id, hp: g.hp, status: g.status, hits: g.hits });
+  }
+  var canReplay = () => !!(S.rec && S.started && S.threats.length);
+  function stateAt(base, events, T) {
+    const out = base.map((o) => ({ ...o })), byId = new Map(out.map((o) => [o.id, o]));
+    for (const e of events) {
+      if (e.t > T) break;
+      const o = byId.get(e.id);
+      if (o) Object.assign(o, e);
+    }
+    return out;
+  }
+  function trailAt(th, T) {
+    const tr = [];
+    for (let t = Math.max(th.tBorn ?? th.tLaunch, T - 240); t < T; t += 3) {
+      const p = posAt(th, t);
+      if (p) tr.push([p.x, p.y, t]);
+    }
+    return tr;
+  }
+  function frameAt(T) {
+    const threats = [];
+    for (const th of S.threats) {
+      if (T <= 0 || (th.tBorn ?? th.tLaunch) > T || (th.tEnd ?? Infinity) <= T) continue;
+      const p = posAt(th, T);
+      if (!p) continue;
+      threats.push({ ...th, p, trail: trailAt(th, T), alive: true, lastNet: T });
+    }
+    const inFlight = (it) => it.tL <= T && T < it.tH;
+    const ints = S.rec.ints.filter(inFlight).map((it) => ({ ...it, done: false }));
+    const hoj = S.rec.hoj.filter(inFlight).map((h) => ({ ...h, done: false }));
+    const known3 = new Map(S.units.map((u) => [u.id, { emitFrom: u.emitFrom, revealed: u.revealed, fixes: u.fixes }]));
+    const base = S.rec.base || { units: [], objs: [], jams: [] };
+    const units = stateAt(base.units.map((u) => ({ ...u, ...known3.get(u.id), mob: null })), S.rec.units, T);
+    const objs = stateAt(base.objs, S.rec.objs, T);
+    const jams = stateAt(base.jams.map((j) => ({ ...j, fix: void 0 })), S.rec.jams, T);
+    const impacts = S.impacts.filter((im) => (im.t ?? 0) <= T);
+    const log2 = S.rec.log.filter((l) => l.t <= T);
+    return { t: T, threats, ints, hoj, units, objs, jams, impacts, log: log2 };
+  }
+  function viewState() {
+    if (S.replay && S.rec) return { ...frameAt(S.replay.t), replay: true, started: true };
+    if (S.started) return { t: S.t, threats: S.threats, ints: S.ints, hoj: S.hoj, units: S.units, objs: S.objs, jams: S.jamsLive, impacts: S.impacts, replay: false, started: true };
+    return { t: 0, threats: [], ints: [], hoj: [], units: S.setup.defs, objs: S.setup.objs, jams: S.setup.jams, impacts: [], replay: false, started: false };
+  }
+  var replayEnd = () => S.t;
+
+  // src/sim/mobility.js
+  var MOB_PHASE = { stow: "replegando", move: "en tránsito", deploy: "desplegando" };
+  var finite = (v, lo) => typeof v === "number" && Number.isFinite(v) && v >= lo;
+  function mobData(u) {
+    const m = u.mobAssume ?? D(u).mob;
+    return m && finite(m.stowS, 0) && finite(m.deployS, 0) && finite(m.vmax, 1e-9) ? m : null;
+  }
+  function cantMove(u) {
+    if (!u.alive) return "está destruida";
+    if (D(u).kind === "aew") return "es una plataforma aérea";
+    if (!mobData(u)) return "no hay datos de despliegue y repliegue para " + D(u).short;
+    if (u.mob) return "ya se está trasladando";
+    if (u.active > 0) return "tiene misiles en vuelo que guía";
+    return null;
+  }
+  var routeKm = (pts) => {
+    let L = 0;
+    for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    return L;
+  };
+  function along(pts, d) {
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], L = Math.hypot(bx - ax, by - ay);
+      if (d <= L && L > 0) return [ax + (bx - ax) * d / L, ay + (by - ay) * d / L];
+      d -= L;
+    }
+    return pts[pts.length - 1];
+  }
+  function orderMove(u, pts, kmh2, t = S.t) {
+    const why = cantMove(u);
+    if (why) return why;
+    if (!Array.isArray(pts) || !pts.length) return "la ruta está vacía";
+    if (pts.length > 50) return "la ruta tiene más de 50 puntos";
+    for (const p of pts) if (!Array.isArray(p) || p.length !== 2 || !finite(p[0], 0) || !finite(p[1], 0) || p[0] > MAP.wKm || p[1] > MAP.hKm) return "la ruta sale del mapa";
+    if (!finite(t, 0)) return "el instante de la orden no es válido";
+    if (!finite(kmh2, 1e-9)) return "falta la velocidad de marcha";
+    const m = (
+      /** @type {any} */
+      mobData(u)
+    ), route = [[u.x, u.y], ...pts.map((p) => [+p[0], +p[1]])], v = Math.min(kmh2, m.vmax);
+    const L = routeKm(route), tMove = t + m.stowS, tDeploy = tMove + L / v * 3600;
+    u.mob = { phase: "stow", route, km: L, kmh: v, tMove, tDeploy, tReady: tDeploy + m.deployS };
+    u.reloadUntil = null;
+    recUnit(u);
+    log("l", `${u.name} se repliega para trasladarse ${L.toFixed(1)} km a ${Math.round(v)} km/h (listo en ${Math.round((u.mob.tReady - t) / 60)} min).`, "def");
+    return null;
+  }
+  function advance(u, t) {
+    const m = u.mob;
+    if (!m) return false;
+    if (m.phase === "stow" && t >= m.tMove) {
+      m.phase = "move";
+      recUnit(u);
+    }
+    if (m.phase === "move") {
+      const [x, y] = along(m.route, Math.min(m.km, (Math.min(t, m.tDeploy) - m.tMove) / 3600 * m.kmh));
+      u.x = x;
+      u.y = y;
+      if (t - (m.rec ?? -1e9) >= 5) {
+        m.rec = t;
+        recUnit(u);
+      }
+      if (t >= m.tDeploy) {
+        const end = m.route[m.route.length - 1];
+        u.x = end[0];
+        u.y = end[1];
+        m.phase = "deploy";
+        recUnit(u);
+      }
+    }
+    if (m.phase === "deploy" && t >= m.tReady) {
+      u.freeAt = m.tReady;
+      u.mob = null;
+      u.nextScan = t;
+      recUnit(u);
+      log("l", `${u.name} queda desplegada en su nueva posición.`, "def");
+      return true;
+    }
+    return false;
+  }
+  function mobStep(t) {
+    for (const u of S.units) {
+      if (!u.alive) {
+        if (u.mob) u.mob = null;
+        continue;
+      }
+      for (let k = 0; k < 25; k++) {
+        advance(u, t);
+        const plan = u.moves;
+        if (u.mob || !plan || !plan.length || plan[0].t > t) break;
+        const mv = plan.shift(), why = orderMove(u, mv.pts, mv.kmh, Math.max(mv.t, u.freeAt ?? -Infinity));
+        if (why) log("w", `${u.name} no puede cumplir el traslado programado: ${why}.`, "def");
+      }
+    }
+  }
+
+  // src/sim/orders.js
+  var LIVE_RULES = ["doctrine", "ignoreDecoys", "fireRange"];
+  var liveRules = () => ({ doctrine: S.doctrine, ignoreDecoys: S.ignoreDecoys, fireRange: S.fireRange });
+  function giveOrder(k, v) {
+    if (!LIVE_RULES.includes(k)) return;
+    S[k] = v;
+    if (S.started) S.orders.push({ t: S.t, k, v });
+  }
+  function giveMove(u, pts, kmh2) {
+    const why = orderMove(u, pts, kmh2);
+    if (!why) S.orders.push({ t: S.t, k: "move", id: u.id, pts: pts.map((p) => [...p]), v: kmh2 });
+    return why;
+  }
+  function playOrders() {
+    const q = S.script;
+    while (q?.length && q[0].t <= S.t + 1e-9) {
+      const o = q.shift();
+      if (o.k !== "move") {
+        giveOrder(o.k, o.v);
+        continue;
+      }
+      const u = S.units.find((x) => x.id === o.id);
+      if (u) giveMove(u, o.pts, o.v);
+    }
+  }
+
+  // src/physics/decoys.js
+  var DECOY_HARD = 4;
+  var MISCLASS = 0.03;
+  var frac = (x) => x - Math.floor(x);
+  var classifyTau = (r) => BANDS[r.band].decoyTau / (r.discrim || 1);
+  var classifyGain = (r) => BANDS[r.band]?.decoyTau ? r.scan : 0;
+  function classify(th) {
+    if (!th.clsT || !th.clsTau) return null;
+    const tau = th.clsTau * (th.isDecoyChild ? DECOY_HARD : 1);
+    const u = frac(th.phase * 977.13);
+    if (1 - Math.exp(-th.clsT / tau) < u) return null;
+    if (th.isDecoy) return "señuelo";
+    return frac(th.phase * 7919.7) < MISCLASS ? "señuelo" : "arma";
   }
 
   // src/physics/pulse-integration.js
@@ -4333,193 +4750,6 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     return HORIZON_K * (Math.sqrt(Math.max(0, hr)) + Math.sqrt(Math.max(0, ht)));
   }
 
-  // src/physics/kinematics.js
-  var OFFMAP_PROFILES = ["ballistic", "highdive", "hilo", "glide"];
-  var isOffmap = (T) => OFFMAP_PROFILES.includes(T.prof);
-  function groundSpeed(v, ux, uy, wind) {
-    if (!wind || !(wind.v > 0)) return v;
-    const a = wind.from * Math.PI / 180, wx = -wind.v * Math.sin(a), wy = wind.v * Math.cos(a);
-    const along2 = wx * ux + wy * uy, cross = wx * uy - wy * ux;
-    if (cross * cross >= v * v) return 0.1 * v;
-    return Math.max(0.1 * v, along2 + Math.sqrt(v * v - cross * cross));
-  }
-  function buildThreat(sv, k, tLaunch, wind = null) {
-    const T = THREATS[sv.type];
-    let pts = sv.pts.map((p) => [p[0], p[1]]);
-    const offmap = isOffmap(T);
-    if (offmap) {
-      const tg2 = pts[pts.length - 1], a = pts[0];
-      const dx = a[0] - tg2[0], dy = a[1] - tg2[1], n2 = Math.hypot(dx, dy) || 1;
-      const L2 = sv.launchDist || T.launchDist;
-      pts = [[tg2[0] + dx / n2 * L2, tg2[1] + dy / n2 * L2], tg2];
-    }
-    if (sv.count > 1 && !offmap) {
-      const sp = (k - (sv.count - 1) / 2) * 0.25;
-      pts = pts.map((p, i) => i === 0 || i === pts.length - 1 ? p : [p[0] + sp, p[1] + sp * 0.5]);
-      if (pts.length > 1) {
-        pts[0] = [pts[0][0] + sp, pts[0][1] - sp];
-      }
-    }
-    const cum = [0];
-    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    const L = cum[cum.length - 1];
-    let ph;
-    if (T.prof === "highdive") ph = [[0, Math.max(0, L - T.diveDist), T.v], [Math.max(0, L - T.diveDist), L, T.vDive]];
-    else if (T.prof === "hilo") ph = [[0, Math.max(0, L - 60), T.v], [Math.max(0, L - 60), L, T.vLow]];
-    else ph = [[0, L, T.v]];
-    if (wind && wind.v > 0 && !offmap) {
-      wind = { from: wind.from, v: windAt(wind.v, sv.agl ?? T.agl ?? T.cruiseAlt ?? 100) };
-      const out = [];
-      for (const [s0, s1, v] of ph) for (let i = 1; i < pts.length; i++) {
-        const a0 = Math.max(s0, cum[i - 1]), a1 = Math.min(s1, cum[i]);
-        if (a1 <= a0) continue;
-        const seg = cum[i] - cum[i - 1] || 1e-6;
-        out.push([a0, a1, groundSpeed(v, (pts[i][0] - pts[i - 1][0]) / seg, (pts[i][1] - pts[i - 1][1]) / seg, wind)]);
-      }
-      ph = out;
-    }
-    let acc = 0;
-    ph = ph.map((p) => {
-      const o = { s0: p[0], s1: p[1], v: p[2], t0: acc };
-      acc += (p[1] - p[0]) * 1e3 / p[2];
-      return o;
-    });
-    const tg = pts[pts.length - 1];
-    return {
-      id: nextId(),
-      type: sv.type,
-      T,
-      sv: sv.id,
-      n: k + 1,
-      tLaunch,
-      pts,
-      cum,
-      L,
-      ph,
-      ft: acc,
-      gT: surf(tg[0], tg[1]),
-      agl: sv.agl ?? T.agl,
-      maneuver: !!sv.maneuver,
-      link: !!(sv.link && T.datalink),
-      crpa: sv.crpa ?? 0,
-      decoyRel: sv.decoys ? T.decoys || 0 : 0,
-      released: false,
-      alive: false,
-      done: false,
-      det: {},
-      mn: {},
-      mnT: {},
-      net: {},
-      lastNet: -1e9,
-      firstDet: null,
-      cueFirst: null,
-      netFirst: null,
-      clsT: 0,
-      clsTau: null,
-      clsAs: null,
-      trail: [],
-      navErr: 0,
-      gnssHit: false,
-      targetUnit: sv.targetUnit ?? null,
-      targetObj: sv.targetObj ?? null,
-      cls: T.cls,
-      isDecoy: !!T.decoy,
-      phase: rnd() * 6.28
-    };
-  }
-  function sAt(th, tau) {
-    if (tau <= 0) return 0;
-    for (const p of th.ph) {
-      const dur = (p.s1 - p.s0) * 1e3 / p.v;
-      if (tau <= p.t0 + dur) return p.s0 + (tau - p.t0) * p.v / 1e3;
-    }
-    return th.L + 1e-6;
-  }
-  function xyAt(th, s) {
-    const c = th.cum, P = th.pts;
-    let i = 1;
-    while (i < c.length - 1 && c[i] < s) i++;
-    const seg = c[i] - c[i - 1] || 1e-6, f = clamp((s - c[i - 1]) / seg, 0, 1);
-    const dx = P[i][0] - P[i - 1][0], dy = P[i][1] - P[i - 1][1];
-    return [P[i - 1][0] + dx * f, P[i - 1][1] + dy * f, dx / seg, dy / seg];
-  }
-  var termZone = (th) => ({ ballistic: 25, hilo: 15, highdive: 15 })[th.T.prof] || 10;
-  function posAt(th, Tm) {
-    if (th.parent) return decoyPos(th, Tm);
-    const tau = Tm - th.tLaunch;
-    const s = sAt(th, tau);
-    if (s >= th.L) return null;
-    let [x, y, ux, uy] = xyAt(th, s);
-    const T = th.T, L = th.L, rem = L - s;
-    if (th.maneuver && rem < termZone(th)) {
-      const A = T.prof === "ballistic" ? 0.4 : 0.15;
-      const off = A * Math.sin(2 * Math.PI * (rem / 5) + th.phase) * Math.min(1, rem / 1.5);
-      x += -uy * off;
-      y += ux * off;
-    }
-    let z;
-    const ahead = (k) => {
-      let m = 0;
-      for (const d of k) {
-        const q = xyAt(th, Math.min(L, s + d));
-        m = Math.max(m, surf(q[0], q[1]));
-      }
-      return m;
-    };
-    switch (T.prof) {
-      case "drone": {
-        const base = ahead([0, 0.4, 0.9]) + th.agl;
-        z = rem < 2 ? th.gT + (base - th.gT) * rem / 2 : base;
-        break;
-      }
-      case "cruise": {
-        const base = ahead([0, 0.4, 0.8, 1.5]) + th.agl;
-        z = rem < 0.5 ? th.gT + (base - th.gT) * rem / 0.5 : base;
-        break;
-      }
-      case "bunt": {
-        const base = ahead([0, 0.4, 0.8, 1.5]) + th.agl;
-        if (rem > 8) z = base;
-        else if (rem > 3) z = base + (8 - rem) / 5 * 1500;
-        else z = th.gT + (base + 1500 - th.gT) * rem / 3;
-        break;
-      }
-      case "ballistic": {
-        const f = s / L;
-        z = 4 * T.apogee * 1e3 * f * (1 - f) + th.gT * f;
-        break;
-      }
-      case "highdive": {
-        const dd = Math.min(T.diveDist, L);
-        z = rem > dd ? T.cruiseAlt : th.gT + (T.cruiseAlt - th.gT) * rem / dd;
-        break;
-      }
-      case "glide": {
-        z = th.gT + (T.cruiseAlt - th.gT) * Math.pow(rem / L, 0.7);
-        break;
-      }
-      case "hilo": {
-        const low = ahead([0, 0.5, 1]) + th.agl;
-        z = rem > 60 ? T.cruiseAlt : rem > 40 ? low + (T.cruiseAlt - low) * (rem - 40) / 20 : low;
-        break;
-      }
-    }
-    return { x, y, z, s, rem };
-  }
-  function decoyPos(th, Tm) {
-    const p = posAt(th.parent, Tm);
-    if (!p) {
-      return null;
-    }
-    const f = clamp((th.parent.L - p.rem - th.sRel) / Math.max(1, th.parent.L - th.sRel), 0, 1);
-    return { x: p.x + th.off[0] * f, y: p.y + th.off[1] * f, z: p.z + 300 * f, s: p.s, rem: p.rem };
-  }
-  function speedAt(th, Tm) {
-    const a = posAt(th, Tm - 0.5), b = posAt(th, Tm + 0.5);
-    if (!a || !b) return th.T.vDive || th.T.vLow || th.T.v;
-    return Math.hypot((b.x - a.x) * 1e3, (b.y - a.y) * 1e3, b.z - a.z);
-  }
-
   // src/physics/track.js
   var VEL_GAP = 12;
   var PRED_FLOOR = 5;
@@ -4812,93 +5042,6 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     return (maxHp - hp) / maxHp >= DAMAGED_AT ? "damaged" : "operational";
   }
 
-  // src/sim/log.js
-  function log(cls, msg, who = "all", alt = null) {
-    const e = { t: S.t, cls, msg, who, alt };
-    S.log.unshift(e);
-    if (S.log.length > 300) S.log.pop();
-    S.rec?.log.push(e);
-    hooks.onLog();
-  }
-  function logFor(entries, view) {
-    if (view === "all") return entries.map((e) => ({ ...e, text: e.msg }));
-    return entries.filter((e) => (e.who || "all") === "all" || e.who === view).map((e) => ({ ...e, text: view === "def" && e.alt ? e.alt : e.msg }));
-  }
-  function pista(th) {
-    return "pista #" + th.id + (th.clsAs ? " (" + th.clsAs + ")" : "");
-  }
-  function label(th) {
-    return (th.isDecoyChild ? "Señuelo de " : "") + th.T.short + " #" + th.id;
-  }
-  function uLabel(u) {
-    return u.name || D(u).short;
-  }
-  function event(text3, key3) {
-    if (key3 && S.events.some((e) => e.key === key3)) return;
-    S.events.push({ t: S.t, text: text3, key: key3 || null });
-  }
-
-  // src/sim/replay.js
-  function recReset() {
-    S.rec = { base: null, ints: [], units: [], objs: [], jams: [], hoj: [], log: [] };
-  }
-  function recStart() {
-    if (S.rec) S.rec.base = { units: S.units.map((u) => ({ ...u })), objs: S.objs.map((g) => ({ ...g, dmgBy: {} })), jams: S.jamsLive.map((j) => ({ ...j })) };
-  }
-  function recJam(j) {
-    S.rec?.jams.push({ t: S.t, id: j.id, dead: !!j.dead, hp: j.hp, fix: j.fix ? { ...j.fix } : void 0 });
-  }
-  function recUnit(u) {
-    S.rec?.units.push({ t: S.t, id: u.id, alive: u.alive, dmgRadar: u.dmgRadar, dmgLauncher: u.dmgLauncher, magLeft: u.magLeft, reserveLeft: u.reserveLeft, reloadUntil: u.reloadUntil, active: u.active, hp: u.hp, x: u.x, y: u.y, mob: u.mob?.phase ?? null });
-  }
-  function recObj(g) {
-    S.rec?.objs.push({ t: S.t, id: g.id, hp: g.hp, status: g.status, hits: g.hits });
-  }
-  var canReplay = () => !!(S.rec && S.started && S.threats.length);
-  function stateAt(base, events, T) {
-    const out = base.map((o) => ({ ...o })), byId = new Map(out.map((o) => [o.id, o]));
-    for (const e of events) {
-      if (e.t > T) break;
-      const o = byId.get(e.id);
-      if (o) Object.assign(o, e);
-    }
-    return out;
-  }
-  function trailAt(th, T) {
-    const tr = [];
-    for (let t = Math.max(th.tBorn ?? th.tLaunch, T - 240); t < T; t += 3) {
-      const p = posAt(th, t);
-      if (p) tr.push([p.x, p.y, t]);
-    }
-    return tr;
-  }
-  function frameAt(T) {
-    const threats = [];
-    for (const th of S.threats) {
-      if (T <= 0 || (th.tBorn ?? th.tLaunch) > T || (th.tEnd ?? Infinity) <= T) continue;
-      const p = posAt(th, T);
-      if (!p) continue;
-      threats.push({ ...th, p, trail: trailAt(th, T), alive: true, lastNet: T });
-    }
-    const inFlight = (it) => it.tL <= T && T < it.tH;
-    const ints = S.rec.ints.filter(inFlight).map((it) => ({ ...it, done: false }));
-    const hoj = S.rec.hoj.filter(inFlight).map((h) => ({ ...h, done: false }));
-    const known3 = new Map(S.units.map((u) => [u.id, { emitFrom: u.emitFrom, revealed: u.revealed, fixes: u.fixes }]));
-    const base = S.rec.base || { units: [], objs: [], jams: [] };
-    const units = stateAt(base.units.map((u) => ({ ...u, ...known3.get(u.id), mob: null })), S.rec.units, T);
-    const objs = stateAt(base.objs, S.rec.objs, T);
-    const jams = stateAt(base.jams.map((j) => ({ ...j, fix: void 0 })), S.rec.jams, T);
-    const impacts = S.impacts.filter((im) => (im.t ?? 0) <= T);
-    const log2 = S.rec.log.filter((l) => l.t <= T);
-    return { t: T, threats, ints, hoj, units, objs, jams, impacts, log: log2 };
-  }
-  function viewState() {
-    if (S.replay && S.rec) return { ...frameAt(S.replay.t), replay: true, started: true };
-    if (S.started) return { t: S.t, threats: S.threats, ints: S.ints, hoj: S.hoj, units: S.units, objs: S.objs, jams: S.jamsLive, impacts: S.impacts, replay: false, started: true };
-    return { t: 0, threats: [], ints: [], hoj: [], units: S.setup.defs, objs: S.setup.objs, jams: S.setup.jams, impacts: [], replay: false, started: false };
-  }
-  var replayEnd = () => S.t;
-
   // src/physics/jamloc.js
   var STROBE_J = 1;
   var MIN_CROSS = 10;
@@ -5116,102 +5259,6 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     }
   }
 
-  // src/sim/mobility.js
-  var MOB_PHASE = { stow: "replegando", move: "en tránsito", deploy: "desplegando" };
-  var finite = (v, lo) => typeof v === "number" && Number.isFinite(v) && v >= lo;
-  function mobData(u) {
-    const m = u.mobAssume ?? D(u).mob;
-    return m && finite(m.stowS, 0) && finite(m.deployS, 0) && finite(m.vmax, 1e-9) ? m : null;
-  }
-  function cantMove(u) {
-    if (!u.alive) return "está destruida";
-    if (D(u).kind === "aew") return "es una plataforma aérea";
-    if (!mobData(u)) return "no hay datos de despliegue y repliegue para " + D(u).short;
-    if (u.mob) return "ya se está trasladando";
-    if (u.active > 0) return "tiene misiles en vuelo que guía";
-    return null;
-  }
-  var routeKm = (pts) => {
-    let L = 0;
-    for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    return L;
-  };
-  function along(pts, d) {
-    for (let i = 1; i < pts.length; i++) {
-      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], L = Math.hypot(bx - ax, by - ay);
-      if (d <= L && L > 0) return [ax + (bx - ax) * d / L, ay + (by - ay) * d / L];
-      d -= L;
-    }
-    return pts[pts.length - 1];
-  }
-  function orderMove(u, pts, kmh2, t = S.t) {
-    const why = cantMove(u);
-    if (why) return why;
-    if (!Array.isArray(pts) || !pts.length) return "la ruta está vacía";
-    if (pts.length > 50) return "la ruta tiene más de 50 puntos";
-    for (const p of pts) if (!Array.isArray(p) || p.length !== 2 || !finite(p[0], 0) || !finite(p[1], 0) || p[0] > MAP.wKm || p[1] > MAP.hKm) return "la ruta sale del mapa";
-    if (!finite(t, 0)) return "el instante de la orden no es válido";
-    if (!finite(kmh2, 1e-9)) return "falta la velocidad de marcha";
-    const m = (
-      /** @type {any} */
-      mobData(u)
-    ), route = [[u.x, u.y], ...pts.map((p) => [+p[0], +p[1]])], v = Math.min(kmh2, m.vmax);
-    const L = routeKm(route), tMove = t + m.stowS, tDeploy = tMove + L / v * 3600;
-    u.mob = { phase: "stow", route, km: L, kmh: v, tMove, tDeploy, tReady: tDeploy + m.deployS };
-    u.reloadUntil = null;
-    recUnit(u);
-    log("l", `${u.name} se repliega para trasladarse ${L.toFixed(1)} km a ${Math.round(v)} km/h (listo en ${Math.round((u.mob.tReady - t) / 60)} min).`, "def");
-    return null;
-  }
-  function advance(u, t) {
-    const m = u.mob;
-    if (!m) return false;
-    if (m.phase === "stow" && t >= m.tMove) {
-      m.phase = "move";
-      recUnit(u);
-    }
-    if (m.phase === "move") {
-      const [x, y] = along(m.route, Math.min(m.km, (Math.min(t, m.tDeploy) - m.tMove) / 3600 * m.kmh));
-      u.x = x;
-      u.y = y;
-      if (t - (m.rec ?? -1e9) >= 5) {
-        m.rec = t;
-        recUnit(u);
-      }
-      if (t >= m.tDeploy) {
-        const end = m.route[m.route.length - 1];
-        u.x = end[0];
-        u.y = end[1];
-        m.phase = "deploy";
-        recUnit(u);
-      }
-    }
-    if (m.phase === "deploy" && t >= m.tReady) {
-      u.freeAt = m.tReady;
-      u.mob = null;
-      u.nextScan = t;
-      recUnit(u);
-      log("l", `${u.name} queda desplegada en su nueva posición.`, "def");
-      return true;
-    }
-    return false;
-  }
-  function mobStep(t) {
-    for (const u of S.units) {
-      if (!u.alive) {
-        if (u.mob) u.mob = null;
-        continue;
-      }
-      for (let k = 0; k < 25; k++) {
-        advance(u, t);
-        const plan = u.moves;
-        if (u.mob || !plan || !plan.length || plan[0].t > t) break;
-        const mv = plan.shift(), why = orderMove(u, mv.pts, mv.kmh, Math.max(mv.t, u.freeAt ?? -Infinity));
-        if (why) log("w", `${u.name} no puede cumplir el traslado programado: ${why}.`, "def");
-      }
-    }
-  }
-
   // src/sim/diag.js
   var WHY = {
     moving: "estaba trasladándose",
@@ -5289,6 +5336,9 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     S.diag = {};
     S.pending = [];
     recReset();
+    S.orders = [];
+    S.script = null;
+    S.startRules = liveRules();
     for (const sv of S.setup.salvos) {
       let t0 = sv.tStart || 0;
       if (sv.sync) {
@@ -5330,6 +5380,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
   }
   var runOver = () => !S.pending.length && S.threats.every((th) => !th.alive) && S.ints.every((i) => i.done) && (S.hoj || []).every((h) => h.done);
   function step(dt) {
+    playOrders();
     const t = S.t + dt;
     S.t = t;
     wxStep(t);
@@ -9836,7 +9887,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     });
     if ($("#cSaveMid")) $("#cSaveMid").onclick = () => {
       if (!guard) return;
-      download(JSON.stringify({ format: GUARD_FORMAT, operation: guard.operation, seed: guard.seed, t: S.t }), "cielo-guardia-odesa.json");
+      download(JSON.stringify({ format: GUARD_FORMAT, operation: guard.operation, seed: guard.seed, t: S.t, rules: S.startRules, orders: S.orders }), "cielo-guardia-odesa.json");
     };
     if ($("#cSave")) $("#cSave").onclick = () => act(() => {
       download(saveOperations(operation), "cielo-campana-odesa.json");
@@ -9870,9 +9921,14 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     if (typeof v.operation !== "string" || !Number.isSafeInteger(v.seed) || v.seed < 1 || !(v.t >= 0 && v.t <= 36e3)) throw Error("La partida a mitad de guardia está incompleta.");
     const r = loadOperations(v.operation, "ua");
     if (r.definition.id !== "odessa-resource-campaign" || r.phase !== "planning") throw Error("Esta pantalla no puede rehacer esa guardia.");
+    const orders = v.orders ?? [];
+    if (!Array.isArray(orders) || orders.length > 1e5 || !orders.every((o) => o && o.t >= 0 && (o.k === "move" || LIVE_RULES.includes(o.k)))) throw Error("Las órdenes guardadas no son válidas.");
     operation = r;
     startBattle(v.seed);
+    for (const k of LIVE_RULES) if (v.rules?.[k] !== void 0) S.startRules[k] = S[k] = v.rules[k];
+    S.script = orders.map((o) => ({ ...o }));
     while (combat && S.t < v.t - 1e-9) if (!combat.step()) break;
+    playOrders();
     if (combat) {
       operation = combat.getOperation();
       if (operation.phase !== "active") combat = null;
@@ -9975,6 +10031,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     if (MAP?.key !== key3) applyMap(builtinMap(key3));
     combat = startPortCombat(operation, seed);
     operation = combat.getOperation();
+    S.seed = null;
     if (MAP) applyMap(MAP);
     const view = (
       /** @type {HTMLSelectElement} */
@@ -10506,7 +10563,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
         return renderSel();
       }
       const T = THREATS[sv.type];
-      const probe = buildThreat(sv, 0, 0, S.wind);
+      const probe = aside(() => buildThreat(sv, 0, 0, S.wind));
       releaseId();
       el.innerHTML = `<h3>Selección</h3><b style="font-size:15px">${sv.count}× ${esc(T.name)}</b><dl class="kv"><dt>Blanco</dt><dd>${esc(targetName(sv) || "punto del mapa")}</dd><dt>Ojiva</dt><dd>${warheadKg(T) ? warheadKg(T) + " kg · " + Math.round(directDamage(T)) + " HP por impacto directo" : "sin ojiva"}</dd><dt>Recorrido</dt><dd>${probe.L.toFixed(0)} km</dd><dt>Tiempo de vuelo</dt><dd>${fmtT(probe.ft).slice(2)}</dd><dt>${sv.sync ? "Llegada" : "Lanzamiento"}</dt><dd>T+${sv.sync ? sv.tArrive : sv.tStart} s</dd>${T.aglRange ? "<dt>Altura</dt><dd>" + sv.agl + " m AGL</dd>" : ""}<dt>Maniobra</dt><dd>${sv.maneuver ? "sí" : "no"}</dd><dt>Costo salva</dt><dd>${money(T.cost * sv.count)}</dd>${sv.crpa ? `<dt>Antena GNSS</dt><dd>CRPA de ${sv.crpa} elementos: anula hasta ${sv.crpa - 1} interferidores</dd>` : ""}</dl>
       <div class="row"><button class="btn sm" id="vInfo">Ficha</button>${!S.started ? '<button class="btn sm danger" id="vDel">Eliminar</button>' : ""}</div>`;
@@ -10774,10 +10831,13 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
   function replaySeed() {
     const seed = S.seed;
     if (seed == null) return;
+    const orders = S.orders.map((o) => ({ ...o })), rules = S.startRules;
     resetSim();
     S.nextSeed = seed;
+    Object.assign(S, rules);
     renderAll();
     togglePlay();
+    if (S.started) S.script = orders;
   }
   function updatePlay() {
     $("#play").textContent = S.running ? "❚❚ Pausa" : S.started ? campaignBattle() || !runOver() ? "▶ Seguir" : "↺ Nueva corrida" : "▶ Iniciar";
@@ -10966,7 +11026,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       toast("Escribí la velocidad de marcha (km/h).");
       return;
     }
-    const why = orderMove(u, r.pts, r.kmh);
+    const why = giveMove(u, r.pts, r.kmh);
     setMode("select");
     renderSel();
     toast(why ? "No se puede trasladar: " + why + "." : `${u.name} se repliega para trasladarse.`);
@@ -11061,13 +11121,13 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       S.gateways = e.target.checked ? [.../* @__PURE__ */ new Set([...S.gateways, k])] : S.gateways.filter((x) => x !== k);
     };
     $("#optDoc").onchange = (e) => {
-      S.doctrine = e.target.value;
+      giveOrder("doctrine", e.target.value);
     };
     $("#optDecoy").onchange = (e) => {
-      S.ignoreDecoys = e.target.checked;
+      giveOrder("ignoreDecoys", e.target.checked);
     };
     $("#optFR").oninput = (e) => {
-      S.fireRange = +e.target.value / 100;
+      giveOrder("fireRange", +e.target.value / 100);
       $("#frVal").textContent = e.target.value + "%";
     };
     $("#optWx").onchange = (e) => {
@@ -12340,6 +12400,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     gl.linkProgram(prog);
     loc = { p: gl.getAttribLocation(prog, "p"), c: gl.getAttribLocation(prog, "c"), m: gl.getUniformLocation(prog, "m"), z: gl.getUniformLocation(prog, "z") };
     lineBuf = gl.createBuffer();
+    mesh = null;
     meshKey = "";
     return true;
   }
@@ -12431,6 +12492,10 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     }
     const key3 = MAP.key + "|" + MAP.name + "|" + MAP.W + "x" + MAP.H + "|" + MAP.max;
     if (key3 !== meshKey) {
+      if (mesh) {
+        g.deleteBuffer(mesh.vb);
+        g.deleteBuffer(mesh.ib);
+      }
       mesh = buildMesh();
       meshKey = key3;
       home3d();
@@ -12741,6 +12806,12 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       const free = (id2) => !(pressedBtn && document.querySelector(id2)?.contains(pressedBtn));
       if (free("#stats")) renderStats();
       renderLogIfDirty();
+      if (S.started && $("#optDoc")) {
+        $("#optDoc").value = S.doctrine;
+        $("#optDecoy").checked = S.ignoreDecoys;
+        $("#optFR").value = Math.round(S.fireRange * 100);
+        $("#frVal").textContent = Math.round(S.fireRange * 100) + "%";
+      }
       if (S.sel && S.started && free("#selCard")) renderSel(true);
       if (S.started && S.objs.length && free("#scenCard")) renderScenario();
     }

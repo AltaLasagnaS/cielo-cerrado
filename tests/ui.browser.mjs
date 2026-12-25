@@ -187,6 +187,12 @@ try {
   const again = await runToEnd();
   assert.ok(first[0] >= 1); assert.deepEqual(again, first, 'misma semilla, misma corrida');
   await page.evaluate(() => window.__dbg.resetSim());
+  // mirar una ficha durante la corrida (la de un ataque arma una trayectoria de muestra) no gasta su azar
+  await page.evaluate(seed => { window.__S.nextSeed = seed; window.__S.sel = { kind: 'salvo', id: window.__S.setup.salvos[0].id }; }, first[0]);
+  await page.click('#play');
+  await page.evaluate(() => { for (let i = 0; i < 20; i++) window.__dbg.renderAll(); });
+  assert.deepEqual(await runToEnd(), first, 'con una ficha abierta, la misma semilla da lo mismo');
+  await page.evaluate(() => { window.__S.sel = null; window.__dbg.resetSim(); });
   // vista 3D: se abre, dibuja el relieve y los símbolos, se puede girar y elegir una unidad, y se cierra
   await page.evaluate(() => { window.__dbg.loadScenario('mb_noche'); });
   if (await page.locator('#modal').isVisible()) await page.locator('#sheet .x').click();
@@ -253,7 +259,11 @@ try {
   assert.deepEqual(await page.evaluate(() => [window.__S.running, window.__S.started]), [!run0, true], 'el botón pausa sin reiniciar');
   await page.click('#play');
   // guardar a mitad de guardia y recuperarla: queda en el mismo instante, con el mismo estado
-  await page.evaluate(() => { for (let k = 0; k < 2400; k++) window.__dbg.campaignStep(); window.__S.running = false; });
+  await page.evaluate(() => { for (let k = 0; k < 1200; k++) window.__dbg.campaignStep(); });
+  // órdenes en plena guardia: se anotan y la partida guardada las rehace en su instante
+  await page.evaluate(() => { const d = document.querySelector('#optDoc'); d.value = 'sls'; d.onchange({ target: d }); const f = document.querySelector('#optFR'); f.value = '70'; f.oninput({ target: f }); });
+  await page.evaluate(() => { for (let k = 0; k < 1200; k++) window.__dbg.campaignStep(); window.__S.running = false; });
+  assert.equal(await page.evaluate(() => window.__S.orders.length), 2);
   const mid = await page.evaluate(() => JSON.stringify([window.__S.t, window.__S.stats, window.__S.units.map(u => u.magLeft)]));
   await page.click('#campBtn');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#cSaveMid')]);
@@ -265,6 +275,7 @@ try {
   await page.click('#campBtn'); await page.setInputFiles('#cLoad', saved);
   await page.waitForFunction(() => window.__S.started);
   assert.equal(await page.evaluate(() => JSON.stringify([window.__S.t, window.__S.stats, window.__S.units.map(u => u.magLeft)])), mid, 'la guardia vuelve igual');
+  assert.deepEqual(await page.evaluate(() => [window.__S.doctrine, window.__S.fireRange, window.__S.seed]), ['sls', 0.7, null], 'con las órdenes dadas y sin semilla de otra corrida');
   await page.evaluate(() => { let k = 0; while (window.__dbg.campaignStep() && k < 40000) k++; });
   assert.match(await page.locator('#sheet').innerText(), /Parte de cierre/i);
   await page.click('#cNext');

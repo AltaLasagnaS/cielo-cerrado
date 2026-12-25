@@ -12,7 +12,8 @@ import { surf } from '../physics/terrain.js';
 import { terrainClass } from '../physics/terrain-analysis.js';
 import { S } from '../sim/state.js';
 import { addDef, addJam, addObj, addSalvo } from '../sim/setup.js';
-import { orderMove, mobData } from '../sim/mobility.js';
+import { mobData } from '../sim/mobility.js';
+import { giveMove } from '../sim/orders.js';
 import { draw, measureOf } from '../render/draw.js';
 import { $ } from './dom.js';
 import { schedCov } from './coverage.js';
@@ -100,7 +101,7 @@ export function finishRoute() {
 export function finishRelocate() {
   const r = S.relocate, u = r && S.units.find(v => v.id === r.id); if (!u || !r.pts.length) return;
   if (!(r.kmh > 0)) { toast('Escribí la velocidad de marcha (km/h).'); return; }
-  const why = orderMove(u, r.pts, r.kmh);
+  const why = giveMove(u, r.pts, r.kmh);
   setMode('select'); renderSel();
   toast(why ? 'No se puede trasladar: ' + why + '.' : `${u.name} se repliega para trasladarse.`);
 }

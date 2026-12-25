@@ -3,6 +3,7 @@
 // Bucle de paso fijo: la interfaz llama a step(dt) con dt ≤ 0,25 s de tiempo simulado.
 // Cada paso: lanzamientos → movimiento/señuelos/GNSS → barridos de sensores → decisiones de tiro
 // → resolución de interceptores → fin de corrida. Ver docs/ARQUITECTURA.md.
+import { liveRules, playOrders } from './orders.js';
 import { D, JAMMERS, JAM_MODES, TARGET_STATUS, UNIT_TARGET, UNIT_DAMAGE, UNIT_COMP_AT, datalinksOf } from '../data/index.js';
 import { classify, classifyGain, classifyTau } from '../physics/decoys.js';
 import { money } from '../util/format.js';
@@ -35,6 +36,7 @@ export function startSim() {
   S.objs = S.setup.objs.map(g => { const hp = g.hpNow ?? g.maxHp; return { ...g, hp, status: targetStatus(hp, g.maxHp), hits: 0, dmgBy: {} }; });
   S.threats = []; S.ints = []; S.fx = []; S.impacts = []; S.stats = newStats(); S.log = []; S.events = []; S.arrivals = []; S.diag = {};
   S.pending = []; recReset();
+  S.orders = []; S.script = null; S.startRules = liveRules();
   for (const sv of S.setup.salvos) {
     let t0 = sv.tStart || 0;
     if (sv.sync) { const probe = buildThreat(sv, 0, 0, S.wind); t0 = Math.max(0, (sv.tArrive || 0) - probe.ft); }
@@ -56,6 +58,7 @@ export const runOver = () => !S.pending.length && S.threats.every(th => !th.aliv
 
 /** Avanza la simulación dt segundos. */
 export function step(dt) {
+  playOrders();   // órdenes de una corrida que se está rehaciendo
   const t = S.t + dt; S.t = t;
   wxStep(t);
   mobStep(t);   // traslados de unidades (sim/mobility.js)

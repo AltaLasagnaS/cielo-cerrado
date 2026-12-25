@@ -51,6 +51,8 @@ function loop(now) {
     const free = id => !(pressedBtn && document.querySelector(id)?.contains(pressedBtn));
     if (free('#stats')) renderStats();
     renderLogIfDirty();
+    // órdenes rehechas (repetir o recuperar): que los controles muestren lo que rige
+    if (S.started && $('#optDoc')) { $('#optDoc').value = S.doctrine; $('#optDecoy').checked = S.ignoreDecoys; $('#optFR').value = Math.round(S.fireRange * 100); $('#frVal').textContent = Math.round(S.fireRange * 100) + '%'; }
     if (S.sel && S.started && free('#selCard')) renderSel(true);
     if (S.started && S.objs.length && free('#scenCard')) renderScenario();
   }

@@ -52,10 +52,12 @@ function startRun() {
   startSim();
 }
 
-/** Vuelve a correr el escenario actual con la semilla de la corrida que terminó. */
+/** Vuelve a correr la que terminó: mismo escenario, misma semilla y las mismas órdenes en el mismo instante. */
 export function replaySeed() {
   const seed = S.seed; if (seed == null) return;
-  resetSim(); S.nextSeed = seed; renderAll(); togglePlay();
+  const orders = S.orders.map(o => ({ ...o })), rules = S.startRules;
+  resetSim(); S.nextSeed = seed; Object.assign(S, rules); renderAll(); togglePlay();
+  if (S.started) S.script = orders;
 }
 
 /** Refresca el botón principal, la velocidad marcada y el reloj. */

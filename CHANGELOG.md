@@ -19,6 +19,7 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 - **Interfaz nueva** (consola táctica): barra con menú Archivo, capas, secciones plegables, ayudas opcionales, simbología táctica y etiquetas sin encimarse.
 - **Vista 3D** del relieve con alturas, estelas, alcances e interceptores (WebGL, sin librerías).
 - **Diagnóstico** en el debrief: por qué cada defensa no disparó.
+- Las órdenes dadas en plena corrida (doctrina, señuelos, distancia de tiro, traslados) quedan anotadas: repetir la corrida y recuperar una guardia las rehacen en su instante.
 - **Semilla** visible y repetible, **deshacer/rehacer** y **guardar una guardia de campaña a mitad de camino**.
 - **Traslado con supuestos del ejercicio**: para un sistema sin datos publicados se pueden escribir tiempos y velocidad propios.
 - La cobertura usa las zonas de clima y es «operativa» durante la corrida (sin radares apagados).

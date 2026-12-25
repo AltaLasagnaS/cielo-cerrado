@@ -1,5 +1,6 @@
 // @ts-check
 // Pestaña "Defensa": catálogo de sistemas para ubicar, mando y control, y opciones de cobertura.
+import { giveOrder } from '../../sim/orders.js';
 import { DEFENSES, THREATS, C2_LEVELS, WEATHER, TIMES_OF_DAY, GATEWAYS } from '../../data/index.js';
 import { esc } from '../../util/format.js';
 import { S } from '../../sim/state.js';
@@ -60,9 +61,9 @@ export function renderDef() {
   };
   $('#optC2').onchange = e => { if (S.started) { toast('Reiniciá para cambiar el mando y control.'); e.target.value = S.c2; return; } S.c2 = e.target.value; $('#c2Info').textContent = C2_LEVELS[S.c2].desc; renderSel(); };
   for (const c of el.querySelectorAll('.optGw')) c.onchange = e => { if (S.started) { toast('Reiniciá para cambiar las pasarelas.'); e.target.checked = !e.target.checked; return; } const k = e.target.dataset.gw; S.gateways = e.target.checked ? [...new Set([...S.gateways, k])] : S.gateways.filter(x => x !== k); };
-  $('#optDoc').onchange = e => { S.doctrine = e.target.value; };
-  $('#optDecoy').onchange = e => { S.ignoreDecoys = e.target.checked; };
-  $('#optFR').oninput = e => { S.fireRange = +e.target.value / 100; $('#frVal').textContent = e.target.value + '%'; };
+  $('#optDoc').onchange = e => { giveOrder('doctrine', e.target.value); };
+  $('#optDecoy').onchange = e => { giveOrder('ignoreDecoys', e.target.checked); };
+  $('#optFR').oninput = e => { giveOrder('fireRange', +e.target.value / 100); $('#frVal').textContent = e.target.value + '%'; };
   $('#optWx').onchange = e => { if (S.started) { toast('Reiniciá para cambiar el clima.'); e.target.value = S.weather; return; } S.weather = e.target.value; $('#wxInfo').textContent = WEATHER[S.weather].desc; schedCov(); };
   $('#optTod').onchange = e => { if (S.started) { toast('Reiniciá para cambiar el momento del día.'); e.target.value = S.tod; return; } S.tod = e.target.value; $('#todInfo').textContent = TIMES_OF_DAY[S.tod].desc; schedCov(); };
   const setPlan = () => { const w = $('#optWx2').value, m = +$('#optWxT').value; S.wxPlan = w && Number.isFinite(m) && m >= 1 && m <= 600 ? [{ t: Math.round(m * 60), weather: w }] : []; };

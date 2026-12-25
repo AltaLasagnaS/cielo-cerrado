@@ -162,6 +162,10 @@ Es la única parte de `src/` que importa de `experimentos/`. Esos módulos impor
 
 `sim/replay.js#viewState()` devuelve un solo cuadro (preparación, corrida en vivo o instante de la repetición) y lo usan el mapa, el clic, la ayuda, la ficha, la cobertura y la vista 3D. La regla de qué ve cada bando vive en `sim/contacts.js` (`asAttackerSees`, `contactOf`, `jammerVisible`). La vista 3D (`render/view3d.js`, `ui/view3d.js`) dibuja relieve y líneas en WebGL y los símbolos (`render/symbols.js`) encima, sin librerías.
 
+## Repetir una corrida
+
+Misma semilla (`util/rng.js`), paso fijo y las órdenes en vivo anotadas (`sim/orders.js`). Lo que la interfaz calcule durante la corrida y use el azar va dentro de `aside()`.
+
 ## Modo Monte Carlo (`sim/montecarlo.js`)
 
 Corre N veces el mismo `S.setup`. La corrida *i* usa la semilla `seed + i` para la simulación y, si se pide sorteo, otra semilla derivada (`paramSeed`) para `applySample`, que reemplaza cada parámetro de `UNC` por un valor de una distribución triangular (mín, probable, máx). Lo que elige el jugador (posiciones, munición, mástil, rutas y alturas de las salvas) no se sortea porque se copia al ubicar cada cosa.
