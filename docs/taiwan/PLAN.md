@@ -54,7 +54,7 @@ Pantalla fija en paneles, como los simuladores de fines de los 90:
 
 ## Etapas
 
-**Estado:** E1, E2 y E3 tienen una primera versión jugable (botón «Estrecho 2027»). El combate no está calibrado contra CSIS (eso es parte de la E6). Falta: inteligencia del lado chino (se calcula lo que detecta, pero sus movimientos todavía son al azar), Japón y Filipinas, y guardar la partida.
+**Estado:** E1 a E4 tienen una primera versión jugable (botón «Estrecho 2027»). El combate no está calibrado contra CSIS (eso es parte de la E6). Falta: inteligencia del lado chino (se calcula lo que detecta, pero sus movimientos todavía son al azar), Japón y Filipinas, y guardar la partida.
 
 Cada etapa termina en algo que se puede abrir y probar.
 

@@ -66,6 +66,8 @@ export function updateTracks(w, side) {
     }
     // en guerra, con el espacio aéreo cerrado, un avión que no responde es hostil (IFF)
     if (w.war && tr.kind === 'air' && t.side !== 'nt' && o.how === 'radar') tr.side = t.side;
+    // China sabe que viene un convoy: cualquier mercante que detecta es del convoy
+    if (side === 'cn' && t.convoy) tr.side = 'tw';
     if (tr.level > 0) { tr.label = platform(t).name; tr.side = t.side === 'nt' && tr.level < 2 ? undefined : t.side; }
   }
   // las pistas viejas se apagan

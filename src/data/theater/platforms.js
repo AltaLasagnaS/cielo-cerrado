@@ -30,6 +30,7 @@ export const PLATFORMS = {
   t052d: { name: 'Destructor Tipo 052D', kind: 'sea', role: 'destructor', kmh: 33, max: 56, h: 15, radarKm: 350, rcs: 4000, alt: 30, esm: true, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Type_052D_destroyer' },
   t054a: { name: 'Fragata Tipo 054A', kind: 'sea', role: 'fragata', kmh: 33, max: 50, h: 12, radarKm: 250, rcs: 2000, alt: 25, esm: true, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Type_054A_frigate' },
   ccg:   { name: 'Guardacostas chino', kind: 'sea', role: 'guardacostas', kmh: 28, max: 40, h: 30, radarKm: 60, rcs: 1500, alt: 20, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est' } },
+  cga: { name: 'Guardacostas de Taiwán', kind: 'sea', role: 'guardacostas', kmh: 33, max: 44, h: 20, radarKm: 60, rcs: 1200, alt: 18, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est' } },
   milicia: { name: 'Pesquero de la milicia marítima', kind: 'sea', role: 'pesquero', kmh: 18, max: 25, h: 15, radarKm: 30, rcs: 100, alt: 10, conf: { kmh: 'est', max: 'est', h: 'est' } },
   radarCN: { name: 'Radar costero', kind: 'site', role: 'radar terrestre', kmh: 0, max: 0, h: 0, radarKm: 400, rcs: 100, alt: 900, esm: true, conf: { radarKm: 'est' } },
   samTW: { name: 'Batería antiaérea (Patriot y Tien Kung)', kind: 'site', role: 'antiaérea', kmh: 0, max: 0, h: 0, radarKm: 170, rcs: 100, alt: 100, conf: { radarKm: 'est' } },

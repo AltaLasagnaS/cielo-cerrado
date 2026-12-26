@@ -6,6 +6,7 @@ import { LOADS, WEAPONS } from '../../data/theater/weapons.js';
 
 export const moveTo = (u, p) => { if (platform(u).kind !== 'site') u.order = { kind: 'mover', lon: p.lon, lat: p.lat }; };
 export const patrol = (u, p, radius = 40) => { if (platform(u).kind !== 'site') u.order = { kind: 'patrulla', lon: p.lon, lat: p.lat, radius, a: 0 }; };
+export const escort = (u, targetId) => { if (platform(u).kind !== 'site') u.order = { kind: 'escoltar', target: targetId }; };
 export const shadow = (u, targetId) => { if (platform(u).kind !== 'site') u.order = { kind: 'seguir', target: targetId }; };
 export function goHome(w, u) {
   const air = platform(u).kind === 'air';
@@ -87,6 +88,11 @@ export function steer(w, u) {
     if (!tr) { note(w, `${u.name} perdió el contacto que seguía.`, 'alerta'); u.order = null; if (platform(u).kind === 'air') goHome(w, u); return null; }
     // no se pega: un buque mantiene 4 km, un avión 8 km
     return distKm(u, tr) < (platform(u).kind === 'air' ? 8 : 4) ? null : bearing(u, tr);
+  }
+  if (o.kind === 'escoltar') {
+    const t = unitById(w, o.target);
+    if (!t || t.dead) { u.order = null; return null; }
+    return distKm(u, t) < 2 ? null : bearing(u, t);
   }
   if (o.kind === 'atacar') {
     const tr = w.tracks[u.side]?.get(o.target);

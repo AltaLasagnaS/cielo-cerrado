@@ -94,7 +94,7 @@ function sink(w, u, by) {
   const k = platform(u).kind;
   if (u.side === 'nt') { w.losses.civil++; note(w, `Se hundió o derribó un objetivo CIVIL (${platform(u).name}). Las consecuencias políticas son graves.`, 'alerta'); emit(w, 'perdida', 'Víctima civil', u.id); if (by === 'tw' && w.us.intent !== 'no') { w.us.intent = w.us.intent === 'entra' ? 'duda' : 'no'; } return; }
   w.losses[u.side][k === 'sea' ? 'ships' : 'sites']++;
-  if (u.side === 'tw') { note(w, `Perdimos ${u.name}.`, 'alerta'); emit(w, 'perdida', u.name, u.id); }
+  if (u.side === 'tw') { if (!u.convoy && k === 'sea') w.sunk.push(u.name); note(w, `Perdimos ${u.name}.`, 'alerta'); emit(w, 'perdida', u.name, u.id); }
   else {
     const tr = w.tracks.tw.get(u.id);
     if (tr) note(w, w.t - tr.seen < 300 ? `${tr.code} destruido, confirmado.` : `Se pierde ${tr.code} tras los impactos (sin confirmar).`, 'alerta');

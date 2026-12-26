@@ -9,6 +9,7 @@ import { askForSharing } from '../src/sim/theater/intel.js';
 import { baseById, addUnit } from '../src/sim/theater/world.js';
 import { engage } from '../src/sim/theater/combat.js';
 import { WEAPONS, LOADS } from '../src/data/theater/weapons.js';
+import { newCampaign, evaluate, carryOver } from '../src/sim/theater/mission.js';
 import { PLATFORMS } from '../src/data/theater/platforms.js';
 import { BASES } from '../src/data/theater/zona-gris.js';
 
@@ -128,4 +129,39 @@ test('combate: los impactos en una base cortan la pista y no se puede despegar',
   const w = newGame(2, 'guerra'), b = baseById(w, 'chiayi');
   b.closedUntil = w.t + 3600;
   assert.equal(launch(w, 'chiayi', 'f16v', 2), null);
+});
+
+/** Juega una misión entera con los automatismos y una patrulla. */
+function play(mission, seed, auto = true) {
+  const w = newGame(seed, mission, newCampaign());
+  w.auto = { qra: auto, escort: auto };
+  if (auto) addPatrolMission(w, { baseId: 'hualien', type: 'f16v', n: 2, lon: 121, lat: 24.8 });
+  while (!w.over) advance(w, 3600);
+  return w;
+}
+
+test('misión 1: sin hacer nada no alcanza; con alerta de reacción se cumple', () => {
+  assert.equal(evaluate(play('m1', 1, false)).passed, false);
+  assert.equal(evaluate(play('m1', 1)).passed, true);
+});
+
+test('misión 2: la escolta frena las inspecciones; sin escolta se pierden mercantes', () => {
+  const idle = play('m2', 2, false), busy = play('m2', 2);
+  assert.equal(evaluate(idle).passed, false);
+  assert.equal(evaluate(busy).passed, true);
+  assert.equal(busy.losses.tw.fired + busy.losses.cn.fired, 0, 'en la cuarentena no se dispara');
+});
+
+test('misión 3: China ataca el convoy y la misión termina', () => {
+  const w = play('m3', 3);
+  assert.ok(w.losses.cn.fired > 0);
+  assert.equal(w.convoy.arrived + w.convoy.lost, 5);
+});
+
+test('campaña: aprobar avanza y suma gas; fallar no avanza', () => {
+  const camp = newCampaign();
+  const ok = carryOver(camp, play('m2', 2));
+  assert.equal(ok.next, 3); assert.ok(ok.gas > camp.gas);
+  const bad = carryOver(camp, play('m2', 2, false));
+  assert.equal(bad.next, camp.next); assert.equal(bad.gas, camp.gas);
 });

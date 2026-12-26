@@ -328,7 +328,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
 #theater .tw{color:#63d8cf}#theater .cn{color:#ff7a59}#theater .unk{color:#f2d98a}#theater .am{color:#f2b84b}#theater .ok{color:#8fd48a}.th-dim{color:#8f8872}
 .th-hint{position:absolute;left:8px;top:26px;background:#f2b84b;color:#1a1710;padding:3px 8px;font-weight:700;pointer-events:none}
 .th-modal{position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:2}
-.th-modal .th-panel{max-width:560px;max-height:100%}.th-modal ul{padding-left:18px}
+.th-modal .th-panel{max-width:640px;max-height:100%}.th-modal .th-row{margin:8px 0;align-items:flex-start}.th-modal ul{padding-left:18px}
 @media (max-width:900px){
   #theater{display:flex;flex-direction:column;overflow-y:auto}
   .th-3d{height:34vh;flex:none;order:2}.th-tac{height:52vh;flex:none;order:1}.th-unit{flex:none;max-height:45vh;order:3}.th-side{flex:none;height:40vh;order:4}.th-mini{height:30vh;flex:none;order:5}

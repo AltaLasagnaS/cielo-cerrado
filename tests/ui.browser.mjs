@@ -298,7 +298,13 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#theater').isVisible(), false);
   assert.equal(await page.evaluate(() => window.__S.t), simT, 'la campaña no mueve el simulador');
-  await page.click('#theaterBtn'); await page.click('#thNew'); await page.click('[data-mode="guerra"]');
+  await page.click('#theaterBtn'); await page.click('#thNew');
+  assert.equal(await page.locator('[data-mode="m2"]').isDisabled(), true, 'la misión 2 se abre al aprobar la 1');
+  await page.click('[data-mode="m1"]'); await page.click('[data-auto="qra"]'); await page.uncheck('#thAuto').catch(() => {});
+  await page.click('[data-rate="1800"]');
+  await page.waitForFunction(() => window.__dbg.theater.T.w.over, null, { timeout: 90000 });
+  assert.match(await page.locator('#thModal').innerText(), /Misión (no )?cumplida/);
+  await page.click('#thMenu'); await page.click('[data-mode="guerra"]');
   await page.uncheck('#thAuto').catch(() => {}); await page.click('[data-rate="1800"]');
   await page.waitForFunction(() => window.__dbg.theater.T.w.over, null, { timeout: 90000 });
   assert.match(await page.locator('#thModal').innerText(), /Parte final/i);

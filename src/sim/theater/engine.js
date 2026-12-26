@@ -7,20 +7,20 @@ import { updateTracks } from './sensors.js';
 import { updateIntel } from './intel.js';
 import { createRed, runRed } from './red.js';
 import { runCombat } from './combat.js';
+import { setupMission, runMission } from './mission.js';
 import { MEDIAN_LINE } from '../../data/theater/zona-gris.js';
 
 export const STEP = 10;
 
-/** Duración de la misión de combate, horas. */
-export const WAR_HOURS = 12;
-
-/** @param {number} [seed] @param {'gris'|'guerra'} [mode] */
-export function newGame(seed, mode = 'gris') {
+/** @param {number} [seed] @param {string} [mode] @param {any} [camp] estado de campaña */
+export function newGame(seed, mode = 'gris', camp = null) {
   const w = createWorld(seed, mode);
+  setupMission(w, camp);
   createRed(w);
   updateTracks(w, 'tw'); updateTracks(w, 'cn');
   w.events.length = 0;
-  note(w, w.war ? 'China abrió las hostilidades. Vienen misiles contra las bases: aguantá, cuidá los aviones y golpeá la flota.' : 'Comienza la guardia. China no dispara: vigilá, identificá y no quemes todos los aviones.', 'politica');
+  note(w, w.mission === 'guerra' ? 'China abrió las hostilidades. Vienen misiles contra las bases: aguantá, cuidá los aviones y golpeá la flota.'
+    : w.war ? 'Hay fuego real. Protegé el convoy.' : 'China no dispara: vigilá, identificá y no quemes todos los aviones.', 'politica');
   return w;
 }
 
@@ -38,7 +38,7 @@ function move(w, u, dt) {
   const hdg = steer(w, u);
   if (hdg !== null) {
     u.hdg = hdg;
-    u.kmh = u.order.kind === 'seguir' && p.kind === 'sea' ? p.max * 0.8 : p.kmh;
+    u.kmh = u.chase ? p.max : ['seguir', 'escoltar'].includes(u.order.kind) && p.kind === 'sea' ? p.max * 0.8 : p.kmh;
     const step = u.kmh * dt / 3600, o = u.order;
     const goal = o.kind === 'mover' || o.kind === 'volver' ? distKm(u, o) : Infinity;
     Object.assign(u, goal <= step ? { lon: o.lon, lat: o.lat } : destination(u, hdg, step));
@@ -72,11 +72,13 @@ function burn(w, u, dt) {
     const f = fuelState(w, u);
     if (f.left < f.back + (p.kind === 'air' ? 12 : 720)) { goHome(w, u); if (u.side === 'tw') note(w, `${u.name} vuelve por combustible.`); }
   }
-  if (p.kind === 'air' && u.fuel === 0) { u.dead = true; if (u.side === 'tw') { note(w, `${u.name} se quedó sin combustible y se perdió.`, 'alerta'); emit(w, 'perdida', u.name, u.id); } }
+  if (p.kind === 'air' && u.fuel === 0) { u.dead = true; if (u.side === 'tw') { w.stats.crashed += u.n; note(w, `${u.name} se quedó sin combustible y se perdió.`, 'alerta'); emit(w, 'perdida', u.name, u.id); } }
 }
 
 function intrusions(w) {
+  if (w.mission === 'guerra' || w.mission === 'm3') return;
   for (const tr of w.tracks.tw.values()) {
+    if (tr.intruder && !tr.counted && tr.level >= 2) { tr.counted = true; w.stats.intrudersId++; }
     if (tr.intruder || tr.side !== 'cn' || !eastOfMedian(tr)) continue;
     tr.intruder = true; w.stats.intrusions++;
     note(w, `${tr.code} cruzó la línea media del estrecho.`, 'alerta');
@@ -95,8 +97,8 @@ export function advance(w, seconds, stopOnEvent = false) {
     for (const u of w.units) if (!u.dead) { move(w, u, STEP); burn(w, u, STEP); }
     updateTracks(w, 'tw'); updateTracks(w, 'cn');
     updateIntel(w, STEP);
-    if (!w.war) intrusions(w);
-    if (w.war && w.t >= WAR_HOURS * 3600) { w.over = true; note(w, 'Fin de la misión.', 'politica'); emit(w, 'fin', 'Fin de la misión'); }
+    intrusions(w);
+    runMission(w, STEP);
     for (const b of w.bases) b.ready = b.ready.filter(r => r.at > w.t);
     w.units = w.units.filter(u => !u.dead);
     if (stopOnEvent && w.events.length) break;

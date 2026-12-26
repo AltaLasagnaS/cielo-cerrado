@@ -5,17 +5,20 @@ import { seeded } from '../../util/rng.js';
 import { PLATFORMS } from '../../data/theater/platforms.js';
 import { BASES, SITES, SHIPS } from '../../data/theater/zona-gris.js';
 import { LOADS, HULL, CN_STOCK } from '../../data/theater/weapons.js';
+import { MISSIONS, FREE } from '../../data/theater/missions.js';
 
 export const SIDES = { tw: 'Taiwán', cn: 'China', nt: 'Neutral' };
 /** Inicio: 12 de abril de 2027, 06:00 hora de Taipéi. */
 export const START = Date.UTC(2027, 3, 11, 22, 0, 0);
 
-/** @param {number} [seed] @param {'gris'|'guerra'} [mode] */
+/** @param {number} [seed] @param {string} [mode] 'gris', 'guerra' o una misión ('m1'…) */
 export function createWorld(seed = 1, mode = 'gris') {
-  const rng = seeded(seed);
+  const rng = seeded(seed), def = MISSIONS[mode] || FREE[mode] || FREE.gris;
   const w = {
     seed, rng, t: 0, nextId: 1,
-    war: mode === 'guerra', over: false,
+    mission: mode, n: def.n, hours: def.hours, war: def.war, rules: { raids: def.raids, strikes: def.strikes, bombers: def.bombers }, over: false,
+    /** automatismos que activa el jugador */ auto: { qra: false, escort: false },
+    /** @type {any} */ convoy: null, /** @type {string[]} */ sunk: [], /** @type {any[]} */ startAir: [],
     /** armas: 'restringidas' = solo con orden; la defensa contra misiles siempre actúa */
     roe: { tw: 'libres', cn: 'libres' },
     /** @type {any[]} misiles en vuelo */ salvos: [],
@@ -31,7 +34,7 @@ export function createWorld(seed = 1, mode = 'gris') {
     /** @type {any[]} */ events: [],
     // intención de EE. UU.: oculta para el jugador, fija desde la semilla
     us: { intent: ['entra', 'duda', 'no'][Math.floor(rng() * 3)], sharing: 1, asked: 0, nextSignal: 40 * 60, seen: 0 },
-    stats: { intrusions: 0, identified: 0, sorties: 0, reportsTrue: 0, reportsFalse: 0 },
+    stats: { intrusions: 0, intrudersId: 0, crashed: 0, identified: 0, sorties: 0, reportsTrue: 0, reportsFalse: 0 },
   };
   for (const s of SITES) addUnit(w, s.type, s.side, s, { name: s.name });
   // los buques ya están de ronda alrededor de donde empiezan

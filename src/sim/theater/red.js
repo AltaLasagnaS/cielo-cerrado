@@ -16,7 +16,13 @@ const CIVIL = [
 export function createRed(w) {
   w.red = { nextRaid: w.war ? 4 * 60 : 25 * 60, nextCivil: 0, nextShips: 3600, nextStrike: 3 * 60, nextBomber: 3600 };
   if (!w.war) for (let i = 0; i < 5; i++) civil(w, w.rng() * 0.8);
+  // en la cuarentena los guardacostas chinos son más
+  if (w.mission === 'm2') for (const [lon, lat] of [[119.6, 21.4], [119.9, 22.1], [122.8, 23.0], [122.6, 24.2]]) addUnit(w, 'ccg', 'cn', { lon, lat }, { name: 'Guardacostas', home: 'ningbo', order: { kind: 'patrulla', lon, lat, radius: 15 } });
+  // en el convoy, un grupo de superficie cierra el paso por el norte
+  if (w.mission === 'm3') { r0(w, 't052d', 123.9, 26.6); r0(w, 't054a', 124.6, 23.4); w.red.nextBomber = 40 * 60; w.red.nextStrike = 1e12; }
 }
+
+const r0 = (w, type, lon, lat) => addUnit(w, type, 'cn', { lon, lat }, { home: 'ningbo', order: { kind: 'patrulla', lon, lat, radius: 25 } });
 
 /** Oleada de misiles contra bases, antiaérea y radares: blancos fijos cuya posición conoce de antes. */
 function strikeWave(w) {
@@ -42,11 +48,13 @@ function civil(w, progress = 0) {
 
 export function runRed(w) {
   const r = w.red;
-  if (w.war && w.t >= r.nextStrike) { r.nextStrike = w.t + (2 + w.rng() * 2) * 3600; strikeWave(w); }
-  if (w.war && w.t >= r.nextBomber) {
-    r.nextBomber = w.t + (2.5 + w.rng() * 2) * 3600;
+  if (w.rules.strikes && w.t >= r.nextStrike) { r.nextStrike = w.t + (2 + w.rng() * 2) * 3600; strikeWave(w); }
+  if (w.rules.bombers && w.t >= r.nextBomber) {
+    r.nextBomber = w.t + (w.mission === 'm3' ? 2 + w.rng() * 1.5 : 2.5 + w.rng() * 2) * 3600;
     // solo ataca buques que sus sensores están viendo
-    const seen = [...w.tracks.cn].filter(([, t]) => t.kind === 'sea' && t.side === 'tw' && w.t - t.seen < 1800);
+    let seen = [...w.tracks.cn].filter(([, t]) => t.kind === 'sea' && t.side === 'tw' && w.t - t.seen < 1800);
+    const cargo = seen.filter(([id]) => w.convoy?.ids.includes(id));
+    if (cargo.length) seen = cargo;
     if (seen.length) {
       const [id] = seen[Math.floor(w.rng() * seen.length)];
       const u = w.rng() < 0.5 ? launch(w, 'shantou', 'h6', 2, 'antibuque') : launch(w, 'fuzhou', 'j16', 4, 'antibuque');
@@ -68,7 +76,7 @@ export function runRed(w) {
   }
   if (w.t >= r.nextShips) {
     r.nextShips = w.t + (2 + w.rng() * 3) * 3600;
-    const ships = w.units.filter(u => u.side === 'cn' && platform(u).kind === 'sea' && u.order?.kind !== 'volver');
+    const ships = w.units.filter(u => u.side === 'cn' && platform(u).kind === 'sea' && u.order?.kind !== 'volver' && !u.chase);
     const s = ships[Math.floor(w.rng() * ships.length)];
     if (s) {
       const near = [...POINTS].sort((a, b) => distKm(s, { lon: a[0], lat: a[1] }) - distKm(s, { lon: b[0], lat: b[1] }));
