@@ -51,7 +51,7 @@ export function updateTracks(w, side) {
     if (!tr) {
       tr = { id: t.id, code: `${TRACK_NAMES[platform(t).kind]}-${String(++w.seq[side]).padStart(2, '0')}`, kind: platform(t).kind, level: 0, first: w.t, intruder: false };
       tracks.set(t.id, tr);
-      if (side === 'tw') { note(w, `Contacto ${tr.code} (${tr.kind === 'air' ? 'aéreo' : 'superficie'}) por ${o.how}.`); if (t.side === 'cn') emit(w, 'contacto', `Contacto nuevo ${tr.code}`, t.id); }
+      if (side === 'tw') { note(w, `Contacto ${tr.code} (${tr.kind === 'air' ? 'aéreo' : 'superficie'}) por ${o.how}.`); if (t.side === 'cn' && !w.war) emit(w, 'contacto', `Contacto nuevo ${tr.code}`, t.id); }
     }
     const lost = tr.seen !== undefined && w.t - tr.seen > 900;
     if (lost && side === 'tw') note(w, `Se recupera ${tr.code}.`);
@@ -64,8 +64,11 @@ export function updateTracks(w, side) {
         if (t.side === 'cn') w.stats.identified++;
       }
     }
+    // en guerra, con el espacio aéreo cerrado, un avión que no responde es hostil (IFF)
+    if (w.war && tr.kind === 'air' && t.side !== 'nt' && o.how === 'radar') tr.side = t.side;
     if (tr.level > 0) { tr.label = platform(t).name; tr.side = t.side === 'nt' && tr.level < 2 ? undefined : t.side; }
   }
   // las pistas viejas se apagan
+  for (const id of tracks.keys()) { const u = w.units.find(x => x.id === id); if (!u || u.dead) { const tr = tracks.get(id); if (w.t - tr.seen < 600) tracks.delete(id); } }
   for (const [id, tr] of tracks) if (w.t - tr.seen > (tr.kind === 'air' ? 900 : 6 * 3600)) tracks.delete(id);
 }

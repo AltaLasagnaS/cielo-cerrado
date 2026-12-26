@@ -32,6 +32,9 @@ export const PLATFORMS = {
   ccg:   { name: 'Guardacostas chino', kind: 'sea', role: 'guardacostas', kmh: 28, max: 40, h: 30, radarKm: 60, rcs: 1500, alt: 20, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est' } },
   milicia: { name: 'Pesquero de la milicia marítima', kind: 'sea', role: 'pesquero', kmh: 18, max: 25, h: 15, radarKm: 30, rcs: 100, alt: 10, conf: { kmh: 'est', max: 'est', h: 'est' } },
   radarCN: { name: 'Radar costero', kind: 'site', role: 'radar terrestre', kmh: 0, max: 0, h: 0, radarKm: 400, rcs: 100, alt: 900, esm: true, conf: { radarKm: 'est' } },
+  samTW: { name: 'Batería antiaérea (Patriot y Tien Kung)', kind: 'site', role: 'antiaérea', kmh: 0, max: 0, h: 0, radarKm: 170, rcs: 100, alt: 100, conf: { radarKm: 'est' } },
+  samCN: { name: 'Batería antiaérea HQ-9', kind: 'site', role: 'antiaérea', kmh: 0, max: 0, h: 0, radarKm: 200, rcs: 100, alt: 200, conf: { radarKm: 'est' } },
+  costaTW: { name: 'Batería costera antibuque', kind: 'site', role: 'antibuque', kmh: 0, max: 0, h: 0, radarKm: 60, rcs: 50, alt: 200, conf: { radarKm: 'est' } },
   // --- Civiles (tráfico neutral: hay que distinguirlos) ---
   avion: { name: 'Avión de pasajeros', kind: 'air', role: 'civil', kmh: 850, max: 900, h: 8, radarKm: 0, rcs: 50, alt: 11000, conf: { kmh: 'est' } },
   carguero: { name: 'Buque mercante', kind: 'sea', role: 'civil', kmh: 26, max: 40, h: 40, radarKm: 25, rcs: 8000, alt: 25, conf: { kmh: 'est' } },

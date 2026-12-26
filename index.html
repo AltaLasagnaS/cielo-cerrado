@@ -3474,8 +3474,8 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
   function elev(x, y) {
     const c = MAP.cellKm, fx = x / c - 0.5, fy = y / c - 0.5;
     if (fx < 0 || fy < 0 || fx >= MAP.W - 1 || fy >= MAP.H - 1) return -10;
-    const j = fx | 0, i = fy | 0, tx = fx - j, ty = fy - i, W3 = MAP.W, d = MAP.data, k = i * W3 + j;
-    return (d[k] * (1 - tx) + d[k + 1] * tx) * (1 - ty) + (d[k + W3] * (1 - tx) + d[k + W3 + 1] * tx) * ty;
+    const j = fx | 0, i = fy | 0, tx = fx - j, ty = fy - i, W4 = MAP.W, d = MAP.data, k = i * W4 + j;
+    return (d[k] * (1 - tx) + d[k + 1] * tx) * (1 - ty) + (d[k + W4] * (1 - tx) + d[k + W4 + 1] * tx) * ty;
   }
   var surf = (x, y) => Math.max(0, elev(x, y));
   function los(ax, ay, az, bx, by, bz) {
@@ -3502,16 +3502,16 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     const dv = new DataView(buf);
     const { lat0, lon0 } = tile;
     const latc = lat0 + 0.5, kmx = 111.32 * Math.cos(latc * Math.PI / 180), kmy = 111;
-    const cell = 200, W3 = Math.round(kmx * 1e3 / cell), H = Math.round(kmy * 1e3 / cell);
-    const data = new Int16Array(W3 * H);
-    for (let i = 0; i < H; i++) for (let j = 0; j < W3; j++) {
-      const sy = (i + 0.5) / H * (n2 - 1), sx = (j + 0.5) / W3 * (n2 - 1);
+    const cell = 200, W4 = Math.round(kmx * 1e3 / cell), H = Math.round(kmy * 1e3 / cell);
+    const data = new Int16Array(W4 * H);
+    for (let i = 0; i < H; i++) for (let j = 0; j < W4; j++) {
+      const sy = (i + 0.5) / H * (n2 - 1), sx = (j + 0.5) / W4 * (n2 - 1);
       const a = Math.floor(sy), b = Math.floor(sx);
       let v = dv.getInt16((a * n2 + b) * 2, false);
       if (v < -1e3) v = 0;
-      data[i * W3 + j] = v <= 0 ? -5 : v;
+      data[i * W4 + j] = v <= 0 ? -5 : v;
     }
-    return { map: { key: "hgt", name: fileName, W: W3, H, cell, latN: lat0 + 1, lonW: lon0, dlat: 1 / H, dlon: 1 / W3, places: [], data }, kmx, kmy };
+    return { map: { key: "hgt", name: fileName, W: W4, H, cell, latN: lat0 + 1, lonW: lon0, dlat: 1 / H, dlon: 1 / W4, places: [], data }, kmx, kmy };
   }
 
   // src/sim/state.js
@@ -4105,9 +4105,9 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       if (!p) continue;
       threats.push({ ...th, p, trail: trailAt(th, T2), alive: true, lastNet: T2 });
     }
-    const inFlight = (it) => it.tL <= T2 && T2 < it.tH;
-    const ints = S.rec.ints.filter(inFlight).map((it) => ({ ...it, done: false }));
-    const hoj = S.rec.hoj.filter(inFlight).map((h) => ({ ...h, done: false }));
+    const inFlight2 = (it) => it.tL <= T2 && T2 < it.tH;
+    const ints = S.rec.ints.filter(inFlight2).map((it) => ({ ...it, done: false }));
+    const hoj = S.rec.hoj.filter(inFlight2).map((h) => ({ ...h, done: false }));
     const known3 = new Map(S.units.map((u) => [u.id, { emitFrom: u.emitFrom, revealed: u.revealed, fixes: u.fixes }]));
     const base = S.rec.base || { units: [], objs: [], jams: [] };
     const units = stateAt(base.units.map((u) => ({ ...u, ...known3.get(u.id), mob: null })), S.rec.units, T2);
@@ -4360,28 +4360,28 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     return a;
   }
   function analyze(map) {
-    const { W: W3, H, data } = map;
-    const I = new Float64Array((W3 + 1) * (H + 1));
+    const { W: W4, H, data } = map;
+    const I = new Float64Array((W4 + 1) * (H + 1));
     for (let i = 0; i < H; i++) {
       let row2 = 0;
-      for (let j = 0; j < W3; j++) {
-        row2 += Math.max(0, data[i * W3 + j]);
-        I[(i + 1) * (W3 + 1) + j + 1] = I[i * (W3 + 1) + j + 1] + row2;
+      for (let j = 0; j < W4; j++) {
+        row2 += Math.max(0, data[i * W4 + j]);
+        I[(i + 1) * (W4 + 1) + j + 1] = I[i * (W4 + 1) + j + 1] + row2;
       }
     }
     const R = Math.max(1, Math.round(RELIEF_RADIUS_KM / map.cellKm));
-    const mean = new Float32Array(W3 * H);
-    for (let i = 0; i < H; i++) for (let j = 0; j < W3; j++) {
-      const i0 = Math.max(0, i - R), i1 = Math.min(H, i + R + 1), j0 = Math.max(0, j - R), j1 = Math.min(W3, j + R + 1);
-      const s = I[i1 * (W3 + 1) + j1] - I[i0 * (W3 + 1) + j1] - I[i1 * (W3 + 1) + j0] + I[i0 * (W3 + 1) + j0];
-      mean[i * W3 + j] = s / ((i1 - i0) * (j1 - j0));
+    const mean = new Float32Array(W4 * H);
+    for (let i = 0; i < H; i++) for (let j = 0; j < W4; j++) {
+      const i0 = Math.max(0, i - R), i1 = Math.min(H, i + R + 1), j0 = Math.max(0, j - R), j1 = Math.min(W4, j + R + 1);
+      const s = I[i1 * (W4 + 1) + j1] - I[i0 * (W4 + 1) + j1] - I[i1 * (W4 + 1) + j0] + I[i0 * (W4 + 1) + j0];
+      mean[i * W4 + j] = s / ((i1 - i0) * (j1 - j0));
     }
     return { data: map.data, mean, peaks: findPeaks(map), contours: null };
   }
   function sampleGrid(map, g, x, y) {
     const c = map.cellKm, fx = clamp(x / c - 0.5, 0, map.W - 1.001), fy = clamp(y / c - 0.5, 0, map.H - 1.001);
-    const j = fx | 0, i = fy | 0, tx = fx - j, ty = fy - i, W3 = map.W, k = i * W3 + j;
-    return (g[k] * (1 - tx) + g[k + 1] * tx) * (1 - ty) + (g[k + W3] * (1 - tx) + g[k + W3 + 1] * tx) * ty;
+    const j = fx | 0, i = fy | 0, tx = fx - j, ty = fy - i, W4 = map.W, k = i * W4 + j;
+    return (g[k] * (1 - tx) + g[k + 1] * tx) * (1 - ty) + (g[k + W4] * (1 - tx) + g[k + W4 + 1] * tx) * ty;
   }
   function relativeRelief(x, y) {
     return surf(x, y) - sampleGrid(MAP, analysis().mean, x, y);
@@ -4400,19 +4400,19 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     return Math.abs(rel) > 25 ? "Terreno ondulado" : "Llano";
   }
   function findPeaks(map) {
-    const { W: W3, H, data, cellKm: c } = map;
+    const { W: W4, H, data, cellKm: c } = map;
     let maxE = 0;
     for (let k = 0; k < data.length; k++) if (data[k] > maxE) maxE = data[k];
     const minRelief = Math.max(25, 0.04 * maxE);
     const rMax = Math.max(1, Math.round(1 / c)), rMin = Math.max(2, Math.round(3 / c));
     const cand = [];
-    for (let i = 1; i < H - 1; i++) for (let j = 1; j < W3 - 1; j++) {
-      const k = i * W3 + j, e = data[k];
+    for (let i = 1; i < H - 1; i++) for (let j = 1; j < W4 - 1; j++) {
+      const k = i * W4 + j, e = data[k];
       if (e <= 0) continue;
       let ok = true;
       for (let di = -1; di <= 1 && ok; di++) for (let dj = -1; dj <= 1; dj++) {
         if (!di && !dj) continue;
-        const n2 = data[k + di * W3 + dj];
+        const n2 = data[k + di * W4 + dj];
         if (n2 > e || n2 === e && (di < 0 || di === 0 && dj < 0)) {
           ok = false;
           break;
@@ -4422,12 +4422,12 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     }
     const peaks = [];
     for (const k of cand) {
-      const i = k / W3 | 0, j = k - i * W3, e = data[k];
+      const i = k / W4 | 0, j = k - i * W4, e = data[k];
       let dom = true;
       for (let di = -rMax; di <= rMax && dom; di++) for (let dj = -rMax; dj <= rMax; dj++) {
         const ii = i + di, jj = j + dj;
-        if (ii < 0 || jj < 0 || ii >= H || jj >= W3) continue;
-        if (data[ii * W3 + jj] > e) {
+        if (ii < 0 || jj < 0 || ii >= H || jj >= W4) continue;
+        if (data[ii * W4 + jj] > e) {
           dom = false;
           break;
         }
@@ -4436,8 +4436,8 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       let lo = e;
       for (let di = -rMin; di <= rMin; di++) for (let dj = -rMin; dj <= rMin; dj++) {
         const ii = i + di, jj = j + dj;
-        if (ii < 0 || jj < 0 || ii >= H || jj >= W3) continue;
-        const v = Math.max(0, data[ii * W3 + jj]);
+        if (ii < 0 || jj < 0 || ii >= H || jj >= W4) continue;
+        const v = Math.max(0, data[ii * W4 + jj]);
         if (v < lo) lo = v;
       }
       if (e - lo >= minRelief) peaks.push({ x: (j + 0.5) * c, y: (i + 0.5) * c, e, relief: e - lo });
@@ -4454,7 +4454,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
   function contourLines(map = MAP) {
     const a = analysis(map);
     if (a.contours) return a.contours;
-    const { W: W3, H, data, cellKm: c } = map;
+    const { W: W4, H, data, cellKm: c } = map;
     let maxE = 0;
     for (let k = 0; k < data.length; k++) if (data[k] > maxE) maxE = data[k];
     const interval = contourInterval(Math.max(50, maxE));
@@ -4463,9 +4463,9 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     for (let L = interval; L < maxE; L += interval) levels.push(L);
     for (const L of levels) {
       const out = L === 0.5 ? res.coast : Math.round(L / interval) % 5 === 0 ? res.index : res.minor;
-      for (let i = 0; i < H - 1; i++) for (let j = 0; j < W3 - 1; j++) {
-        const k = i * W3 + j;
-        const v0 = data[k], v1 = data[k + 1], v2 = data[k + W3 + 1], v3 = data[k + W3];
+      for (let i = 0; i < H - 1; i++) for (let j = 0; j < W4 - 1; j++) {
+        const k = i * W4 + j;
+        const v0 = data[k], v1 = data[k + 1], v2 = data[k + W4 + 1], v3 = data[k + W4];
         const idx = (v0 > L ? 8 : 0) | (v1 > L ? 4 : 0) | (v2 > L ? 2 : 0) | (v3 > L ? 1 : 0);
         if (idx === 0 || idx === 15) continue;
         const x0 = (j + 0.5) * c, y0 = (i + 0.5) * c;
@@ -5064,8 +5064,8 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
   var directDamage = (T2) => DAMAGE.K * Math.pow(warheadKg(T2), DAMAGE.EXP) * (T2.dmgMult ?? 1);
   var radius50 = (T2) => DAMAGE.R50K * Math.cbrt(warheadKg(T2));
   function damageAt(T2, type, dist) {
-    const tt = typeof type === "string" ? TARGET_TYPES[type] : type, W3 = warheadKg(T2);
-    if (!W3 || !tt) return { dmg: 0, factor: 0, edge: dist };
+    const tt = typeof type === "string" ? TARGET_TYPES[type] : type, W4 = warheadKg(T2);
+    if (!W4 || !tt) return { dmg: 0, factor: 0, edge: dist };
     const edge = Math.max(0, dist - tt.radius);
     const factor = 1 / (1 + (edge / radius50(T2)) ** 2);
     if (factor < DAMAGE.CUTOFF) return { dmg: 0, factor: 0, edge };
@@ -5241,15 +5241,15 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
   }
 
   // src/sim/weather-now.js
-  var withTod = (W3) => S.tod === "dia" ? { ...W3, opt: W3.opt * ENV.modelo.optDay } : W3;
+  var withTod = (W4) => S.tod === "dia" ? { ...W4, opt: W4.opt * ENV.modelo.optDay } : W4;
   function wxNow() {
     return withTod(WEATHER[S.wxLive ?? S.weather] || WEATHER.despejado);
   }
   var zones = () => (S.wxZones || []).filter((z) => WEATHER[z.weather]);
   function wxAt(x, y) {
-    let W3 = null;
-    for (const z of zones()) if (Math.hypot(x - z.x, y - z.y) <= z.r) W3 = WEATHER[z.weather];
-    return W3 ? withTod(W3) : wxNow();
+    let W4 = null;
+    for (const z of zones()) if (Math.hypot(x - z.x, y - z.y) <= z.r) W4 = WEATHER[z.weather];
+    return W4 ? withTod(W4) : wxNow();
   }
   function wxPath(ax, ay, bx, by) {
     const zs = zones();
@@ -5260,11 +5260,11 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     for (const z of zs) inZones += chordKm(ax, ay, bx, by, z.x, z.y, z.r);
     let rain = base.rain || 0, rainKm = rain ? Math.min(base.rainKm, Math.max(0, L - inZones)) : 0;
     for (const z of zs) {
-      const W3 = WEATHER[z.weather];
-      if (!W3.rain) continue;
-      const km = Math.min(W3.rainKm || Infinity, chordKm(ax, ay, bx, by, z.x, z.y, z.r));
-      if (km > 0 && W3.rain * km > rain * rainKm) {
-        rain = W3.rain;
+      const W4 = WEATHER[z.weather];
+      if (!W4.rain) continue;
+      const km = Math.min(W4.rainKm || Infinity, chordKm(ax, ay, bx, by, z.x, z.y, z.r));
+      if (km > 0 && W4.rain * km > rain * rainKm) {
+        rain = W4.rain;
         rainKm = km;
       }
     }
@@ -6098,14 +6098,14 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     return Math.max(0, (nx * lx + ny * ly + lz) / n2);
   }
   function buildRaster(mode) {
-    const { W: W3, H, data } = MAP;
-    const k = clamp(Math.floor(Math.sqrt(MAX_PX / (W3 * H))), 1, 4), RW = W3 * k, RH = H * k;
+    const { W: W4, H, data } = MAP;
+    const k = clamp(Math.floor(Math.sqrt(MAX_PX / (W4 * H))), 1, 4), RW = W4 * k, RH = H * k;
     const E = new Float32Array(RW * RH);
     for (let py = 0; py < RH; py++) {
       const fy = clamp((py + 0.5) / k - 0.5, 0, H - 1.001), i = fy | 0, ty = fy - i;
       for (let px2 = 0; px2 < RW; px2++) {
-        const fx = clamp((px2 + 0.5) / k - 0.5, 0, W3 - 1.001), j = fx | 0, tx = fx - j, q2 = i * W3 + j;
-        E[py * RW + px2] = (data[q2] * (1 - tx) + data[q2 + 1] * tx) * (1 - ty) + (data[q2 + W3] * (1 - tx) + data[q2 + W3 + 1] * tx) * ty;
+        const fx = clamp((px2 + 0.5) / k - 0.5, 0, W4 - 1.001), j = fx | 0, tx = fx - j, q2 = i * W4 + j;
+        E[py * RW + px2] = (data[q2] * (1 - tx) + data[q2 + 1] * tx) * (1 - ty) + (data[q2 + W4] * (1 - tx) + data[q2 + W4 + 1] * tx) * ty;
       }
     }
     const cv2 = document.createElement("canvas");
@@ -6120,7 +6120,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
       const o = y * RW + x, e = E[o];
       let r, g, b;
-      const wet = water && water[Math.min(H - 1, y / k | 0) * W3 + Math.min(W3 - 1, x / k | 0)] === 1;
+      const wet = water && water[Math.min(H - 1, y / k | 0) * W4 + Math.min(W4 - 1, x / k | 0)] === 1;
       if (e <= 0 || wet) {
         const t = wet ? 0.05 : clamp(-e / 2500, 0, 1);
         r = 8 - 4 * t;
@@ -6252,8 +6252,8 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     const t = clamp((f - 0.35) / 0.3, 0, 1);
     return t * t * (3 - 2 * t);
   };
-  function paintCoverage(cov, W3, H) {
-    const k = clamp(Math.floor(Math.sqrt(MAX_PX2 / (W3 * H))), 1, 3), RW = W3 * k, RH = H * k;
+  function paintCoverage(cov, W4, H) {
+    const k = clamp(Math.floor(Math.sqrt(MAX_PX2 / (W4 * H))), 1, 3), RW = W4 * k, RH = H * k;
     covCanvas.width = RW;
     covCanvas.height = RH;
     const cx = (
@@ -6261,14 +6261,14 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       covCanvas.getContext("2d")
     ), img = cx.createImageData(RW, RH), px = img.data;
     const at = (g, fx, fy) => {
-      const j = fx | 0, i = fy | 0, tx = fx - j, ty = fy - i, q2 = i * W3 + j;
-      return (g(q2) * (1 - tx) + g(q2 + 1) * tx) * (1 - ty) + (g(q2 + W3) * (1 - tx) + g(q2 + W3 + 1) * tx) * ty;
+      const j = fx | 0, i = fy | 0, tx = fx - j, ty = fy - i, q2 = i * W4 + j;
+      return (g(q2) * (1 - tx) + g(q2 + 1) * tx) * (1 - ty) + (g(q2 + W4) * (1 - tx) + g(q2 + W4 + 1) * tx) * ty;
     };
     const one = (q2) => cov[q2] > 0 ? 1 : 0, two = (q2) => cov[q2] > 1 ? 1 : 0;
     for (let y = 0; y < RH; y++) {
       const fy = clamp((y + 0.5) / k - 0.5, 0, H - 1.001);
       for (let x = 0; x < RW; x++) {
-        const fx = clamp((x + 0.5) / k - 0.5, 0, W3 - 1.001);
+        const fx = clamp((x + 0.5) / k - 0.5, 0, W4 - 1.001);
         const a1 = smooth(at(one, fx, fy)), a2 = smooth(at(two, fx, fy)), o = (y * RW + x) * 4;
         const aCov = 38 + 30 * a2;
         px[o] = 10 + 69 * a1;
@@ -6433,8 +6433,8 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     drawScale(w, h);
     if (S.relief === "peaks") drawPeaks(ctx, toS, w, h);
     for (const z of S.wxZones || []) {
-      const W3 = WEATHER[z.weather];
-      if (!W3) continue;
+      const W4 = WEATHER[z.weather];
+      if (!W4) continue;
       const [sx, sy] = toS(z.x, z.y), col = WX_COLOR[z.weather] || "200,210,220";
       ctx.fillStyle = `rgba(${col},.16)`;
       ctx.strokeStyle = `rgba(${col},.6)`;
@@ -6447,7 +6447,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       ctx.setLineDash([]);
       ctx.font = '600 11px "IBM Plex Sans", sans-serif';
       ctx.fillStyle = `rgba(${col},.95)`;
-      ctx.fillText(W3.name.split(" (")[0], sx - 24, sy + 4);
+      ctx.fillText(W4.name.split(" (")[0], sx - 24, sy + 4);
     }
     ctx.font = '600 12px "IBM Plex Sans", sans-serif';
     for (const p of MAP.places || []) {
@@ -6985,8 +6985,8 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       /** @type {unknown} */
       wx
     );
-    const W3 = MAP.W, H = MAP.H, c = MAP.cellKm, data = MAP.data;
-    const cov = new Uint8Array(W3 * H), stamp = new Int32Array(W3 * H).fill(-1);
+    const W4 = MAP.W, H = MAP.H, c = MAP.cellKm, data = MAP.data;
+    const cov = new Uint8Array(W4 * H), stamp = new Int32Array(W4 * H).fill(-1);
     let ri = 0;
     for (const u of units) {
       const d = D(u), r = d.radar;
@@ -6995,9 +6995,9 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       ri++;
       if (r.band === "ACU") {
         if (ref.cls !== "dron" || agl > (r.altMax || 3e3)) continue;
-        const R = detR(u, ref, 0, 1, zoned ? path(u.x, u.y, u.x, u.y) : flat), i0 = Math.max(0, (u.y - R) / c | 0), i1 = Math.min(H - 1, (u.y + R) / c | 0), j0 = Math.max(0, (u.x - R) / c | 0), j1 = Math.min(W3 - 1, (u.x + R) / c | 0);
+        const R = detR(u, ref, 0, 1, zoned ? path(u.x, u.y, u.x, u.y) : flat), i0 = Math.max(0, (u.y - R) / c | 0), i1 = Math.min(H - 1, (u.y + R) / c | 0), j0 = Math.max(0, (u.x - R) / c | 0), j1 = Math.min(W4 - 1, (u.x + R) / c | 0);
         for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
-          const k = i * W3 + j;
+          const k = i * W4 + j;
           if (stamp[k] !== ri && Math.hypot((j + 0.5) * c - u.x, (i + 0.5) * c - u.y) <= R) {
             stamp[k] = ri;
             cov[k]++;
@@ -7036,8 +7036,8 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
           let e = 0, k = -1;
           if (dist >= tmin) {
             const j = x / c | 0, i = y / c | 0;
-            if (j >= 0 && i >= 0 && j < W3 && i < H) {
-              k = i * W3 + j;
+            if (j >= 0 && i >= 0 && j < W4 && i < H) {
+              k = i * W4 + j;
               e = Math.max(0, data[k]);
             }
           }
@@ -8396,13 +8396,13 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       return row2 ? { ...a, hp: row2.hp, x: row2.x, y: row2.y, mapKey: row2.mapKey } : a;
     });
     const reports = new Map(state.intelligence.map((r) => [r.id, r]));
-    for (const report of briefing.intelligence) {
-      const prior = reports.get(report.id);
-      if (prior && JSON.stringify(prior) !== JSON.stringify(report)) {
+    for (const report2 of briefing.intelligence) {
+      const prior = reports.get(report2.id);
+      if (prior && JSON.stringify(prior) !== JSON.stringify(report2)) {
         const fields2 = ["text", "confidence", "sourceLabel", "observedAtSeconds", "receivedAtSeconds"];
-        if (fields2.some((f) => prior[f] !== report[f])) throw Error("Reporte reescrito");
+        if (fields2.some((f) => prior[f] !== report2[f])) throw Error("Reporte reescrito");
       }
-      reports.set(report.id, report);
+      reports.set(report2.id, report2);
     }
     if (reports.size > 100) throw Error("Demasiados reportes persistentes");
     const debrief = {
@@ -9193,7 +9193,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       title: "Clima: lluvia, nubes y niebla",
       body: () => `<p>El tiempo no afecta igual a todos los sensores. La <b>lluvia</b> absorbe y dispersa las microondas, tanto más cuanto más alta es la frecuencia: un radar en banda S o L casi no la nota, uno en X la siente y uno en Ku pierde mucho alcance en una tormenta. Por eso los radares de alerta usan bandas bajas y los de guiado (X, Ku) sufren más.</p><p>Los sensores <b>ópticos e infrarrojos</b> (los grupos móviles con ametralladoras y cámaras térmicas, los MANPADS) son los más castigados: la lluvia o la niebla les achican el alcance a una fracción y las <b>nubes</b> les tapan todo lo que vuela por encima, aunque se escuche el motor. La red <b>acústica</b> oye menos con lluvia y viento.</p>`,
       engine: () => `<p>El clima se elige en la pestaña Defensa (${code("S.weather")}); puede cambiar a una hora (${code("S.wxPlan")}) y tener zonas distintas, como una celda de tormenta o un banco de niebla (${code("S.wxZones")}): una celda de lluvia atenúa solo el tramo del camino del radar que la cruza. La atenuación del radar sale de la Rec. ITU-R P.838-3: ${code("γ = k · R^α")} dB/km, con k y α según la frecuencia de cada banda (${code("BANDS[b].ghz")}), sobre un camino de lluvia de hasta ${code("rainKm")}. El alcance resuelve ${code("R = R0 · 10^(−γ·min(R, L)/20)")}. Con lluvia de 4 mm/h, γ por banda: ${["S", "C", "X", "Ku"].map((b) => b + " " + rainGamma(b, 4).toFixed(3)).join(" · ")} dB/km.</p>
-      <div class="tblwrap"><table class="t"><thead><tr><th>Clima</th><th>Lluvia</th><th>Óptico/IR</th><th>Techo para ópticos</th><th>Acústico</th></tr></thead><tbody>${Object.values(WEATHER).map((W3) => `<tr><td>${esc(W3.name)}</td><td>${W3.rain ? W3.rain + " mm/h en " + W3.rainKm + " km" : "—"}</td><td>×${W3.opt}</td><td>${W3.ceiling != null ? W3.ceiling + " m" : "—"}</td><td>×${W3.acu}</td></tr>`).join("")}</tbody></table></div>
+      <div class="tblwrap"><table class="t"><thead><tr><th>Clima</th><th>Lluvia</th><th>Óptico/IR</th><th>Techo para ópticos</th><th>Acústico</th></tr></thead><tbody>${Object.values(WEATHER).map((W4) => `<tr><td>${esc(W4.name)}</td><td>${W4.rain ? W4.rain + " mm/h en " + W4.rainKm + " km" : "—"}</td><td>×${W4.opt}</td><td>${W4.ceiling != null ? W4.ceiling + " m" : "—"}</td><td>×${W4.acu}</td></tr>`).join("")}</tbody></table></div>
       <p>Los factores ópticos y acústicos son estimaciones de juego (el manual de CMO dice que la lluvia deja lo visual en 1–5% y degrada mucho el IR). El <b>viento</b> (${code("S.wind")}) cambia la velocidad sobre el suelo de drones y misiles de crucero en cada tramo de su ruta: ${code("Vg = W·u + √(v² − (W×u)²)")} (corrigen la deriva). Con 10 m/s de frente, un Shahed tarda un 24% más y un Kalibr un 4%. No se modela el día y la noche. La lluvia y el mar también devuelven eco (clutter): ver Detección.</p>`
     },
     {
@@ -11101,16 +11101,16 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       <div class="field" title="Alcance efectivo = alcance máximo × geometría (menos contra un blanco que se aleja). Esperar a que el blanco se acerque deja menos tiempo para un segundo tiro, pero el misil llega con más energía y la Pk sube."><label for="optFR">Disparar dentro del ${'<span id="frVal">' + Math.round(S.fireRange * 100) + "%</span>"} del alcance ${infoBtn("energia")}</label><input type="range" id="optFR" min="50" max="100" step="5" value="${Math.round(S.fireRange * 100)}"></div>
     </div>
     <div class="grp"><h3>Clima ${infoBtn("clima")}</h3>
-      <div class="field"><label for="optWx">Tiempo</label><select id="optWx" class="sel">${Object.entries(WEATHER).map(([k, W3]) => `<option value="${k}" ${S.weather === k ? "selected" : ""}>${esc(W3.name)}</option>`).join("")}</select></div>
+      <div class="field"><label for="optWx">Tiempo</label><select id="optWx" class="sel">${Object.entries(WEATHER).map(([k, W4]) => `<option value="${k}" ${S.weather === k ? "selected" : ""}>${esc(W4.name)}</option>`).join("")}</select></div>
       <p class="hint" id="wxInfo">${esc(WEATHER[S.weather].desc)}</p>
       <div class="field"><label for="optTod">Momento</label><select id="optTod" class="sel">${Object.entries(TIMES_OF_DAY).map(([k, D2]) => `<option value="${k}" ${S.tod === k ? "selected" : ""}>${esc(D2.name)}</option>`).join("")}</select></div>
       <p class="hint" id="todInfo">${esc(TIMES_OF_DAY[S.tod].desc)}</p>
-      <div class="field" title="El tiempo puede cambiar durante la noche: a los minutos indicados pasa al estado elegido (por ejemplo, entra una tormenta)."><label for="optWx2">Después cambia a</label><select id="optWx2" class="sel"><option value="">(no cambia)</option>${Object.entries(WEATHER).map(([k, W3]) => `<option value="${k}" ${S.wxPlan[0]?.weather === k ? "selected" : ""}>${esc(W3.name)}</option>`).join("")}</select></div>
+      <div class="field" title="El tiempo puede cambiar durante la noche: a los minutos indicados pasa al estado elegido (por ejemplo, entra una tormenta)."><label for="optWx2">Después cambia a</label><select id="optWx2" class="sel"><option value="">(no cambia)</option>${Object.entries(WEATHER).map(([k, W4]) => `<option value="${k}" ${S.wxPlan[0]?.weather === k ? "selected" : ""}>${esc(W4.name)}</option>`).join("")}</select></div>
       <div class="field"><label for="optWxT">A los (minutos)</label><input id="optWxT" class="inp" type="number" min="1" max="600" value="${Math.round((S.wxPlan[0]?.t ?? 1800) / 60)}"></div>
       <div class="field" title="Viento en superficie (a 10 m), igual en todo el mapa; arriba sopla más (≈1,9 veces a 1.000 m). Los drones y misiles de crucero vuelan a su velocidad respecto del aire: con viento de frente tardan más y con viento de cola llegan antes. A un Shahed (≈185 km/h) le pesa mucho; a un misil de crucero, poco. No afecta a balísticos ni planeadoras."><label for="optWind">Viento ${infoBtn("clima")}</label><span class="val" id="windVal">${windTxt()}</span><input type="range" id="optWind" min="0" max="30" step="1" value="${S.wind.v}"></div>
       <h4 title="Celdas donde el tiempo es distinto del general (una tormenta de 15 km, un banco de niebla, un claro). Adentro manda la zona: la lluvia atenúa el radar solo en el tramo del camino que la cruza; la niebla o las nubes en el lugar del sensor o del blanco tapan la óptica.">Zonas de clima</h4>
-      ${(S.wxZones || []).map((z, i) => `<div class="row wxz"><select class="sel" data-zw="${i}" aria-label="Clima de la zona ${i + 1}">${Object.entries(WEATHER).map(([k, W3]) => `<option value="${k}" ${z.weather === k ? "selected" : ""}>${esc(W3.name)}</option>`).join("")}</select><input class="inp" type="number" min="0.5" max="300" step="0.5" style="width:64px" data-zr="${i}" value="${z.r}" aria-label="Radio de la zona ${i + 1} (km)"> km <button class="btn sm" data-zx="${i}" aria-label="Quitar la zona ${i + 1}">✕</button></div>`).join("") || '<p class="hint">Ninguna: el tiempo es el mismo en todo el mapa.</p>'}
-      <div class="row"><select id="optZw" class="sel" aria-label="Clima de la zona nueva">${Object.entries(WEATHER).map(([k, W3]) => `<option value="${k}" ${k === "tormenta" ? "selected" : ""}>${esc(W3.name)}</option>`).join("")}</select><button class="btn sm" id="optZadd">Ubicar zona en el mapa</button></div>
+      ${(S.wxZones || []).map((z, i) => `<div class="row wxz"><select class="sel" data-zw="${i}" aria-label="Clima de la zona ${i + 1}">${Object.entries(WEATHER).map(([k, W4]) => `<option value="${k}" ${z.weather === k ? "selected" : ""}>${esc(W4.name)}</option>`).join("")}</select><input class="inp" type="number" min="0.5" max="300" step="0.5" style="width:64px" data-zr="${i}" value="${z.r}" aria-label="Radio de la zona ${i + 1} (km)"> km <button class="btn sm" data-zx="${i}" aria-label="Quitar la zona ${i + 1}">✕</button></div>`).join("") || '<p class="hint">Ninguna: el tiempo es el mismo en todo el mapa.</p>'}
+      <div class="row"><select id="optZw" class="sel" aria-label="Clima de la zona nueva">${Object.entries(WEATHER).map(([k, W4]) => `<option value="${k}" ${k === "tormenta" ? "selected" : ""}>${esc(W4.name)}</option>`).join("")}</select><button class="btn sm" id="optZadd">Ubicar zona en el mapa</button></div>
       <div class="field"><label for="optWindFrom">Sopla desde</label><select id="optWindFrom" class="sel">${WIND_DIRS.map(([n2, a]) => `<option value="${a}" ${S.wind.from === a ? "selected" : ""}>${n2} (${a}°)</option>`).join("")}</select></div>
     </div>
     <div class="grp"><h3>Cobertura de radar ${infoBtn("horizon")} ${infoBtn("los")}</h3>
@@ -12512,9 +12512,9 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     return m;
   }
   function project(m, x, y, z, w, h) {
-    const zz = z * C3.zx, W3 = m[3] * x + m[7] * y + m[11] * zz + m[15];
-    if (W3 <= 0) return null;
-    return [((m[0] * x + m[4] * y + m[8] * zz + m[12]) / W3 + 1) * w / 2, (1 - (m[1] * x + m[5] * y + m[9] * zz + m[13]) / W3) * h / 2];
+    const zz = z * C3.zx, W4 = m[3] * x + m[7] * y + m[11] * zz + m[15];
+    if (W4 <= 0) return null;
+    return [((m[0] * x + m[4] * y + m[8] * zz + m[12]) / W4 + 1) * w / 2, (1 - (m[1] * x + m[5] * y + m[9] * zz + m[13]) / W4) * h / 2];
   }
   function draw3d() {
     if (!gl || !MAP) return;
@@ -12921,6 +12921,9 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     ccg: { name: "Guardacostas chino", kind: "sea", role: "guardacostas", kmh: 28, max: 40, h: 30, radarKm: 60, rcs: 1500, alt: 20, conf: { kmh: "est", max: "est", h: "est", radarKm: "est" } },
     milicia: { name: "Pesquero de la milicia marítima", kind: "sea", role: "pesquero", kmh: 18, max: 25, h: 15, radarKm: 30, rcs: 100, alt: 10, conf: { kmh: "est", max: "est", h: "est" } },
     radarCN: { name: "Radar costero", kind: "site", role: "radar terrestre", kmh: 0, max: 0, h: 0, radarKm: 400, rcs: 100, alt: 900, esm: true, conf: { radarKm: "est" } },
+    samTW: { name: "Batería antiaérea (Patriot y Tien Kung)", kind: "site", role: "antiaérea", kmh: 0, max: 0, h: 0, radarKm: 170, rcs: 100, alt: 100, conf: { radarKm: "est" } },
+    samCN: { name: "Batería antiaérea HQ-9", kind: "site", role: "antiaérea", kmh: 0, max: 0, h: 0, radarKm: 200, rcs: 100, alt: 200, conf: { radarKm: "est" } },
+    costaTW: { name: "Batería costera antibuque", kind: "site", role: "antibuque", kmh: 0, max: 0, h: 0, radarKm: 60, rcs: 50, alt: 200, conf: { radarKm: "est" } },
     // --- Civiles (tráfico neutral: hay que distinguirlos) ---
     avion: { name: "Avión de pasajeros", kind: "air", role: "civil", kmh: 850, max: 900, h: 8, radarKm: 0, rcs: 50, alt: 11e3, conf: { kmh: "est" } },
     carguero: { name: "Buque mercante", kind: "sea", role: "civil", kmh: 26, max: 40, h: 40, radarKm: 25, rcs: 8e3, alt: 25, conf: { kmh: "est" } }
@@ -12944,7 +12947,14 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     { side: "tw", type: "radarTW", name: "Radar de Leshan", lon: 121.07, lat: 24.51 },
     { side: "tw", type: "radarTW", name: "Radar del sur", lon: 120.85, lat: 22.3 },
     { side: "cn", type: "radarCN", name: "Radar de Pingtan", lon: 119.79, lat: 25.5 },
-    { side: "cn", type: "radarCN", name: "Radar de Dongshan", lon: 117.4, lat: 23.65 }
+    { side: "cn", type: "radarCN", name: "Radar de Dongshan", lon: 117.4, lat: 23.65 },
+    { side: "tw", type: "samTW", name: "Antiaérea Taipéi", lon: 121.5, lat: 25.02 },
+    { side: "tw", type: "samTW", name: "Antiaérea Taichung", lon: 120.66, lat: 24.2 },
+    { side: "tw", type: "samTW", name: "Antiaérea Kaohsiung", lon: 120.34, lat: 22.65 },
+    { side: "tw", type: "costaTW", name: "Costera norte", lon: 121.05, lat: 25.02 },
+    { side: "tw", type: "costaTW", name: "Costera sur", lon: 120.18, lat: 23.1 },
+    { side: "cn", type: "samCN", name: "HQ-9 Fuzhou", lon: 119.45, lat: 25.9 },
+    { side: "cn", type: "samCN", name: "HQ-9 Xiamen", lon: 118.1, lat: 24.55 }
   ];
   var SHIPS = [
     { side: "tw", type: "kidd", name: "DDG Kee Lung", lon: 121.95, lat: 25.45, home: "suao" },
@@ -12989,18 +12999,73 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   ];
   var MEDIAN_LINE = [[122, 27], [119.55, 25], [118, 23.4]];
 
+  // src/data/theater/weapons.js
+  var W2 = "https://en.wikipedia.org/wiki/";
+  var WEAPONS = {
+    aim120: { name: "AIM-120C", cls: "aam", km: 90, kmh: 4900, kg: 20, pk: 0.4, conf: "pub", url: W2 + "AIM-120_AMRAAM" },
+    aim9: { name: "AIM-9X", cls: "aam", km: 30, kmh: 3e3, kg: 9, pk: 0.65, conf: "pub", url: W2 + "AIM-9_Sidewinder" },
+    tc2: { name: "Tien Chien II", cls: "aam", km: 100, kmh: 4900, kg: 22, pk: 0.33, conf: "pub", url: W2 + "Sky_Sword_II" },
+    pl15: { name: "PL-15", cls: "aam", km: 150, kmh: 5500, kg: 25, pk: 0.4, conf: "pub", url: W2 + "PL-15" },
+    pl10: { name: "PL-10", cls: "aam", km: 20, kmh: 3e3, kg: 10, pk: 0.65, conf: "est" },
+    sm2: { name: "SM-2MR", cls: "sam", km: 150, kmh: 3700, kg: 60, pk: 0.55, conf: "est" },
+    tc2n: { name: "TC-2N", cls: "sam", km: 30, kmh: 3500, kg: 22, pk: 0.45, conf: "est" },
+    hhq9: { name: "HHQ-9", cls: "sam", km: 120, kmh: 4900, kg: 180, pk: 0.55, conf: "pub", url: W2 + "HQ-9" },
+    hq16: { name: "HQ-16", cls: "sam", km: 40, kmh: 3500, kg: 60, pk: 0.5, conf: "pub", url: W2 + "HQ-16" },
+    pac3: { name: "Patriot PAC-3", cls: "sam", km: 80, kmh: 6170, kg: 8, pk: 0.6, abm: { km: 40, pk: 0.65 }, conf: "pub", url: W2 + "MIM-104_Patriot" },
+    tk3: { name: "Tien Kung III", cls: "sam", km: 200, kmh: 8500, kg: 90, pk: 0.55, abm: { km: 40, pk: 0.45 }, conf: "pub", url: W2 + "Sky_Bow" },
+    harpoon: { name: "Harpoon", cls: "ashm", km: 124, kmh: 864, kg: 221, conf: "pub", url: W2 + "Harpoon_(missile)" },
+    hf2: { name: "Hsiung Feng II", cls: "ashm", km: 160, kmh: 1040, kg: 180, conf: "pub", url: W2 + "Hsiung_Feng_II" },
+    hf3: { name: "Hsiung Feng III", cls: "ashm", km: 150, kmh: 3500, kg: 225, fast: true, conf: "pub", url: W2 + "Hsiung_Feng_III" },
+    yj83: { name: "YJ-83", cls: "ashm", km: 180, kmh: 1100, kg: 190, conf: "pub", url: W2 + "YJ-83" },
+    yj18: { name: "YJ-18", cls: "ashm", km: 400, kmh: 1e3, kg: 200, fast: true, conf: "pub", url: W2 + "YJ-18" },
+    // supersónico al final
+    yj12: { name: "YJ-12", cls: "ashm", km: 460, kmh: 3200, kg: 300, fast: true, conf: "pub", url: W2 + "YJ-12" },
+    df15: { name: "DF-15", cls: "strike", km: 700, kmh: 6500, kg: 600, ballistic: true, conf: "est", url: W2 + "DF-15" },
+    df16: { name: "DF-16", cls: "strike", km: 900, kmh: 8e3, kg: 1e3, ballistic: true, conf: "est", url: W2 + "Dongfeng_(missile)" },
+    cj10: { name: "CJ-10", cls: "strike", km: 1500, kmh: 850, kg: 500, conf: "pub", url: W2 + "CJ-10_(missile)" }
+  };
+  var LOADS = {
+    f16v: { aire: { aim120: 4, aim9: 2 }, antibuque: { harpoon: 2, aim9: 2 } },
+    fck1: { aire: { tc2: 2, aim9: 2 } },
+    j16: { aire: { pl15: 4, pl10: 2 }, antibuque: { yj83: 4, pl10: 2 } },
+    j10: { aire: { pl15: 4, pl10: 2 } },
+    j20: { aire: { pl15: 4, pl10: 2 } },
+    h6: { antibuque: { yj12: 4 } },
+    kidd: { sm2: 68, harpoon: 8 },
+    kang: { tc2n: 32, hf2: 8 },
+    tuo: { tc2n: 16, hf3: 4, hf2: 8 },
+    t055: { hhq9: 64, yj18: 16 },
+    t052d: { hhq9: 40, yj18: 8 },
+    t054a: { hq16: 32, yj83: 8 },
+    samTW: { pac3: 32, tk3: 48 },
+    samCN: { hhq9: 64 },
+    costaTW: { hf3: 12, harpoon: 24 }
+  };
+  var CIWS = { kidd: 2, kang: 1, tuo: 1, t055: 2, t052d: 2, t054a: 2 };
+  var HULL = { kidd: 4, kang: 3, tuo: 1.5, t055: 5, t052d: 4, t054a: 3, ccg: 2, milicia: 0.6, carguero: 4, samTW: 2, samCN: 2, costaTW: 2, radarTW: 2, radarCN: 2 };
+  var SOFT_KILL = 0.3;
+  var CN_STOCK = { df15: 90, df16: 60, cj10: 60 };
+
   // src/sim/theater/world.js
   var START = Date.UTC(2027, 3, 11, 22, 0, 0);
-  function createWorld(seed = 1) {
+  function createWorld(seed = 1, mode = "gris") {
     const rng = seeded(seed);
     const w = {
       seed,
       rng,
       t: 0,
       nextId: 1,
+      war: mode === "guerra",
+      over: false,
+      /** armas: 'restringidas' = solo con orden; la defensa contra misiles siempre actúa */
+      roe: { tw: "libres", cn: "libres" },
+      /** @type {any[]} misiles en vuelo */
+      salvos: [],
+      stock: { ...CN_STOCK },
+      losses: { tw: { air: 0, ships: 0, sites: 0, ground: 0, fired: 0 }, cn: { air: 0, ships: 0, sites: 0, ground: 0, fired: 0 }, civil: 0, intercepted: 0 },
       /** @type {any[]} */
       units: [],
-      bases: BASES.map((b) => ({ ...b, air: { ...b.air }, ready: [] })),
+      bases: BASES.map((b) => ({ ...b, air: { ...b.air }, ready: [], closedUntil: 0, hits: 0 })),
       /** pistas por bando: lo que cada uno cree saber */
       tracks: { tw: /* @__PURE__ */ new Map(), cn: /* @__PURE__ */ new Map() },
       seq: { tw: 0, cn: 0 },
@@ -13034,6 +13099,9 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       alt: p.alt,
       n: 1,
       fuel: 1,
+      hp: HULL[type] || 1,
+      ammo: LOADS[type] && p.kind !== "air" ? { ...LOADS[type] } : {},
+      cool: {},
       radar: p.radarKm > 0,
       order: null,
       home: null,
@@ -13073,16 +13141,21 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     if (home) u.order = { kind: "volver", base: home.id, lon: home.lon, lat: home.lat };
   }
   var available = (w, base, type) => (base.air[type] || 0) - base.ready.filter((r) => r.type === type && r.at > w.t).reduce((s, r) => s + r.n, 0);
-  function launch(w, baseId, type, n2 = 2) {
+  function launch(w, baseId, type, n2 = 2, role) {
     const b = baseById(w, baseId);
-    if (!b || available(w, b, type) < n2 || b.fuel < n2) return null;
+    if (!b || available(w, b, type) < n2 || b.fuel < n2 || b.closedUntil > w.t) return null;
+    const loads = LOADS[type] || {}, load = loads[role || "aire"] || Object.values(loads)[0] || {};
     b.air[type] -= n2;
     b.fuel -= n2;
-    const u = addUnit(w, type, b.side, b, { n: n2, home: b.id, hdg: b.side === "tw" ? 270 : 110 });
+    const u = addUnit(w, type, b.side, b, { n: n2, home: b.id, hdg: b.side === "tw" ? 270 : 110, ammo: Object.fromEntries(Object.entries(load).map(([k, v]) => [k, v * n2])), role: role || Object.keys(loads)[0] || "aire" });
     u.name = `${platform(u).name} ×${n2} (${b.name})`;
     if (b.side === "tw") w.stats.sorties += n2;
     return u;
   }
+  var strike = (u, targetId) => {
+    u.order = { kind: "atacar", target: targetId };
+  };
+  var ashmRange = (u) => Math.max(0, ...Object.entries(u.ammo || {}).filter(([k, v]) => v > 0 && WEAPONS[k].cls === "ashm").map(([k]) => WEAPONS[k].km));
   function addPatrolMission(w, { baseId, type, n: n2, lon, lat, radius = 40, name = "" }) {
     const m = { id: w.nextId++, baseId, type, n: n2, lon, lat, radius, name: name || `Patrulla ${w.missions.length + 1}`, unit: null, relief: null, active: true, failed: false };
     w.missions.push(m);
@@ -13149,6 +13222,15 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       }
       return distKm(u, tr) < (platform(u).kind === "air" ? 8 : 4) ? null : bearing(u, tr);
     }
+    if (o.kind === "atacar") {
+      const tr = w.tracks[u.side]?.get(o.target);
+      if (!tr || !ashmRange(u)) {
+        u.order = null;
+        if (platform(u).kind === "air") goHome(w, u);
+        return null;
+      }
+      return distKm(u, tr) < ashmRange(u) * 0.8 ? null : bearing(u, tr);
+    }
     if (o.kind === "patrulla") {
       const d = distKm(u, o);
       if (d > o.radius * 1.5) return bearing(u, o);
@@ -13199,7 +13281,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
         tracks.set(t.id, tr);
         if (side === "tw") {
           note(w, `Contacto ${tr.code} (${tr.kind === "air" ? "aéreo" : "superficie"}) por ${o.how}.`);
-          if (t.side === "cn") emit(w, "contacto", `Contacto nuevo ${tr.code}`, t.id);
+          if (t.side === "cn" && !w.war) emit(w, "contacto", `Contacto nuevo ${tr.code}`, t.id);
         }
       }
       const lost = tr.seen !== void 0 && w.t - tr.seen > 900;
@@ -13213,9 +13295,17 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
           if (t.side === "cn") w.stats.identified++;
         }
       }
+      if (w.war && tr.kind === "air" && t.side !== "nt" && o.how === "radar") tr.side = t.side;
       if (tr.level > 0) {
         tr.label = platform(t).name;
         tr.side = t.side === "nt" && tr.level < 2 ? void 0 : t.side;
+      }
+    }
+    for (const id2 of tracks.keys()) {
+      const u = w.units.find((x) => x.id === id2);
+      if (!u || u.dead) {
+        const tr = tracks.get(id2);
+        if (w.t - tr.seen < 600) tracks.delete(id2);
       }
     }
     for (const [id2, tr] of tracks) if (w.t - tr.seen > (tr.kind === "air" ? 900 : 6 * 3600)) tracks.delete(id2);
@@ -13328,6 +13418,207 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     return "Rechazado por ahora.";
   }
 
+  // src/sim/theater/combat.js
+  var SEEKER_KM = { sea: 15, air: 40 };
+  function fire(w, { side, from, weapon, n: n2, target }) {
+    const wp = WEAPONS[weapon];
+    w.losses[side].fired += n2;
+    const s = { id: w.nextId++, side, weapon, n: n2, lon: from.lon, lat: from.lat, target: { ...target }, cool: {}, seen: false, origin: { lon: from.lon, lat: from.lat } };
+    w.salvos.push(s);
+    if (side === "tw" && wp.cls !== "sam") note(w, `Disparados ${n2} ${wp.name}.`);
+    return s;
+  }
+  var altitude = (s) => {
+    const wp = WEAPONS[s.weapon];
+    return wp.ballistic ? 4e4 : wp.cls === "aam" || wp.cls === "sam" ? 8e3 : 30;
+  };
+  var inFlight = (w, side, targetId, cls) => w.salvos.some((s) => s.side === side && s.target.id === targetId && (!cls || WEAPONS[s.weapon].cls === cls));
+  var hostile = (tr, side) => tr.side === (side === "tw" ? "cn" : "tw");
+  function engage2(w, u, trackId, weapon, n2) {
+    const tr = w.tracks[u.side].get(trackId), wp = WEAPONS[weapon];
+    if (!w.war) return "No hay hostilidades.";
+    if (!tr) return "Ese contacto ya no está.";
+    if (!(u.ammo[weapon] > 0)) return "No queda munición.";
+    if (distKm(u, tr) > wp.km) return "Fuera de alcance.";
+    if (wp.cls === "sam" && !u.radar) return "Con el radar apagado no puede guiar.";
+    const k = Math.min(n2, u.ammo[weapon]);
+    u.ammo[weapon] -= k;
+    fire(w, { side: u.side, from: u, weapon, n: k, target: { kind: "unit", id: trackId, lon: tr.lon, lat: tr.lat } });
+    return null;
+  }
+  function autoEngage(w, u) {
+    if (w.roe[u.side] !== "libres") return;
+    const kind = platform(u).kind;
+    for (const [weapon, left] of Object.entries(u.ammo)) {
+      if (left <= 0 || (u.cool[weapon] || 0) > w.t) continue;
+      const wp = WEAPONS[weapon];
+      if (wp.cls === "ashm" && kind === "air" && u.order?.kind !== "atacar") continue;
+      if (wp.cls === "sam" && !u.radar) continue;
+      const wantAir = wp.cls === "aam" || wp.cls === "sam";
+      if (wp.cls === "sam" && left <= (u.full?.[weapon] ?? left) * 0.4) continue;
+      let best = null, bd = wp.km * (wp.cls === "sam" ? 0.7 : 0.85);
+      for (const [id2, tr] of w.tracks[u.side]) {
+        if (!hostile(tr, u.side) || tr.kind === "air" !== wantAir || w.t - tr.seen > (wantAir ? 30 : 900)) continue;
+        if (inFlight(w, u.side, id2, wp.cls)) continue;
+        const d = distKm(u, tr);
+        if (d < bd) {
+          bd = d;
+          best = id2;
+        }
+      }
+      if (best === null) continue;
+      const salvo = wp.cls === "ashm" ? kind === "air" ? left : Math.min(left, 4) : 2 * Math.min(2, unitById(w, best)?.n || 1);
+      engage2(w, u, best, weapon, salvo);
+      u.cool[weapon] = w.t + (wp.cls === "ashm" ? 20 * 60 : 90);
+      if (wp.cls === "ashm" && kind === "air") goHome(w, u);
+    }
+  }
+  function intercept(w, s) {
+    const wp = WEAPONS[s.weapon];
+    if (wp.cls !== "ashm" && wp.cls !== "strike") return;
+    for (const u of w.units) {
+      if (u.side === s.side || u.dead || !u.radar || s.n <= 0 || (s.cool[u.id] || 0) > w.t) continue;
+      for (const [weapon, left] of Object.entries(u.ammo)) {
+        const sam = WEAPONS[weapon];
+        if (sam.cls !== "sam" || left <= 0) continue;
+        if (wp.ballistic && !sam.abm) continue;
+        const reach = wp.ballistic ? sam.abm.km : Math.min(sam.km, horizonKm(u.alt, altitude(s)));
+        const d = distKm(u, s);
+        if (wp.ballistic ? distKm(u, s.target) > reach || d > reach * 2 : d > reach) continue;
+        const shots = Math.min(left, s.n, 8);
+        u.ammo[weapon] -= shots;
+        s.cool[u.id] = w.t + 30;
+        const pk = wp.ballistic ? sam.abm.pk : sam.pk * (wp.fast ? 0.65 : 1);
+        let kills = 0;
+        for (let i = 0; i < shots; i++) if (w.rng() < pk) kills++;
+        s.n -= kills;
+        w.losses.intercepted += kills;
+        if (kills && u.side === "tw") note(w, `${u.name} derriba ${kills} ${wp.name}.`);
+        break;
+      }
+    }
+  }
+  function sink(w, u, by) {
+    u.dead = true;
+    const k = platform(u).kind;
+    if (u.side === "nt") {
+      w.losses.civil++;
+      note(w, `Se hundió o derribó un objetivo CIVIL (${platform(u).name}). Las consecuencias políticas son graves.`, "alerta");
+      emit(w, "perdida", "Víctima civil", u.id);
+      if (by === "tw" && w.us.intent !== "no") {
+        w.us.intent = w.us.intent === "entra" ? "duda" : "no";
+      }
+      return;
+    }
+    w.losses[u.side][k === "sea" ? "ships" : "sites"]++;
+    if (u.side === "tw") {
+      note(w, `Perdimos ${u.name}.`, "alerta");
+      emit(w, "perdida", u.name, u.id);
+    } else {
+      const tr = w.tracks.tw.get(u.id);
+      if (tr) note(w, w.t - tr.seen < 300 ? `${tr.code} destruido, confirmado.` : `Se pierde ${tr.code} tras los impactos (sin confirmar).`, "alerta");
+    }
+  }
+  function hitBase(w, b, wp, hits) {
+    for (let i = 0; i < hits; i++) {
+      b.hits++;
+      b.closedUntil = Math.min(Math.max(b.closedUntil, w.t) + wp.kg / 500 * 3600 * 0.8, w.t + 10 * 3600);
+      b.fuel = Math.max(0, b.fuel - 3);
+      const types = Object.keys(b.air).filter((t) => b.air[t] > 0);
+      if (types.length && w.rng() < (b.id === "hualien" ? 0.1 : 0.45)) {
+        const t = types[Math.floor(w.rng() * types.length)];
+        b.air[t]--;
+        w.losses[b.side].ground++;
+      }
+    }
+    if (b.side === "tw") {
+      note(w, `${b.name}: ${hits} impacto${hits > 1 ? "s" : ""}. Pista cortada hasta dentro de ${Math.round((b.closedUntil - w.t) / 60)} min.`, "alerta");
+      emit(w, "base", `Impactos en ${b.name}`, b.id);
+    }
+  }
+  function arrive(w, s) {
+    const wp = WEAPONS[s.weapon];
+    if (s.target.kind === "base") {
+      let hits2 = 0;
+      for (let i = 0; i < s.n; i++) if (w.rng() > SOFT_KILL * 0.5) hits2++;
+      if (hits2) hitBase(w, baseById(w, s.target.id), wp, hits2);
+      return;
+    }
+    const u = unitById(w, s.target.id);
+    if (!u || u.dead) return;
+    const air = platform(u).kind === "air";
+    if (distKm(u, s.target) > SEEKER_KM[air ? "air" : "sea"] && distKm(u, s) > SEEKER_KM[air ? "air" : "sea"]) return;
+    if (air) {
+      let lost = 0;
+      for (let i = 0; i < s.n && lost < u.n; i++) if (w.rng() < wp.pk * (u.type === "j20" ? 0.5 : 1)) lost++;
+      if (!lost) return;
+      u.n -= lost;
+      if (u.side === "nt") return sink(w, u, s.side);
+      w.losses[u.side].air += lost;
+      if (u.side === "tw") {
+        note(w, `${u.name}: ${lost} derribado${lost > 1 ? "s" : ""}.`, "alerta");
+        emit(w, "perdida", u.name, u.id);
+      } else {
+        const tr = w.tracks.tw.get(u.id);
+        if (tr) note(w, `Impacto en ${tr.code}.`);
+      }
+      u.name = u.name.replace(/×\d+/, `×${u.n}`);
+      if (u.n <= 0) u.dead = true;
+      return;
+    }
+    if (wp.cls === "sam") return;
+    let n2 = s.n;
+    for (let c = 0; c < (CIWS[u.type] || 0) * 2 && n2 > 0; c++) if (w.rng() < (wp.fast ? 0.2 : 0.4)) {
+      n2--;
+      w.losses.intercepted++;
+    }
+    let hits = 0;
+    for (let i = 0; i < n2; i++) if (w.rng() > SOFT_KILL) hits++;
+    if (!hits) return;
+    u.hp -= hits * wp.kg / 200;
+    if (u.side === "tw") note(w, `${u.name}: ${hits} impacto${hits > 1 ? "s" : ""} de ${wp.name}.`, "alerta");
+    else {
+      const tr = w.tracks.tw.get(u.id);
+      if (tr) note(w, `Impactos en ${tr.code}.`);
+    }
+    if (u.hp <= 0) sink(w, u, s.side);
+  }
+  function runCombat(w, dt) {
+    for (const u of w.units) {
+      if (u.dead) continue;
+      u.full || (u.full = { ...u.ammo });
+      autoEngage(w, u);
+    }
+    for (const s of w.salvos) {
+      const wp = WEAPONS[s.weapon];
+      if (s.target.kind === "unit") {
+        const tr = w.tracks[s.side].get(s.target.id);
+        if (tr && w.t - tr.seen < 60) {
+          s.target.lon = tr.lon;
+          s.target.lat = tr.lat;
+        }
+      }
+      intercept(w, s);
+      if (s.n <= 0) continue;
+      const d = distKm(s, s.target), step2 = wp.kmh * dt / 3600;
+      s.hdg = bearing(s, s.target);
+      if (d <= step2) {
+        s.lon = s.target.lon;
+        s.lat = s.target.lat;
+        arrive(w, s);
+        s.n = 0;
+      } else Object.assign(s, destination(s, s.hdg, step2));
+      if (!s.seen && s.side === "cn" && s.n > 0 && w.units.some((u) => u.side === "tw" && u.radar && distKm(u, s) < Math.min(platform(u).radarKm, horizonKm(u.alt || 3, altitude(s))))) {
+        s.seen = true;
+        if (wp.cls === "ashm" || wp.cls === "strike") {
+          note(w, `Misiles entrantes: ${s.n} × ${wp.ballistic ? "balístico" : "crucero"}.`, "alerta");
+          emit(w, "misiles", "Misiles entrantes", s.id);
+        }
+      }
+    }
+    w.salvos = w.salvos.filter((s) => s.n > 0);
+  }
+
   // src/sim/theater/red.js
   var POINTS = [[120.2, 25.7], [119.7, 24.9], [119.4, 23.9], [119, 22.9], [120, 21.7], [121.8, 21.6], [123, 23.2], [122.9, 25.6]];
   var CIVIL = [
@@ -13339,8 +13630,24 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     { type: "carguero", from: [123.5, 21.5], to: [121.8, 25.3] }
   ];
   function createRed(w) {
-    w.red = { nextRaid: 25 * 60, nextCivil: 0, nextShips: 3600 };
-    for (let i = 0; i < 5; i++) civil(w, w.rng() * 0.8);
+    w.red = { nextRaid: w.war ? 4 * 60 : 25 * 60, nextCivil: 0, nextShips: 3600, nextStrike: 3 * 60, nextBomber: 3600 };
+    if (!w.war) for (let i = 0; i < 5; i++) civil(w, w.rng() * 0.8);
+  }
+  function strikeWave(w) {
+    const bases = w.bases.filter((b) => b.side === "tw" && !b.port).map((b) => ({ kind: "base", id: b.id, lon: b.lon, lat: b.lat }));
+    const sites = w.units.filter((u) => u.side === "tw" && ["samTW", "radarTW"].includes(u.type) && !u.dead).map((u) => ({ kind: "unit", id: u.id, lon: u.lon, lat: u.lat }));
+    const targets = [...bases, ...sites].sort(() => w.rng() - 0.5).slice(0, 5);
+    for (const tg of targets) for (
+      const [weapon, n2] of
+      /** @type {[string,number][]} */
+      [["df15", 4], ["df16", 2], ["cj10", 3]]
+    ) {
+      if (w.rng() < 0.45) continue;
+      const k = Math.min(n2, w.stock[weapon]);
+      if (!k) continue;
+      w.stock[weapon] -= k;
+      fire(w, { side: "cn", from: { lon: 117.3 + w.rng(), lat: 24.8 + w.rng() * 2 }, weapon, n: k, target: tg });
+    }
   }
   function civil(w, progress = 0) {
     const c = CIVIL[Math.floor(w.rng() * CIVIL.length)];
@@ -13350,13 +13657,26 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   }
   function runRed(w) {
     const r = w.red;
-    if (w.t >= r.nextCivil) {
+    if (w.war && w.t >= r.nextStrike) {
+      r.nextStrike = w.t + (2 + w.rng() * 2) * 3600;
+      strikeWave(w);
+    }
+    if (w.war && w.t >= r.nextBomber) {
+      r.nextBomber = w.t + (2.5 + w.rng() * 2) * 3600;
+      const seen2 = [...w.tracks.cn].filter(([, t]) => t.kind === "sea" && t.side === "tw" && w.t - t.seen < 1800);
+      if (seen2.length) {
+        const [id2] = seen2[Math.floor(w.rng() * seen2.length)];
+        const u = w.rng() < 0.5 ? launch(w, "shantou", "h6", 2, "antibuque") : launch(w, "fuzhou", "j16", 4, "antibuque");
+        if (u) strike(u, id2);
+      }
+    }
+    if (!w.war && w.t >= r.nextCivil) {
       r.nextCivil = w.t + (15 + w.rng() * 25) * 60;
       if (w.units.filter((u) => u.side === "nt" && !u.dead).length < 14) civil(w);
     }
     if (w.t >= r.nextRaid) {
-      r.nextRaid = w.t + (35 + w.rng() * 70) * 60;
-      const options = [["fuzhou", "j16", 4], ["fuzhou", "j10", 2], ["shantou", "j16", 4], ["shantou", "h6", 2], ["shantou", "y8", 1], ["shantou", "kj500", 1], ["longtian", "j20", 2]];
+      r.nextRaid = w.t + (w.war ? 15 + w.rng() * 30 : 35 + w.rng() * 70) * 60;
+      const options = w.war ? [["fuzhou", "j16", 4], ["fuzhou", "j10", 4], ["shantou", "j16", 4], ["shantou", "kj500", 1], ["longtian", "j20", 2]] : [["fuzhou", "j16", 4], ["fuzhou", "j10", 2], ["shantou", "j16", 4], ["shantou", "h6", 2], ["shantou", "y8", 1], ["shantou", "kj500", 1], ["longtian", "j20", 2]];
       const [base, type, n2] = (
         /** @type {[string,string,number]} */
         options[Math.floor(w.rng() * options.length)]
@@ -13380,21 +13700,23 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       }
     }
     for (const u of w.units) {
-      if (u.side !== "cn" || u.dead || platform(u).kind !== "air" || u.order?.kind === "volver" || !baseById(w, u.home)) continue;
+      if (u.side !== "cn" || u.dead || platform(u).kind !== "air" || u.order?.kind === "volver" || u.order?.kind === "atacar" || !baseById(w, u.home)) continue;
       const f = fuelState(w, u);
-      if (f.left < f.back + 20 || f.total - f.left > 110) goHome(w, u);
+      const dry = w.war && ["caza", "caza furtivo"].includes(platform(u).role) && !Object.values(u.ammo).some((v) => v > 0);
+      if (dry || f.left < f.back + 20 || f.total - f.left > 110) goHome(w, u);
     }
   }
 
   // src/sim/theater/engine.js
   var STEP = 10;
-  function newGame(seed) {
-    const w = createWorld(seed);
+  var WAR_HOURS = 12;
+  function newGame(seed, mode = "gris") {
+    const w = createWorld(seed, mode);
     createRed(w);
     updateTracks(w, "tw");
     updateTracks(w, "cn");
     w.events.length = 0;
-    note(w, "Comienza la guardia. China no dispara: vigilá, identificá y no quemes todos los aviones.", "politica");
+    note(w, w.war ? "China abrió las hostilidades. Vienen misiles contra las bases: aguantá, cuidá los aviones y golpeá la flota." : "Comienza la guardia. China no dispara: vigilá, identificá y no quemes todos los aviones.", "politica");
     return w;
   }
   function eastOfMedian(p) {
@@ -13415,9 +13737,9 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       Object.assign(u, goal <= step2 ? { lon: o2.lon, lat: o2.lat } : destination(u, hdg, step2));
     } else u.kmh = 0;
     const o = u.order;
-    if (o && (o.kind === "mover" || o.kind === "volver") && distKm(u, o) < 1) arrive(w, u, o);
+    if (o && (o.kind === "mover" || o.kind === "volver") && distKm(u, o) < 1) arrive2(w, u, o);
   }
-  function arrive(w, u, o) {
+  function arrive2(w, u, o) {
     u.order = null;
     if (o.kind === "mover") {
       if (u.side === "nt") u.dead = true;
@@ -13426,6 +13748,15 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     }
     const b = baseById(w, o.base);
     if (platform(u).kind === "air") {
+      if (b && b.closedUntil > w.t) {
+        const alt = w.bases.filter((x) => x.side === u.side && !x.port && x.closedUntil <= w.t).sort((a, c) => distKm(u, a) - distKm(u, c))[0];
+        if (alt) {
+          u.home = alt.id;
+          u.order = { kind: "volver", base: alt.id, lon: alt.lon, lat: alt.lat };
+          if (u.side === "tw") note(w, `${u.name}: pista cortada en ${b.name}, va a ${alt.name}.`, "alerta");
+          return;
+        }
+      }
       u.dead = true;
       if (b) {
         b.air[u.type] = (b.air[u.type] || 0) + u.n;
@@ -13470,11 +13801,12 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   }
   function advance2(w, seconds2, stopOnEvent = false) {
     let left = seconds2;
-    while (left >= STEP) {
+    while (left >= STEP && !w.over) {
       w.t += STEP;
       left -= STEP;
       runRed(w);
       runMissions(w);
+      if (w.war) runCombat(w, STEP);
       for (const u of w.units) if (!u.dead) {
         move(w, u, STEP);
         burn(w, u, STEP);
@@ -13482,7 +13814,12 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       updateTracks(w, "tw");
       updateTracks(w, "cn");
       updateIntel(w, STEP);
-      intrusions(w);
+      if (!w.war) intrusions(w);
+      if (w.war && w.t >= WAR_HOURS * 3600) {
+        w.over = true;
+        note(w, "Fin de la misión.", "politica");
+        emit(w, "fin", "Fin de la misión");
+      }
       for (const b of w.bases) b.ready = b.ready.filter((r) => r.at > w.t);
       w.units = w.units.filter((u) => !u.dead);
       if (stopOnEvent && w.events.length) break;
@@ -13730,6 +14067,28 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
         if (to) line(ctx2, P, [[u.lon, u.lat], [to.lon, to.lat]], COLORS.tw, [4, 4]);
       }
     }
+    for (const s of w.salvos) {
+      if (s.side !== "tw" && !s.seen) continue;
+      const c = s.side === "tw" ? COLORS.tw : COLORS.cn, [x, y] = P.xy(s.lon, s.lat);
+      const back = destination(s, (s.hdg || 0) + 180, Math.min(distKm(s, s.origin), view.kmW / 18));
+      line(ctx2, P, [[back.lon, back.lat], [s.lon, s.lat]], `${c}99`, WEAPONS[s.weapon].cls === "sam" ? [2, 2] : []);
+      ctx2.fillStyle = c;
+      ctx2.beginPath();
+      ctx2.arc(x, y, 2.5, 0, 7);
+      ctx2.fill();
+      if (labels && WEAPONS[s.weapon].cls !== "aam" && WEAPONS[s.weapon].cls !== "sam") ctx2.fillText(`${s.n}`, x + 4, y - 3);
+    }
+    for (const b2 of w.bases) if (b2.side === "tw" && b2.closedUntil > w.t) {
+      const [x, y] = P.xy(b2.lon, b2.lat);
+      ctx2.strokeStyle = COLORS.cn;
+      ctx2.lineWidth = 2;
+      ctx2.beginPath();
+      ctx2.moveTo(x - 6, y - 6);
+      ctx2.lineTo(x + 6, y + 6);
+      ctx2.moveTo(x + 6, y - 6);
+      ctx2.lineTo(x - 6, y + 6);
+      ctx2.stroke();
+    }
     scaleBar(ctx2, P, height);
     return P;
   }
@@ -13768,7 +14127,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   }
   var GREY = "#98a6a8";
   function model(type) {
-    const p = platform({ type });
+    const p = type === "misil" ? { kind: "misil", role: "" } : platform({ type });
     if (p.kind === "air") {
       const big = ["alerta temprana", "patrulla marítima", "bombardero", "civil"].includes(p.role);
       const s = big ? 2.2 : 1, c2 = type === "avion" ? "#d8d8d0" : GREY;
@@ -13780,13 +14139,14 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       if (type === "e2k" || type === "kj500") faces.push({ c: "#d0d4cc", p: [[-3 * s, -5, 5 * s], [3, -3, 5 * s], [3, 4, 5 * s], [-3 * s, 5, 5 * s]] });
       return { faces, len: 18 * s };
     }
+    if (type === "misil") return { faces: [{ c: "#e8e4d0", p: [[5, 0, 0], [-4, -0.5, 0], [-4, 0.5, 0]] }, { c: "#c9c5b0", p: [[-2, 0, 0], [-4, -1.6, 0], [-4, 1.6, 0]] }], len: 9 };
     if (p.kind === "site") return { faces: [...box2(-20, 20, -20, 20, 0, 14, "#77745c"), ...box2(-8, 8, -14, 14, 14, 34, GREY)], len: 40 };
     if (type === "carguero") return { faces: [...hull(220, 32, "#7d8a8c"), ...box2(-60, 60, -12, 12, 8, 20, "#8c5f45"), ...box2(-95, -75, -12, 12, 8, 34, "#cfd2c8")], len: 220 };
     if (type === "milicia") return { faces: [...hull(45, 9, "#6f6a58"), ...box2(-14, -2, -3, 3, 8, 16, "#b8b09a")], len: 45 };
     const len = { kidd: 172, t055: 180, t052d: 157, kang: 125, t054a: 134, tuo: 60, ccg: 100 }[type] || 120, c = type === "ccg" ? "#cfd6d8" : GREY;
     return { faces: [...hull(len, len / 8.5, c), ...box2(-len * 0.12, len * 0.12, -len * 0.045, len * 0.045, 8, 24, c), ...box2(-len * 0.3, -len * 0.18, -len * 0.04, len * 0.04, 8, 18, c), ...box2(-2, 2, -1.5, 1.5, 24, 44, "#566264"), ...box2(len * 0.24, len * 0.29, -3, 3, 8, 13, "#7b8789")], len };
   }
-  function drawScene(ctx2, W3, H, focus, items, cam, coast, night) {
+  function drawScene(ctx2, W4, H, focus, items, cam, coast, night) {
     const az = cam.az * Math.PI / 180, el = cam.el * Math.PI / 180, f = H * 1.25;
     const target = focus.alt || 0;
     const eye = [-Math.sin(az) * Math.cos(el) * cam.dist, -Math.cos(az) * Math.cos(el) * cam.dist, target + Math.sin(el) * cam.dist];
@@ -13797,18 +14157,18 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       const d = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]];
       return [d[0] * right[0] + d[1] * right[1], d[0] * up[0] + d[1] * up[1] + d[2] * up[2], d[0] * fwd[0] + d[1] * fwd[1] + d[2] * fwd[2]];
     };
-    const scr = (v) => [W3 / 2 + v[0] * f / v[2], H / 2 - v[1] * f / v[2]];
+    const scr = (v) => [W4 / 2 + v[0] * f / v[2], H / 2 - v[1] * f / v[2]];
     const horizon2 = Math.max(-H, Math.min(2 * H, H / 2 - Math.tan(el) * f));
     const sky = ctx2.createLinearGradient(0, horizon2 - H * 0.8, 0, horizon2);
     sky.addColorStop(0, night ? "#070b14" : "#27405a");
     sky.addColorStop(1, night ? "#1b2433" : "#a88c74");
     ctx2.fillStyle = sky;
-    ctx2.fillRect(0, 0, W3, H);
+    ctx2.fillRect(0, 0, W4, H);
     const sea = ctx2.createLinearGradient(0, horizon2, 0, H);
     sea.addColorStop(0, night ? "#101b22" : "#3b4e50");
     sea.addColorStop(1, night ? "#05090c" : "#0d1a1d");
     ctx2.fillStyle = sea;
-    ctx2.fillRect(0, Math.max(0, horizon2), W3, H);
+    ctx2.fillRect(0, Math.max(0, horizon2), W4, H);
     const step2 = Math.max(40, cam.dist / 8), ox = focus.lon * 111200 * Math.cos(focus.lat * Math.PI / 180) % step2, oy = focus.lat * 111200 % step2;
     ctx2.strokeStyle = night ? "#6d8a9422" : "#b8d0cc2a";
     ctx2.lineWidth = 1;
@@ -13827,7 +14187,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       if (d > 160) continue;
       const rel = (bearing(focus, c) - cam.az + 540) % 360 - 180;
       if (Math.abs(rel) > 70) continue;
-      const x = W3 / 2 + Math.tan(rel * Math.PI / 180) * f, hh = Math.max(2, c.h * f / (d * 1e3 + 3e3));
+      const x = W4 / 2 + Math.tan(rel * Math.PI / 180) * f, hh = Math.max(2, c.h * f / (d * 1e3 + 3e3));
       ctx2.beginPath();
       ctx2.moveTo(x - hh * 3, horizon2);
       ctx2.lineTo(x, horizon2 - hh);
@@ -13858,7 +14218,18 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
           ctx2.fillStyle = face.c;
           ctx2.fill();
         }
-        if (platform(it).kind === "sea" && it.kmh) {
+        if (it.type === "misil") {
+          const tail = view([pos[0] - Math.sin(h) * 600, pos[1] - Math.cos(h) * 600, pos[2]]);
+          if (tail[2] > 2) {
+            ctx2.strokeStyle = "#ffd9a0aa";
+            ctx2.lineWidth = 2;
+            ctx2.beginPath();
+            ctx2.moveTo(...scr(tail));
+            ctx2.lineTo(...scr(v));
+            ctx2.stroke();
+          }
+        }
+        if (it.type !== "misil" && platform(it).kind === "sea" && it.kmh) {
           const L = m.len, tail = [[-L * 0.5, -4], [-L * 2.5, -L * 0.25], [-L * 2.5, L * 0.25], [-L * 0.5, 4]].map(([x2, y2]) => view([pos[0] + x2 * Math.sin(h) + y2 * Math.cos(h), pos[1] + x2 * Math.cos(h) - y2 * Math.sin(h), 0.5]));
           if (tail.every((p) => p[2] > 2)) {
             ctx2.fillStyle = "#dceae622";
@@ -13936,8 +14307,8 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-label", "Campaña Estrecho 2027");
     root.innerHTML = `
-  <header class="th-top"><b class="th-title">Estrecho 2027</b><span class="th-sub">Acto 0 · Zona gris</span>
-    <span class="th-clock" id="thClock"></span><div class="th-rates" id="thRates"></div>
+  <header class="th-top"><b class="th-title">Estrecho 2027</b><span class="th-sub" id="thAct"></span>
+    <span class="th-clock" id="thClock"></span><button class="th-btn" id="thRoe" hidden title="Con armas libres tus unidades disparan solas a lo hostil. La defensa contra misiles actúa siempre."></button><div class="th-rates" id="thRates"></div>
     <label class="th-check"><input type="checkbox" id="thAuto" checked> Pausa con novedades</label>
     <button class="th-btn" id="thHelp">Cómo se juega</button><button class="th-btn" id="thNew">Nueva</button><button class="th-btn" id="thClose">Salir</button></header>
   <section class="th-panel th-3d"><h4>Vista 3D <span id="thFocus"></span></h4><canvas id="thScene" aria-label="Vista en perspectiva: arrastrá para girar, rueda para acercar"></canvas></section>
@@ -14014,6 +14385,18 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       restart();
       return;
     }
+    if (d.mode) {
+      T.w = newGame(T.seed, d.mode);
+      Object.assign(T, { sel: null, html: {}, view: { ...START_VIEW }, tab: "parte" });
+      setRate(0);
+      q("#thModal").hidden = true;
+      return;
+    }
+    if (b.id === "thRoe") {
+      w.roe.tw = w.roe.tw === "libres" ? "restringidas" : "libres";
+      note(w, `Armas ${w.roe.tw}.`, "politica");
+      return;
+    }
     if (b.id === "thHelp") return help();
     if (b.id === "thOk") {
       q("#thModal").hidden = true;
@@ -14049,12 +14432,20 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       note(w, `${u.name}: radar ${u.radar ? "encendido" : "apagado"}.`);
     }
     if (d.cmd === "despegar") {
-      const nu = launch(w, d.base, d.type, Number(d.n));
+      const nu = launch(w, d.base, d.type, Number(d.n), d.role);
       if (nu) {
         select({ type: "unit", id: nu.id });
         setPending({ kind: "patrulla", unit: nu.id });
       }
     }
+    if (d.cmd === "disparar") {
+      const s = unitById(w, Number(d.unit));
+      if (s) {
+        const err = engage2(w, s, Number(d.id), d.weapon, Number(d.n));
+        if (err) note(w, err, "alerta");
+      }
+    }
+    if (d.cmd === "ataque") airStrike(Number(d.id));
     if (d.cmd === "mision") setPending({ kind: "mision", base: d.base, type: d.type, n: Number(d.n) });
     if (d.cmd === "finmision") endMission(w, Number(d.id));
     if (d.cmd === "pedir") note(w, `Pedido a EE. UU.: ${askForSharing(w)}`, "politica");
@@ -14064,6 +14455,19 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     }
     T.html = {};
   }
+  function airStrike(id2) {
+    const tr = T.w.tracks.tw.get(id2);
+    if (!tr) return;
+    const b = T.w.bases.filter((x) => x.side === "tw" && available(T.w, x, "f16v") >= 2 && x.closedUntil <= T.w.t).sort((a, c) => distKm(a, tr) - distKm(c, tr))[0];
+    const u = b && launch(T.w, b.id, "f16v", 2, "antibuque");
+    if (!u) {
+      note(T.w, "No hay F-16V ni pista disponibles para el ataque.", "alerta");
+      return;
+    }
+    strike(u, id2);
+    note(T.w, `${u.name} sale a atacar ${tr.code}.`);
+  }
+  var ammoText = (u) => Object.entries(u.ammo).map(([k, v]) => `${WEAPONS[k].name}: ${v}`).join("<br>") || "sin armas";
   function investigate(r) {
     const free = T.w.units.filter((u2) => u2.side === "tw" && platform(u2).kind !== "site" && u2.order?.kind !== "volver" && !T.w.missions.some((m) => m.unit === u2.id));
     free.sort((a, b) => distKm(a, r) - distKm(b, r));
@@ -14209,6 +14613,11 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       const type = tr.level > 0 && real ? real.type : tr.kind === "air" ? "avion" : "milicia";
       items.push({ type, lon: tr.lon, lat: tr.lat, alt: tr.kind === "air" ? real?.alt || 9e3 : 0, hdg: tr.hdg, kmh: tr.kmh, side: tr.side, label: tr.code });
     }
+    for (const s of w.salvos) {
+      if (s.side !== "tw" && !s.seen || distKm(focus, s) > 90) continue;
+      const wp = WEAPONS[s.weapon];
+      items.push({ type: "misil", lon: s.lon, lat: s.lat, alt: wp.ballistic ? 3e3 : wp.cls === "ashm" ? 20 : 6e3, hdg: s.hdg, side: s.side, label: "" });
+    }
     const hour = new Date(Date.UTC(2027, 3, 11, 22) + w.t * 1e3).getUTCHours() + 8;
     drawScene(scene.ctx, scene.width, scene.height, { lon: focus.lon, lat: focus.lat, alt: fu?.alt > 100 ? fu.alt : 0 }, items, T.cam, LANDMARKS, hour % 24 < 6 || hour % 24 >= 19);
     q("#thFocus").textContent = sel ? T.sel.type === "track" ? sel.code : sel.name || "informe" : own2 ? own2.name : "";
@@ -14228,28 +14637,51 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     if (!s || !p) return '<p class="th-dim">Tocá una unidad, base, contacto o informe en la carta.</p><p class="th-dim">Celeste: propias. Coral: chinas. Amarillo: sin identificar o informes.</p>';
     if (s.type === "unit") {
       const pl = platform(p), f = fuelState(w, p), site = pl.kind === "site";
-      const orders = { mover: "en tránsito", patrulla: "patrullando", seguir: "siguiendo un contacto", volver: "volviendo" };
+      const orders = { mover: "en tránsito", patrulla: "patrullando", seguir: "siguiendo un contacto", atacar: "atacando", volver: "volviendo" };
       return `<h5 class="tw">${esc(p.name)}</h5><p class="th-dim">${pl.role}</p><dl>
       ${site ? "" : row("Rumbo", `${Math.round(p.hdg)}°`) + row("Velocidad", `${Math.round(p.kmh)} km/h`) + row("Autonomía", `${hm(f.left)} de ${hm(f.total)}`) + row("Orden", orders[p.order?.kind] || "sin orden")}
-      ${row("Radar", pl.radarKm ? p.radar ? '<b class="am">emitiendo</b>' : "apagado" : "no tiene")}</dl>
+      ${row("Radar", pl.radarKm ? p.radar ? '<b class="am">emitiendo</b>' : "apagado" : "no tiene")}${row("Armas", ammoText(p))}${w.war && pl.kind !== "air" ? row("Daño", p.hp >= (p.full_hp ?? (p.full_hp = p.hp)) ? "ninguno" : `<b class="cn">queda ${Math.round(100 * p.hp / p.full_hp)} %</b>`) : ""}</dl>
       <div class="th-grid">${site ? "" : btn("Mover", 'data-cmd="mover"', T.pending?.kind === "mover") + btn("Patrullar", 'data-cmd="patrulla"', T.pending?.kind === "patrulla") + btn("Seguir", 'data-cmd="seguir"', T.pending?.kind === "seguir") + btn(pl.kind === "air" ? "A la base" : "A puerto", 'data-cmd="volver"')}${pl.radarKm ? btn(p.radar ? "Apagar radar" : "Encender radar", 'data-cmd="radar"') : ""}</div>
       <p class="th-dim">${conf(pl)} Con el radar encendido ves más, y ellos te oyen de más lejos.</p>`;
     }
     if (s.type === "base") {
       const rows = Object.entries(p.air).map(([type]) => {
         const free = available(w, p, type), one = ["e2k", "p3c"].includes(type) ? 1 : 2;
-        return `<div class="th-row"><b>${PLATFORMS[type].name}</b><span>${free} listos</span></div><div class="th-grid two">${btn(`Despegar ${one}`, `data-cmd="despegar" data-base="${p.id}" data-type="${type}" data-n="${one}" ${free < one ? "disabled" : ""}`)}${btn("Patrulla fija", `data-cmd="mision" data-base="${p.id}" data-type="${type}" data-n="${one}" ${free < one ? "disabled" : ""}`)}</div>`;
+        const anti = w.war && LOADS[type]?.antibuque ? btn("Despegar antibuque", `data-cmd="despegar" data-base="${p.id}" data-type="${type}" data-n="${one}" data-role="antibuque" ${free < one ? "disabled" : ""}`) : "";
+        return `<div class="th-row"><b>${PLATFORMS[type].name}</b><span>${free} listos</span></div><div class="th-grid two">${btn(`Despegar ${one}`, `data-cmd="despegar" data-base="${p.id}" data-type="${type}" data-n="${one}" ${free < one ? "disabled" : ""}`)}${btn("Patrulla fija", `data-cmd="mision" data-base="${p.id}" data-type="${type}" data-n="${one}" ${free < one ? "disabled" : ""}`)}${anti}</div>`;
       }).join("");
-      return `<h5 class="tw">${esc(p.name)}</h5><p class="th-dim">${p.port ? "puerto: los buques reabastecen acá" : "base aérea"}</p><dl>${p.port ? "" : row("Combustible y repuestos", `${Math.max(0, p.fuel)} salidas`) + row("Entre salidas", `${p.turn} min`)}</dl>${rows}`;
+      return `<h5 class="tw">${esc(p.name)}</h5><p class="th-dim">${p.port ? "puerto: los buques reabastecen acá" : "base aérea"}</p><dl>${p.closedUntil > w.t ? row("Pista", `<b class="cn">cortada ${hm((p.closedUntil - w.t) / 60)}</b>`) : ""}${p.port ? "" : row("Combustible y repuestos", `${Math.max(0, p.fuel)} salidas`) + row("Entre salidas", `${p.turn} min`)}</dl>${rows}`;
     }
     if (s.type === "track") {
       const own2 = w.units.filter((u) => u.side === "tw" && platform(u).kind !== "site").sort((a, b) => distKm(a, p) - distKm(b, p))[0];
       return `<h5 class="${p.side === "cn" ? "cn" : "unk"}">${p.code} · ${esc(p.label || (p.kind === "air" ? "aeronave" : "buque"))}</h5><p class="th-dim">${LEVELS[p.level]}</p><dl>
       ${row("Último dato", w.t - p.seen < 60 ? "ahora" : `hace ${hm((w.t - p.seen) / 60)}`)}${row("Fuente", p.how)}${row("Error", `±${Math.max(1, Math.round(p.err))} km`)}${row("Rumbo", p.how === "escucha" ? "no se sabe" : `${Math.round(p.hdg)}°`)}${row("Velocidad", p.kmh == null ? "no se sabe" : `${Math.round(p.kmh)} km/h`)}
       ${own2 ? row("Propia más cercana", `${esc(own2.name.split(" (")[0])}: ${Math.round(distKm(own2, p))} km, ${Math.round(bearing(own2, p))}°`) : ""}</dl>
+      ${w.war ? shooters(s.id, p) : ""}
       <p class="th-dim">Para identificarlo, una unidad propia tiene que acercarse a la vista (unos 20 km).</p>`;
     }
     return `<h5 class="unk">Informe sin confirmar</h5><dl>${row("Fuente", SOURCES[p.src].name)}${row("Fiabilidad", `${p.grade} (${SOURCES[p.src].mil ? "militar" : "pública"})`)}${row("Antigüedad", hm((w.t - p.seenAt) / 60))}${row("Error", `±${p.err} km`)}</dl><p>${esc(p.text)}</p><div class="th-grid two">${btn("Comprobar", `data-cmd="investigar" data-id="${p.id}"`)}</div><p class="th-dim">Puede ser falso. Solo se sabe mirando.</p>`;
+  }
+  function shooters(id2, tr) {
+    const air = tr.kind === "air", out = [];
+    for (const u of T.w.units) {
+      if (u.side !== "tw") continue;
+      for (const [k, v] of Object.entries(u.ammo)) {
+        const wp = WEAPONS[k];
+        if (v <= 0 || (air ? !["aam", "sam"].includes(wp.cls) : wp.cls !== "ashm") || distKm(u, tr) > wp.km) continue;
+        const n2 = Math.min(v, air ? 2 : 4);
+        out.push(btn(`${esc(u.name.split(" (")[0])}: ${n2} ${wp.name}`, `data-cmd="disparar" data-unit="${u.id}" data-id="${id2}" data-weapon="${k}" data-n="${n2}"`));
+      }
+    }
+    return `<h5>Disparar</h5>${tr.side === "cn" ? "" : '<p class="cn">No está identificado: podría ser civil o neutral.</p>'}<div class="th-grid">${out.join("") || '<span class="th-dim">Nadie lo tiene a tiro.</span>'}${air ? "" : btn("Mandar ataque aéreo", `data-cmd="ataque" data-id="${id2}"`)}</div>`;
+  }
+  function report() {
+    const L = T.w.losses, line2 = (k, a, b) => `<div class="th-row"><span>${k}</span><span><b class="tw">${a}</b> · <b class="cn">${b}</b></span></div>`;
+    q("#thModal").hidden = false;
+    q("#thModal").innerHTML = `<div class="th-panel"><h4>Parte final · ${WAR_HOURS} horas</h4><div class="th-body"><p class="th-dim">Celeste: Taiwán. Coral: China. Cifras reales, ya sin niebla de guerra.</p>
+    ${line2("Aviones perdidos en el aire", L.tw.air, L.cn.air)}${line2("Aviones perdidos en tierra", L.tw.ground, L.cn.ground)}${line2("Buques perdidos", L.tw.ships, L.cn.ships)}${line2("Radares y baterías destruidos", L.tw.sites, L.cn.sites)}${line2("Misiles disparados", L.tw.fired, L.cn.fired)}
+    <p>Misiles interceptados: ${L.intercepted}. Víctimas civiles: ${L.civil}.</p><p class="th-dim">Las probabilidades de impacto son estimaciones del juego: sirven para comparar decisiones, no para predecir.</p>
+    <button class="th-btn on" id="thOk">Ver el mapa</button></div></div>`;
   }
   var TABS = [["parte", "Parte"], ["intel", "Inteligencia"], ["misiones", "Misiones"], ["aliados", "Aliados"]];
   function tabBody() {
@@ -14271,18 +14703,24 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     put("#thTabs", TABS.map(([k, n2]) => btn(n2, `data-tab="${k}"`, T.tab === k)).join(""));
     put("#thTab", tabBody());
     q("#thClock").textContent = clockText(T.w.t);
+    q("#thAct").textContent = T.w.war ? "Combate · Primer golpe" : "Acto 0 · Zona gris";
+    const roe = q("#thRoe");
+    roe.hidden = !T.w.war;
+    roe.textContent = `Armas ${T.w.roe.tw}`;
+    roe.classList.toggle("on", T.w.roe.tw === "libres");
   }
   function help() {
     q("#thModal").hidden = false;
-    q("#thModal").innerHTML = `<div class="th-panel"><h4>Acto 0 · Zona gris</h4><div class="th-body">
-    <p>Abril de 2027, escenario ficticio. Mandás las fuerzas de Taiwán. China ronda la isla sin disparar.</p>
-    <p><b>Tu tarea:</b> saber qué hay alrededor, identificar lo que cruza la línea media y no gastar todos los aviones y el combustible.</p>
+    q("#thModal").innerHTML = `<div class="th-panel"><h4>Estrecho 2027 · escenario ficticio</h4><div class="th-body">
+    <p>Mandás las fuerzas de Taiwán. Elegí la misión:</p>
+    <p><b class="am">Zona gris.</b> China ronda la isla sin disparar. Averiguá qué hay, identificá lo que cruza la línea media y no gastes todo.</p>
+    <p><b class="cn">Primer golpe.</b> Hay combate durante ${WAR_HOURS} horas: misiles contra bases, cazas y buques. Protegé los aviones y golpeá la flota.</p>
     <ul><li>Tocá una <b>base</b> (triángulo) para despegar aviones o armar una <b>patrulla fija</b>, que se releva sola.</li>
-    <li>Tocá una <b>unidad</b> para moverla, hacerla patrullar, seguir un contacto o apagar su radar.</li>
-    <li>Los <b>informes</b> (signo ?) vienen de distintas fuentes. Algunos son falsos: comprobalos.</li>
-    <li>La barra de arriba controla el tiempo. Espacio pausa o sigue.</li></ul>
-    <p class="th-dim">Todavía no se combate: eso llega en la etapa siguiente. Las posiciones y cantidades son una simplificación jugable; muchos alcances son estimaciones.</p>
-    <button class="th-btn on" id="thOk">Empezar</button></div></div>`;
+    <li>Tocá una <b>unidad</b> para moverla, patrullar, seguir un contacto o apagar su radar.</li>
+    <li>En combate, tocá un <b>contacto</b> para dispararle. Con «armas libres» tus unidades disparan solas.</li>
+    <li>Los <b>informes</b> (signo ?) pueden ser falsos. La barra de arriba controla el tiempo; espacio pausa.</li></ul>
+    <p class="th-dim">Las cantidades son una simplificación jugable. Muchos alcances y todas las probabilidades de impacto son estimaciones.</p>
+    <div class="th-grid two"><button class="th-btn on" data-mode="gris">Zona gris</button><button class="th-btn" data-mode="guerra">Primer golpe</button></div></div></div>`;
   }
   function loop2(now) {
     if (!T.open) return;
@@ -14294,10 +14732,16 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       if (T.carry >= STEP) {
         const done = advance2(T.w, T.carry, T.autopause);
         T.carry -= done;
+        const fin = T.w.events.some((ev) => ev.kind === "fin");
         if (T.autopause && T.w.events.length) {
           const ev = T.w.events[0];
           setRate(0);
           if (ev.kind === "contacto" || ev.kind === "intrusion") select({ type: "track", id: ev.ref });
+          else if (ev.kind === "base") select({ type: "base", id: ev.ref });
+        }
+        if (fin) {
+          setRate(0);
+          report();
         }
         T.w.events.length = 0;
       }
@@ -14308,7 +14752,8 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     requestAnimationFrame(loop2);
   }
   function restart(seed) {
-    T.w = newGame(seed ?? (Math.floor(Math.random() * 1e9) || 1));
+    T.seed = seed ?? (Math.floor(Math.random() * 1e9) || 1);
+    T.w = newGame(T.seed);
     Object.assign(T, { sel: null, html: {}, view: { ...START_VIEW }, tab: "parte" });
     setPending(null);
     setRate(0);
@@ -14330,12 +14775,12 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   var theaterDebug = { T, select, setRate };
 
   // src/main.js
-  var W2 = (
+  var W3 = (
     /** @type {any} */
     window
   );
-  W2.DEFENSES_REF = DEFENSES;
-  W2.CC_DATA = { SRC, UNC, OBS, CAL, PL, applyProbable, applySample, sampleU };
+  W3.DEFENSES_REF = DEFENSES;
+  W3.CC_DATA = { SRC, UNC, OBS, CAL, PL, applyProbable, applySample, sampleU };
   hooks.onLog = markLogDirty;
   hooks.onEnd = () => {
     updatePlay();
@@ -14397,8 +14842,8 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   resize();
   fitView();
   startLoop();
-  W2.__S = S;
-  W2.__dbg = { flat: () => {
+  W3.__S = S;
+  W3.__dbg = { flat: () => {
     MAP.data = new Int16Array(MAP.data.length);
     MAP.key = "flat";
     MAP.max = 0;

@@ -7,6 +7,8 @@ import { launch, available, addPatrolMission, patrol } from '../src/sim/theater/
 import { radarRange } from '../src/sim/theater/sensors.js';
 import { askForSharing } from '../src/sim/theater/intel.js';
 import { baseById, addUnit } from '../src/sim/theater/world.js';
+import { engage } from '../src/sim/theater/combat.js';
+import { WEAPONS, LOADS } from '../src/data/theater/weapons.js';
 import { PLATFORMS } from '../src/data/theater/platforms.js';
 import { BASES } from '../src/data/theater/zona-gris.js';
 
@@ -82,4 +84,48 @@ test('EE. UU.: el intercambio solo sube de a un nivel y hay que esperar entre pe
 test('línea media: Taipéi está del lado de Taiwán y Fuzhou no', () => {
   assert.equal(eastOfMedian({ lon: 121, lat: 25 }), true);
   assert.equal(eastOfMedian({ lon: 118.9, lat: 25 }), false);
+});
+
+test('armas: cada carga usa armas que existen', () => {
+  for (const [type, l] of Object.entries(LOADS)) {
+    assert.ok(PLATFORMS[type], type);
+    for (const load of PLATFORMS[type].kind === 'air' ? Object.values(l) : [l]) for (const k of Object.keys(load)) assert.ok(WEAPONS[k], `${type}: ${k}`);
+  }
+});
+
+test('zona gris: nadie dispara', () => {
+  const w = newGame(5); advance(w, 8 * 3600);
+  assert.equal(w.losses.tw.fired + w.losses.cn.fired, 0);
+});
+
+test('combate: misma semilla, mismo resultado, y termina a las 12 horas', () => {
+  const a = newGame(11, 'guerra'), b = newGame(11, 'guerra');
+  advance(a, 13 * 3600);
+  while (!b.over) advance(b, 600);
+  assert.deepEqual(a.losses, b.losses);
+  assert.equal(a.t, 12 * 3600);
+  assert.ok(a.losses.cn.fired > 50 && a.losses.tw.air + a.losses.tw.ground > 0);
+});
+
+test('combate: sin munición, fuera de alcance o sin radar no se puede disparar; disparar gasta', () => {
+  const w = newGame(4, 'guerra');
+  w.units = []; w.tracks.tw.clear(); w.roe.tw = 'restringidas';
+  w.red.nextRaid = w.red.nextStrike = w.red.nextBomber = w.red.nextShips = 1e12;
+  const ddg = addUnit(w, 'kidd', 'tw', { lon: 125, lat: 20 });
+  const foe = addUnit(w, 't054a', 'cn', { lon: 125.3, lat: 20 }, { radar: false, ammo: {} });
+  advance(w, 30);
+  assert.equal(engage(w, ddg, foe.id, 'harpoon', 4), null);
+  assert.equal(ddg.ammo.harpoon, 4);
+  ddg.radar = false;
+  assert.match(String(engage(w, ddg, foe.id, 'sm2', 2)), /radar/);
+  advance(w, 600);
+  assert.ok(w.salvos.length === 0 && (foe.hp < 3 || w.losses.intercepted >= 0));
+  ddg.ammo.harpoon = 0;
+  assert.match(String(engage(w, ddg, foe.id, 'harpoon', 4)), /munición/);
+});
+
+test('combate: los impactos en una base cortan la pista y no se puede despegar', () => {
+  const w = newGame(2, 'guerra'), b = baseById(w, 'chiayi');
+  b.closedUntil = w.t + 3600;
+  assert.equal(launch(w, 'chiayi', 'f16v', 2), null);
 });

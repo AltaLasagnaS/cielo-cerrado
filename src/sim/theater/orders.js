@@ -2,6 +2,7 @@
 // Órdenes del jugador (y de la IA): mover, patrullar, seguir, volver, lanzar. Las misiones se relevan solas.
 import { distKm, bearing } from '../../physics/geo.js';
 import { platform, baseById, unitById, addUnit, note } from './world.js';
+import { LOADS, WEAPONS } from '../../data/theater/weapons.js';
 
 export const moveTo = (u, p) => { if (platform(u).kind !== 'site') u.order = { kind: 'mover', lon: p.lon, lat: p.lat }; };
 export const patrol = (u, p, radius = 40) => { if (platform(u).kind !== 'site') u.order = { kind: 'patrulla', lon: p.lon, lat: p.lat, radius, a: 0 }; };
@@ -16,18 +17,25 @@ export function goHome(w, u) {
 /** Aviones disponibles en la base (descontando los que se están reacondicionando). */
 export const available = (w, base, type) => (base.air[type] || 0) - base.ready.filter(r => r.type === type && r.at > w.t).reduce((s, r) => s + r.n, 0);
 
-/** Despega una formación. Devuelve la unidad o null si no hay aviones o combustible. */
-export function launch(w, baseId, type, n = 2) {
+/** Despega una formación. Devuelve la unidad o null si no hay aviones, combustible o pista.
+ * @param {string} [role] 'aire' o 'antibuque' */
+export function launch(w, baseId, type, n = 2, role) {
   const b = baseById(w, baseId);
-  if (!b || available(w, b, type) < n || b.fuel < n) return null;
+  if (!b || available(w, b, type) < n || b.fuel < n || b.closedUntil > w.t) return null;
+  const loads = LOADS[type] || {}, load = loads[role || 'aire'] || Object.values(loads)[0] || {};
   b.air[type] -= n; b.fuel -= n;
-  const u = addUnit(w, type, b.side, b, { n, home: b.id, hdg: b.side === 'tw' ? 270 : 110 });
+  const u = addUnit(w, type, b.side, b, { n, home: b.id, hdg: b.side === 'tw' ? 270 : 110, ammo: Object.fromEntries(Object.entries(load).map(([k, v]) => [k, v * n])), role: role || Object.keys(loads)[0] || 'aire' });
   u.name = `${platform(u).name} ×${n} (${b.name})`;
   if (b.side === 'tw') w.stats.sorties += n;
   return u;
 }
 
 /** Misión de patrulla con relevo automático desde una base. */
+/** Ataque: ir hasta quedar a tiro del contacto, disparar y volver. */
+export const strike = (u, targetId) => { u.order = { kind: 'atacar', target: targetId }; };
+/** Alcance del arma antibuque más larga que le queda a la unidad. */
+export const ashmRange = u => Math.max(0, ...Object.entries(u.ammo || {}).filter(([k, v]) => v > 0 && WEAPONS[k].cls === 'ashm').map(([k]) => WEAPONS[k].km));
+
 export function addPatrolMission(w, { baseId, type, n, lon, lat, radius = 40, name = '' }) {
   const m = { id: w.nextId++, baseId, type, n, lon, lat, radius, name: name || `Patrulla ${w.missions.length + 1}`, unit: null, relief: null, active: true, failed: false };
   w.missions.push(m);
@@ -79,6 +87,11 @@ export function steer(w, u) {
     if (!tr) { note(w, `${u.name} perdió el contacto que seguía.`, 'alerta'); u.order = null; if (platform(u).kind === 'air') goHome(w, u); return null; }
     // no se pega: un buque mantiene 4 km, un avión 8 km
     return distKm(u, tr) < (platform(u).kind === 'air' ? 8 : 4) ? null : bearing(u, tr);
+  }
+  if (o.kind === 'atacar') {
+    const tr = w.tracks[u.side]?.get(o.target);
+    if (!tr || !ashmRange(u)) { u.order = null; if (platform(u).kind === 'air') goHome(w, u); return null; }
+    return distKm(u, tr) < ashmRange(u) * 0.8 ? null : bearing(u, tr);
   }
   if (o.kind === 'patrulla') {
     const d = distKm(u, o);

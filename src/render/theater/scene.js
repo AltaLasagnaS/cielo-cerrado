@@ -23,7 +23,7 @@ function hull(len, beam, c) {
 }
 const GREY = '#98a6a8';
 function model(type) {
-  const p = platform({ type });
+  const p = type === 'misil' ? { kind: 'misil', role: '' } : platform({ type });
   if (p.kind === 'air') {
     const big = ['alerta temprana', 'patrulla marítima', 'bombardero', 'civil'].includes(p.role);
     const s = big ? 2.2 : 1, c = type === 'avion' ? '#d8d8d0' : GREY;
@@ -35,6 +35,7 @@ function model(type) {
     if (type === 'e2k' || type === 'kj500') faces.push({ c: '#d0d4cc', p: [[-3 * s, -5, 5 * s], [3, -3, 5 * s], [3, 4, 5 * s], [-3 * s, 5, 5 * s]] });
     return { faces, len: 18 * s };
   }
+  if (type === 'misil') return { faces: [{ c: '#e8e4d0', p: [[5, 0, 0], [-4, -0.5, 0], [-4, 0.5, 0]] }, { c: '#c9c5b0', p: [[-2, 0, 0], [-4, -1.6, 0], [-4, 1.6, 0]] }], len: 9 };
   if (p.kind === 'site') return { faces: [...box(-20, 20, -20, 20, 0, 14, '#77745c'), ...box(-8, 8, -14, 14, 14, 34, GREY)], len: 40 };
   if (type === 'carguero') return { faces: [...hull(220, 32, '#7d8a8c'), ...box(-60, 60, -12, 12, 8, 20, '#8c5f45'), ...box(-95, -75, -12, 12, 8, 34, '#cfd2c8')], len: 220 };
   if (type === 'milicia') return { faces: [...hull(45, 9, '#6f6a58'), ...box(-14, -2, -3, 3, 8, 16, '#b8b09a')], len: 45 };
@@ -93,7 +94,11 @@ export function drawScene(ctx, W, H, focus, items, cam, coast, night) {
         if (face.pts.some(p => p[2] < 2)) continue;
         ctx.beginPath(); face.pts.forEach((p, i) => { const [x, y] = scr(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.fillStyle = face.c; ctx.fill();
       }
-      if (platform(it).kind === 'sea' && it.kmh) {
+      if (it.type === 'misil') {
+        const tail = view([pos[0] - Math.sin(h) * 600, pos[1] - Math.cos(h) * 600, pos[2]]);
+        if (tail[2] > 2) { ctx.strokeStyle = '#ffd9a0aa'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(...scr(tail)); ctx.lineTo(...scr(v)); ctx.stroke(); }
+      }
+      if (it.type !== 'misil' && platform(it).kind === 'sea' && it.kmh) {
         const L = m.len, tail = [[-L * .5, -4], [-L * 2.5, -L * .25], [-L * 2.5, L * .25], [-L * .5, 4]].map(([x, y]) => view([pos[0] + x * Math.sin(h) + y * Math.cos(h), pos[1] + x * Math.cos(h) - y * Math.sin(h), 0.5]));
         if (tail.every(p => p[2] > 2)) { ctx.fillStyle = '#dceae622'; ctx.beginPath(); tail.forEach((p, i) => { const [x, y] = scr(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.fill(); }
       }

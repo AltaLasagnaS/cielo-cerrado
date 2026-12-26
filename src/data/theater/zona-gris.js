@@ -23,6 +23,13 @@ export const SITES = [
   { side: 'tw', type: 'radarTW', name: 'Radar del sur', lon: 120.85, lat: 22.3 },
   { side: 'cn', type: 'radarCN', name: 'Radar de Pingtan', lon: 119.79, lat: 25.5 },
   { side: 'cn', type: 'radarCN', name: 'Radar de Dongshan', lon: 117.4, lat: 23.65 },
+  { side: 'tw', type: 'samTW', name: 'Antiaérea Taipéi', lon: 121.5, lat: 25.02 },
+  { side: 'tw', type: 'samTW', name: 'Antiaérea Taichung', lon: 120.66, lat: 24.2 },
+  { side: 'tw', type: 'samTW', name: 'Antiaérea Kaohsiung', lon: 120.34, lat: 22.65 },
+  { side: 'tw', type: 'costaTW', name: 'Costera norte', lon: 121.05, lat: 25.02 },
+  { side: 'tw', type: 'costaTW', name: 'Costera sur', lon: 120.18, lat: 23.1 },
+  { side: 'cn', type: 'samCN', name: 'HQ-9 Fuzhou', lon: 119.45, lat: 25.9 },
+  { side: 'cn', type: 'samCN', name: 'HQ-9 Xiamen', lon: 118.1, lat: 24.55 },
 ];
 
 /** Buques en el mar al empezar. home: puerto al que vuelven. */

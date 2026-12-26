@@ -6,11 +6,12 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
-### Agregado: campaña «Estrecho 2027» (etapas 1 y 2)
+### Agregado: campaña «Estrecho 2027» (etapas 1 a 3)
 - Modo aparte con consola propia: carta táctica con costas reales y las tres cadenas de islas, vista en perspectiva, fichas y órdenes (mover, patrullar, seguir, volver, radar).
 - Bases y puertos con aviones, combustible y tiempo entre salidas; patrullas fijas que se relevan solas.
 - Niebla de guerra: radar, escucha y vista, con pistas que envejecen. Informes militares y públicos con demora, error y algunos falsos; intercambio con EE. UU. y señales ambiguas sobre su intervención.
-- Todavía no hay combate. No cambia la simulación de defensa aérea.
+- Etapa 3, misión «Primer golpe» (12 h): combate aéreo, antiaérea por capas, salvas antibuque, misiles contra bases (pista cortada, aviones destruidos en tierra), munición limitada, armas libres o restringidas y parte final. Sin calibrar: las probabilidades de impacto son estimaciones.
+- No cambia la simulación de defensa aérea.
 
 ### Corregido (auditoría de interacciones) [sim]
 - La defensa por capas ya no le deja un dron a una batería que no puede actuar (lanzador dañado, trasladándose, sin canales o sin pista).

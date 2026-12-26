@@ -19,7 +19,7 @@ Primeros pasos:
 
 ## Campaña «Estrecho 2027» (en desarrollo)
 
-Botón **Estrecho 2027** en la barra. Escenario ficticio: mandás las fuerzas de Taiwán en la «zona gris» de 2027, con patrullas, sensores, abastecimiento e inteligencia incompleta. Todavía no se combate. Muchos alcances son estimaciones del juego. Ver [investigación](docs/taiwan/INVESTIGACION.md) y [plan](docs/taiwan/PLAN.md).
+Botón **Estrecho 2027** en la barra. Escenario ficticio: mandás las fuerzas de Taiwán en la «zona gris» de 2027, con patrullas, sensores, abastecimiento e inteligencia incompleta. Hay dos misiones: «Zona gris», sin disparos, y «Primer golpe», con combate. Muchos alcances y todas las probabilidades de impacto son estimaciones del juego. Ver [investigación](docs/taiwan/INVESTIGACION.md) y [plan](docs/taiwan/PLAN.md).
 
 ## Qué modela
 

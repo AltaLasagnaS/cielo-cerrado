@@ -3,9 +3,10 @@
 // Solo dibuja lo que el jugador sabe: sus unidades, sus pistas y los informes que le llegaron.
 import { COAST_WIDE, COAST_NEAR, NEAR_BOX } from '../../data/theater/coast.js';
 import { PLACES, CHAINS, MEDIAN_LINE } from '../../data/theater/zona-gris.js';
-import { destination } from '../../physics/geo.js';
+import { destination, distKm } from '../../physics/geo.js';
 import { platform } from '../../sim/theater/world.js';
 import { radarRange } from '../../sim/theater/sensors.js';
+import { WEAPONS } from '../../data/theater/weapons.js';
 
 export const COLORS = { sea: '#0c1a1d', land: '#3a3a28', coast: '#8a8660', grid: '#17302f', tw: '#63d8cf', cn: '#ff7a59', unk: '#f2d98a', nt: '#b9b6a8', amber: '#f2b84b', mute: '#8f8872' };
 const KM_DEG = 111.2;
@@ -145,6 +146,16 @@ export function drawMap(ctx, width, height, w, view, ui) {
       if (to) line(ctx, P, [[u.lon, u.lat], [to.lon, to.lat]], COLORS.tw, [4, 4]);
     }
   }
+  // misiles en vuelo: los propios y los que algún radar propio ya vio
+  for (const s of w.salvos) {
+    if (s.side !== 'tw' && !s.seen) continue;
+    const c = s.side === 'tw' ? COLORS.tw : COLORS.cn, [x, y] = P.xy(s.lon, s.lat);
+    const back = destination(s, (s.hdg || 0) + 180, Math.min(distKm(s, s.origin), view.kmW / 18));
+    line(ctx, P, [[back.lon, back.lat], [s.lon, s.lat]], `${c}99`, WEAPONS[s.weapon].cls === 'sam' ? [2, 2] : []);
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill();
+    if (labels && WEAPONS[s.weapon].cls !== 'aam' && WEAPONS[s.weapon].cls !== 'sam') ctx.fillText(`${s.n}`, x + 4, y - 3);
+  }
+  for (const b of w.bases) if (b.side === 'tw' && b.closedUntil > w.t) { const [x, y] = P.xy(b.lon, b.lat); ctx.strokeStyle = COLORS.cn; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke(); }
   scaleBar(ctx, P, height);
   return P;
 }

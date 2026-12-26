@@ -4,17 +4,25 @@
 import { seeded } from '../../util/rng.js';
 import { PLATFORMS } from '../../data/theater/platforms.js';
 import { BASES, SITES, SHIPS } from '../../data/theater/zona-gris.js';
+import { LOADS, HULL, CN_STOCK } from '../../data/theater/weapons.js';
 
 export const SIDES = { tw: 'Taiwán', cn: 'China', nt: 'Neutral' };
 /** Inicio: 12 de abril de 2027, 06:00 hora de Taipéi. */
 export const START = Date.UTC(2027, 3, 11, 22, 0, 0);
 
-export function createWorld(seed = 1) {
+/** @param {number} [seed] @param {'gris'|'guerra'} [mode] */
+export function createWorld(seed = 1, mode = 'gris') {
   const rng = seeded(seed);
   const w = {
     seed, rng, t: 0, nextId: 1,
+    war: mode === 'guerra', over: false,
+    /** armas: 'restringidas' = solo con orden; la defensa contra misiles siempre actúa */
+    roe: { tw: 'libres', cn: 'libres' },
+    /** @type {any[]} misiles en vuelo */ salvos: [],
+    stock: { ...CN_STOCK },
+    losses: { tw: { air: 0, ships: 0, sites: 0, ground: 0, fired: 0 }, cn: { air: 0, ships: 0, sites: 0, ground: 0, fired: 0 }, civil: 0, intercepted: 0 },
     /** @type {any[]} */ units: [],
-    bases: BASES.map(b => ({ ...b, air: { ...b.air }, ready: [] })),
+    bases: BASES.map(b => ({ ...b, air: { ...b.air }, ready: [], closedUntil: 0, hits: 0 })),
     /** pistas por bando: lo que cada uno cree saber */
     tracks: { tw: new Map(), cn: new Map() }, seq: { tw: 0, cn: 0 },
     /** @type {any[]} */ reports: [],
@@ -36,7 +44,7 @@ export function addUnit(w, type, side, pos, extra = {}) {
   const p = PLATFORMS[type];
   const u = {
     id: w.nextId++, type, side, name: p.name, lon: pos.lon, lat: pos.lat, hdg: 0, kmh: p.kind === 'site' ? 0 : p.kmh,
-    alt: p.alt, n: 1, fuel: 1, radar: p.radarKm > 0, order: null, home: null, dead: false, ...extra,
+    alt: p.alt, n: 1, fuel: 1, hp: HULL[type] || 1, ammo: LOADS[type] && p.kind !== 'air' ? { ...LOADS[type] } : {}, cool: {}, radar: p.radarKm > 0, order: null, home: null, dead: false, ...extra,
   };
   w.units.push(u);
   return u;

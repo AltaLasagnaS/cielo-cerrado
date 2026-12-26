@@ -6,16 +6,21 @@ import { steer, goHome, runMissions, fuelState } from './orders.js';
 import { updateTracks } from './sensors.js';
 import { updateIntel } from './intel.js';
 import { createRed, runRed } from './red.js';
+import { runCombat } from './combat.js';
 import { MEDIAN_LINE } from '../../data/theater/zona-gris.js';
 
 export const STEP = 10;
 
-export function newGame(seed) {
-  const w = createWorld(seed);
+/** Duración de la misión de combate, horas. */
+export const WAR_HOURS = 12;
+
+/** @param {number} [seed] @param {'gris'|'guerra'} [mode] */
+export function newGame(seed, mode = 'gris') {
+  const w = createWorld(seed, mode);
   createRed(w);
   updateTracks(w, 'tw'); updateTracks(w, 'cn');
   w.events.length = 0;
-  note(w, 'Comienza la guardia. China no dispara: vigilá, identificá y no quemes todos los aviones.', 'politica');
+  note(w, w.war ? 'China abrió las hostilidades. Vienen misiles contra las bases: aguantá, cuidá los aviones y golpeá la flota.' : 'Comienza la guardia. China no dispara: vigilá, identificá y no quemes todos los aviones.', 'politica');
   return w;
 }
 
@@ -47,6 +52,10 @@ function arrive(w, u, o) {
   if (o.kind === 'mover') { if (u.side === 'nt') u.dead = true; else if (platform(u).kind === 'air') patrol0(u, o); return; }
   const b = baseById(w, o.base);
   if (platform(u).kind === 'air') {
+    if (b && b.closedUntil > w.t) {   // pista cortada: a otra base
+      const alt = w.bases.filter(x => x.side === u.side && !x.port && x.closedUntil <= w.t).sort((a, c) => distKm(u, a) - distKm(u, c))[0];
+      if (alt) { u.home = alt.id; u.order = { kind: 'volver', base: alt.id, lon: alt.lon, lat: alt.lat }; if (u.side === 'tw') note(w, `${u.name}: pista cortada en ${b.name}, va a ${alt.name}.`, 'alerta'); return; }
+    }
     u.dead = true;
     if (b) { b.air[u.type] = (b.air[u.type] || 0) + u.n; b.ready.push({ type: u.type, n: u.n, at: w.t + b.turn * 60 }); }
   } else { u.fuel = 1; if (u.side === 'tw') note(w, `${u.name} en puerto, reabastecido.`); }
@@ -78,14 +87,16 @@ function intrusions(w) {
 /** Avanza `seconds` de tiempo simulado. Se detiene antes si `stopOnEvent` y hay novedades. */
 export function advance(w, seconds, stopOnEvent = false) {
   let left = seconds;
-  while (left >= STEP) {
+  while (left >= STEP && !w.over) {
     w.t += STEP; left -= STEP;
     runRed(w);
     runMissions(w);
+    if (w.war) runCombat(w, STEP);
     for (const u of w.units) if (!u.dead) { move(w, u, STEP); burn(w, u, STEP); }
     updateTracks(w, 'tw'); updateTracks(w, 'cn');
     updateIntel(w, STEP);
-    intrusions(w);
+    if (!w.war) intrusions(w);
+    if (w.war && w.t >= WAR_HOURS * 3600) { w.over = true; note(w, 'Fin de la misión.', 'politica'); emit(w, 'fin', 'Fin de la misión'); }
     for (const b of w.bases) b.ready = b.ready.filter(r => r.at > w.t);
     w.units = w.units.filter(u => !u.dead);
     if (stopOnEvent && w.events.length) break;
