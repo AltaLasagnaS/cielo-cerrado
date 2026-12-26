@@ -4,22 +4,23 @@
 import { distKm } from '../../physics/geo.js';
 import { fire } from './combat.js';
 import { platform, unitById, baseById, note } from './world.js';
-import { launch, patrol, escort, strike, goHome, ashmRange } from './orders.js';
+import { launch, patrol, escort, strike, sead, goHome, ashmRange } from './orders.js';
+import { ASBM_SITE } from './carriers.js';
 import { WEAPONS } from '../../data/theater/weapons.js';
 
 const FIXED = ['samTW', 'radarTW', 'costaTW'];
 const SAT_PASS = 3 * 3600;   // cada cuánto actualiza lo que cree sobre pistas y baterías
 
 export const newPlan = () => ({ /** @type {any[]} */ queue: [], /** @type {Record<string, number>} */ activity: {},
-  /** cuándo cree que reabre cada pista */ /** @type {Record<string, number>} */ reopen: {}, /** @type {number[]} */ dead: [], nextSat: SAT_PASS, nextCap: 0, nextSead: 600 });
+  /** cuándo cree que reabre cada pista */ /** @type {Record<string, number>} */ reopen: {}, /** @type {number[]} */ dead: [], nextSat: SAT_PASS, nextCap: 0, nextSead: 600, nextJam: 1200 });
 
 /** Lo que China va aprendiendo: actividad por base y daño según el satélite. */
 function learn(w) {
   const p = w.red.plan;
   if (w.t % 600 === 0) for (const tr of w.tracks.cn.values()) {
     if (tr.kind !== 'air' || tr.side !== 'tw' || tr.from) continue;
-    const b = w.bases.filter(x => x.side === 'tw' && !x.port).sort((a, c) => distKm(a, tr) - distKm(c, tr))[0];
-    tr.from = b.id;
+    const b = w.bases.filter(x => x.side === 'tw' && !x.port && !x.ship).sort((a, c) => distKm(a, tr) - distKm(c, tr))[0];
+    tr.from = b?.id || 'nada'; if (!b) continue;
     if (distKm(b, tr) < 90) p.activity[b.id] = (p.activity[b.id] || 0) + 1;
   }
   if (w.t < p.nextSat) return;
@@ -31,7 +32,7 @@ function learn(w) {
 /** Blancos fijos por valor: primero la antiaérea y las pistas que cree abiertas y activas. */
 function targets(w) {
   const p = w.red.plan, out = [];
-  for (const b of w.bases) if (b.side === 'tw' && !b.port && !b.ally && b.id !== 'guam') out.push({ kind: 'base', id: b.id, lon: b.lon, lat: b.lat, v: (p.reopen[b.id] || 0) > w.t + 1800 ? 0.5 : 2.5 + Math.min(2, p.activity[b.id] || 0) });
+  for (const b of w.bases) if (b.side === 'tw' && !b.port && !b.ally && !b.ship && b.id !== 'guam' && (!b.road || p.activity[b.id] >= 1)) out.push({ kind: 'base', id: b.id, lon: b.lon, lat: b.lat, v: (p.reopen[b.id] || 0) > w.t + 1800 ? 0.5 : 2.5 + Math.min(2, p.activity[b.id] || 0) });
   for (const s of w.red.known) if (!p.dead.includes(s.id)) out.push({ kind: 'unit', id: s.id, lon: s.lon, lat: s.lat, v: s.type === 'samTW' ? 3 : 2 });
   return out.map(t => ({ ...t, v: t.v * (0.4 + w.rng() * 1.2) })).sort((a, b) => b.v - a.v);
 }
@@ -68,6 +69,17 @@ export function navalPackage(w) {
   for (const x of go) w.red.plan.queue.push({ ...x, at: w.t + last - x.time });
 }
 
+/** Una pareja de J-16D contra un radar o batería que cree en pie, con caza de escolta. */
+export function seadPackage(w, id) {
+  const list = (w.player === 'cn' ? w.known : w.red.known).filter(k => ['samTW', 'radarTW'].includes(k.type) && (id === undefined ? !w.red.plan.dead.includes(k.id) : k.id === id));
+  const goal = list[Math.floor(w.rng() * list.length)];
+  const u = goal && launch(w, 'fuzhou', 'j16d', 2, 'sead');
+  if (!u) return null;
+  sead(u, goal);
+  const e = launch(w, 'fuzhou', 'j10', 2); if (e) escort(e, u.id);
+  return u;
+}
+
 function run(w, x) {
   if (x.kind === 'misil') { fire(w, { side: 'cn', from: x.from, weapon: x.weapon, n: x.n, target: x.target }); return; }
   const u = launch(w, x.base, x.type, x.n, 'antibuque');
@@ -102,6 +114,8 @@ export function runPlan(w) {
     p.nextSead = w.t + 8 * 3600;
     strikeWave(w, targets(w).filter(t => t.kind === 'unit' && t.lat > 24).slice(0, 3));
   }
+  // guerra electrónica: ciega un radar o batería y le tira antirradiación mientras entran los demás
+  if ((w.rules.strikes || w.landing) && w.t >= p.nextJam && w.mission !== 'm14' && w.mission !== 'm9') { p.nextJam = w.t + (4 + w.rng() * 3) * 3600; seadPackage(w); }
   // alerta temprana siempre en el aire: es la que ve a los buques
   if (w.t >= p.nextCap) {
     p.nextCap = w.t + 1800;
@@ -116,7 +130,7 @@ export const knownSites = w => w.units.filter(u => u.side === 'tw' && !u.ally &&
 
 /** Con bases aliadas en la guerra, también les tira a ellas. */
 export function alliedWave(w) {
-  const b = w.bases.find(x => x.ally), n = Math.min(6, w.stock.df26);
+  const b = w.bases.find(x => x.ally && !x.ship), n = Math.min(6, w.stock.df26);
   if (!b || !n) return;
   w.stock.df26 -= n;
   fire(w, { side: 'cn', from: { lon: 121.5, lat: 28.8 }, weapon: 'df26', n, target: { kind: 'base', id: b.id, lon: b.lon, lat: b.lat } });
@@ -137,9 +151,11 @@ export function watchSites(w) {
 
 /** Misiles del jugador chino desde el continente. Devuelve cuántos salieron. */
 export function launchMissiles(w, target, weapon) {
-  const n = Math.min(weapon === 'cj10' ? 6 : 4, w.stock[weapon] || 0);
+  const from = weapon === 'df21d' ? ASBM_SITE : { lon: 117.6, lat: 25.6 };
+  if (distKm(from, target) > WEAPONS[weapon].km) { note(w, `Está fuera del alcance de los ${WEAPONS[weapon].name}.`, 'alerta'); return 0; }
+  const n = Math.min(weapon === 'cj10' ? 6 : weapon === 'df21d' ? 8 : 4, w.stock[weapon] || 0);
   if (!n) { note(w, 'No quedan misiles de ese tipo.', 'alerta'); return 0; }
   w.stock[weapon] -= n;
-  fire(w, { side: 'cn', from: { lon: 117.6, lat: 25.6 }, weapon, n, target });
+  fire(w, { side: 'cn', from, weapon, n, target });
   return n;
 }

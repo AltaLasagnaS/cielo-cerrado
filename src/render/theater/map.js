@@ -7,9 +7,10 @@ import { PLACES, CHAINS, MEDIAN_LINE } from '../../data/theater/zona-gris.js';
 import { destination, distKm } from '../../physics/geo.js';
 import { platform } from '../../sim/theater/world.js';
 import { radarRange } from '../../sim/theater/sensors.js';
+import { isJamming, jamState } from '../../sim/theater/ew.js';
 import { WEAPONS } from '../../data/theater/weapons.js';
 
-export const COLORS = { sea: '#0c1a1d', land: '#3a3a28', coast: '#8a8660', grid: '#17302f', tw: '#63d8cf', cn: '#ff7a59', unk: '#f2d98a', nt: '#b9b6a8', amber: '#f2b84b', mute: '#8f8872' };
+export const COLORS = { sea: '#0c1a1d', land: '#3a3a28', coast: '#8a8660', grid: '#17302f', tw: '#63d8cf', cn: '#ff7a59', unk: '#f2d98a', nt: '#b9b6a8', amber: '#f2b84b', jam: '#c99bff', mute: '#8f8872' };
 const KM_DEG = 111.2;
 
 const unpack = ring => { const out = new Float32Array(ring.length); let x = 0, y = 0; for (let i = 0; i < ring.length; i += 2) { x += ring[i]; y += ring[i + 1]; out[i] = x / 200; out[i + 1] = y / 200; } return out; };
@@ -79,7 +80,8 @@ export function pickables(w, P) {
   const out = [];
   const add = (type, id, lon, lat) => { const [x, y] = P.xy(lon, lat); out.push({ type, id, x, y }); };
   for (const r of w.reports) if (r.arrived && r.status === 'sin confirmar') add('report', r.id, r.lon, r.lat);
-  for (const b of w.bases) if (b.side === 'tw' || w.player === 'cn') add('base', b.id, b.lon, b.lat);
+  // un portaaviones se toca como buque, no como base: el enemigo solo existe como contacto
+  for (const b of w.bases) if (!b.ship && (b.side === 'tw' || w.player === 'cn')) add('base', b.id, b.lon, b.lat);
   for (const k of w.known || []) add('site', k.id, k.lon, k.lat);
   for (const [id, tr] of w.tracks[w.player]) add('track', id, tr.lon, tr.lat);
   for (const u of w.units) if (u.side === w.player) add('unit', u.id, u.lon, u.lat);
@@ -138,6 +140,7 @@ export function drawMap(ctx, width, height, w, view, ui) {
   beaches(ctx, P, w);
   // bases propias y enemigas conocidas
   for (const bs of w.bases) {
+    if (bs.ship) continue;
     const [x, y] = P.xy(bs.lon, bs.lat); ctx.strokeStyle = bs.side === 'tw' ? COLORS.tw : COLORS.cn; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(x - 5, y + 4); ctx.lineTo(x, y - 5); ctx.lineTo(x + 5, y + 4); ctx.closePath(); ctx.stroke();
     if (ui.sel?.type === 'base' && ui.sel.id === bs.id) { ctx.strokeStyle = COLORS.amber; ctx.strokeRect(x - 9, y - 9, 18, 18); }
@@ -149,7 +152,7 @@ export function drawMap(ctx, width, height, w, view, ui) {
     const km = radarRange(u, { type: 'j16', alt: 9000, side: 'cn' });
     if (km > 0) ring(ctx, P, u, km, big ? mine : `${mine}2e`, big ? [] : [3, 5]);
   }
-  for (const m of view.kmW > 3000 ? [] : w.missions) { ring(ctx, P, m, m.radius, '#f2b84b88', [3, 3]); }
+  for (const m of view.kmW > 3000 ? [] : w.missions.filter(m => !m.foe)) { ring(ctx, P, m, m.radius, '#f2b84b88', [3, 3]); }
 
   // informes: marca con su círculo de error
   for (const r of view.kmW > 3000 ? [] : w.reports) {
@@ -168,7 +171,7 @@ export function drawMap(ctx, width, height, w, view, ui) {
   }
   for (const [name, x, y] of places) names.push([5, name, x - 5, y + 2, COLORS.mute]);
   for (const b of w.landing?.beaches || []) if (CELL_KM * P.k > 5) { const [x, y] = P.xy(b.lon, b.lat); names.push([1, b.name, x, y, COLORS.amber]); }
-  for (const m of w.missions) { const [x, y] = P.xy(m.lon, m.lat); names.push([4, m.name, x - 10, y, COLORS.amber]); }
+  for (const m of w.missions.filter(m => !m.foe)) { const [x, y] = P.xy(m.lon, m.lat); names.push([4, m.name, x - 10, y, COLORS.amber]); }
   for (const k of w.known || []) {
     const [x, y] = P.xy(k.lon, k.lat), sel = ui.sel?.type === 'site' && ui.sel.id === k.id;
     symbol(ctx, x, y, 'tw', 'site', null, sel); L.block(x, y, 6);
@@ -189,6 +192,9 @@ export function drawMap(ctx, width, height, w, view, ui) {
     symbol(ctx, x, y, u.side, platform(u).kind, u.hdg, sel);
     if (labels && (sel || platform(u).kind === 'sea' || view.kmW < 700)) names.push([sel ? 0 : 2, u.name.split(' (')[0], x, y, mine]);
     L.block(x, y, 6);
+    // interferencia: arco violeta para el que la emite, punto violeta para el radar que la sufre
+    if (w.war && isJamming(u)) { ctx.strokeStyle = COLORS.jam; ctx.lineWidth = 1.4; for (const r of [11, 15]) { ctx.beginPath(); ctx.arc(x, y, r, -0.6, 0.6); ctx.stroke(); } }
+    else if (w.war && u.radar && (jamState(w, u)?.left ?? 1) < 0.6) { ctx.fillStyle = COLORS.jam; ctx.fillRect(x + 6, y + 4, 5, 5); }
     if (sel && u.order) {
       const o = u.order, to = o.kind === 'seguir' ? w.tracks[w.player].get(o.target) : o;
       if (to) line(ctx, P, [[u.lon, u.lat], [to.lon, to.lat]], mine, [4, 4]);
@@ -206,7 +212,7 @@ export function drawMap(ctx, width, height, w, view, ui) {
     ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill();
     if (labels && WEAPONS[s.weapon].cls !== 'aam' && WEAPONS[s.weapon].cls !== 'sam') ctx.fillText(`${s.n}`, x + 4, y - 3);
   }
-  for (const b of w.bases) if ((b.side === 'tw' || w.player === 'cn') && b.closedUntil > w.t) { const [x, y] = P.xy(b.lon, b.lat); ctx.strokeStyle = COLORS.cn; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke(); }
+  for (const b of w.bases) if ((b.ship ? b.side === w.player : b.side === 'tw' || w.player === 'cn') && b.closedUntil > w.t) { const [x, y] = P.xy(b.lon, b.lat); ctx.strokeStyle = COLORS.cn; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke(); }
   scaleBar(ctx, P, height);
   return P;
 }

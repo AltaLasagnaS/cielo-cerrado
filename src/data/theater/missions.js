@@ -32,7 +32,7 @@ export const MISSIONS = {
     goals: ['Terminar con 28 cazas o más en Hualien', 'Perder como mucho 10 aviones en tierra'] },
   m10: { n: 10, title: 'La travesía', hours: 14, war: true, raids: true, strikes: false, bombers: true, landing: 'norte',
     brief: 'La flota anfibia sale de Fujian hacia las playas del norte. Cada buque hundido en el estrecho son tropas que no llegan.',
-    goals: ['Hundir 12 batallones embarcados o más', 'Perder como mucho tres buques de guerra'] },
+    goals: ['Hundir 20 batallones embarcados o más', 'Perder como mucho tres buques de guerra'] },
   m11: { n: 11, title: 'Las playas del norte', hours: 48, war: true, raids: true, strikes: false, bombers: true, landing: 'norte',
     brief: 'Ya están en las playas. Cortales el transporte y mandá la reserva donde haga falta antes de que avancen tierra adentro.',
     goals: ['Que ninguna cabecera pase de 2 casillas', 'Hundir 10 batallones embarcados o más'] },
@@ -57,11 +57,23 @@ export const CHINA = {
   c3: { n: 0, player: 'cn', title: 'China: golpe de apertura', hours: 8, war: true, raids: false, strikes: false, bombers: false,
     brief: 'Tenés los misiles del primer día. Tocá una base taiwanesa para lanzar. Cuidá el inventario: no hay reposición.',
     goals: ['Destruir 14 aviones en tierra o más', 'Dejar cortadas 3 bases al mismo tiempo, alguna vez'] },
+  c4: { n: 0, player: 'cn', title: 'China: cegar la isla', hours: 10, war: true, raids: false, strikes: false, bombers: false,
+    brief: 'Tenés aviones de guerra electrónica J-16D y pocos misiles balísticos. Los J-16D acortan el alcance de los radares que tienen enfrente y tiran misiles que siguen la emisión. Si el radar se apaga, el misil se pierde, pero mientras tanto la isla no ve.',
+    goals: ['Dejar fuera de servicio 4 de los 5 radares y baterías antiaéreas a la vez', 'Perder como mucho 18 aviones'] },
+  c5: { n: 0, player: 'cn', title: 'China: el bloqueo', hours: 36, war: true, raids: false, strikes: false, bombers: false, surface: false,
+    brief: 'Mandás los submarinos. Ocho mercantes intentan llegar a Kaohsiung y Su-ao con escolta y aviones antisubmarinos. Hay un campo minado propio frente a Kaohsiung. Despacio oís más y te oyen menos.',
+    goals: ['Hundir 4 de los 8 mercantes', 'Perder como mucho tres submarinos'] },
+  c6: { n: 0, player: 'cn', title: 'China: duelo de portaaviones', hours: 24, war: true, raids: false, strikes: false, bombers: false, surface: false,
+    brief: 'Un grupo de portaaviones estadounidense avanza por el mar de Filipinas. Tenés al Shandong, al Fujian y pocos balísticos antibuque DF-21D, que solo aciertan si sabés dónde está el blanco en ese momento. El satélite lo ubica cada 90 minutos, con 25 km de error.',
+    goals: ['Dejar sin cubierta al portaaviones estadounidense', 'Conservar al menos un portaaviones operando'] },
 };
 /** Práctica libre, fuera de la campaña. */
 export const FREE = {
   gris: { n: 0, title: 'Zona gris libre', hours: 0, war: false, raids: true, strikes: false, bombers: false, brief: '', goals: [] },
   guerra: { n: 0, title: 'Primer golpe', hours: 12, war: true, raids: true, strikes: true, bombers: true, brief: '', goals: [] },
+  pacifico: { n: 0, title: 'Duelo de portaaviones', hours: 24, war: true, raids: false, strikes: false, bombers: false, surface: false,
+    brief: 'Mandás un grupo de portaaviones estadounidense contra el Shandong y el Fujian, a tiro de los balísticos antibuque del continente.',
+    goals: ['Dejar sin cubierta a un portaaviones chino', 'Que tu portaaviones siga operando'] },
 };
 export const GAS_START = 10;     // días de gas al empezar (CSIS: ~10 días sin reposición)
 export const GAS_PER_SHIP = 1.5; // días que aporta cada metanero que llega (diseño del juego)

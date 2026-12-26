@@ -58,7 +58,9 @@ Pantalla fija en paneles, como los simuladores de fines de los 90:
 
 **Segunda tanda (mejoras):** la computadora china tiene un plan (oleadas que llegan juntas, paquetes contra buques con escolta, cobertura de la flota, blancos elegidos con lo que cree saber); la munición sale de un depósito que se arrastra entre misiones; Kadena, Ishigaki y Batanes están en la carta cuando corresponde; la misión en curso se guarda sola; hay un oficial de guardia que aconseja y un análisis final con causas. **Contra CSIS, de nuevo:** misión 11 en automático con EE. UU. y Japón, 5 corridas: la invasión fracasa en las 5 y se pierden los 24 transportes. Es algo más favorable a Taiwán que el ~90 % de CSIS, y sigue siendo un ajuste de diseño, no una validación.
 
-**Falta:** pérdidas aliadas en tierra comparables a las de CSIS (allá son la mayoría), portaaviones, guerra electrónica y ciberataques, y más misiones del lado chino.
+**Tercera tanda (fuentes, portaaviones y guerra electrónica):** la defensa de buques, las pistas y el LRASM se recalibraron con fuentes; hay portaaviones de los tres lados que importan (Shandong, Fujian, uno de EE. UU.), interferencia, misiles antirradiación, dos pistas de ruta, tres misiones chinas más (cegar la isla, bloqueo, duelo de portaaviones) y un duelo del lado estadounidense en práctica libre. El cruce de estudios y la lista de páginas por leer están en [INVESTIGACION.md §9](INVESTIGACION.md). **Contra CSIS, tercera medición:** misión 11 en automático con EE. UU. y Japón, 5 corridas: la invasión fracasa en las 5 y se hunden de 21 a 23 de los 24 transportes (93 %, contra ~90 % en CSIS). Sigue siendo un ajuste buscado, no una validación.
+
+**Falta:** pérdidas aliadas en tierra comparables a las de CSIS (allá son la mayoría; acá, muy pocas, porque las misiones duran horas y Kadena recibe pocos misiles), ciberataques, reabastecimiento en vuelo y leer las fuentes pendientes.
 
 Cada etapa termina en algo que se puede abrir y probar.
 

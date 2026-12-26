@@ -4,6 +4,7 @@
 //   pero con una posición muy imprecisa. Identificación: cerca y con radar, o a la vista.
 import { distKm, horizonKm, destination } from '../../physics/geo.js';
 import { platform, note, emit, clockText } from './world.js';
+import { jammers, jamFactor, isJamming } from './ew.js';
 
 const SWEEP_AIR_M = 3;   // altura mínima de un blanco de superficie para el horizonte
 export const LEVELS = ['sin identificar', 'clasificado', 'identificado'];
@@ -18,8 +19,10 @@ export function radarRange(s, t) {
 /** Alcance de escucha (km) de `s` sobre las emisiones de `t`. */
 export function esmRange(s, t) {
   const ps = platform(s), pt = platform(t);
-  if (!ps.esm || !t.radar || !pt.radarKm) return 0;
-  return Math.min(pt.radarKm * 1.3, horizonKm(s.alt || SWEEP_AIR_M, t.alt || SWEEP_AIR_M) * 1.15);
+  // un interferidor se delata: se lo oye desde más lejos que a un radar
+  const loud = isJamming(t) ? 450 : t.radar ? pt.radarKm * 1.3 : 0;
+  if (!ps.esm || !loud) return 0;
+  return Math.min(loud, horizonKm(s.alt || SWEEP_AIR_M, t.alt || SWEEP_AIR_M) * 1.15);
 }
 
 const speedRatio = u => (u.kmh || 0) / Math.max(1, platform(u).kmh);
@@ -33,7 +36,7 @@ export function sonarRange(s, t) {
 }
 
 /** Mejor observación de la unidad `t` por el bando `side`, o null. */
-function observe(w, side, sensors, t) {
+function observe(w, side, sensors, t, noise) {
   let best = null;
   const tk = platform(t).kind;
   for (const s of sensors) {
@@ -47,7 +50,8 @@ function observe(w, side, sensors, t) {
       if (o && (!best || o.level > best.level || (o.level === best.level && o.err < best.err))) best = o;
       continue;
     }
-    const rr = radarRange(s, t);
+    let rr = radarRange(s, t);
+    if (noise.length && d <= rr) rr *= jamFactor(noise, s, t);
     if (d <= rr) o = { how: 'radar', err: 0.5 + d * 0.005, level: d <= Math.min(rr * 0.35, 60) ? 1 : 0, by: s };
     if (d <= (platform(t).kind === 'air' ? 18 : 22) && s.alt >= 0 && platform(s).kind !== 'site') o = { how: 'vista', err: 0.2, level: 2, by: s };
     if (!o && d <= esmRange(s, t)) o = { how: 'escucha', err: 8 + d * 0.08, level: 1, by: s };
@@ -61,10 +65,11 @@ const TRACK_NAMES = { air: 'A', sea: 'S', site: 'T', sub: 'U' };
 /** Actualiza las pistas de un bando. */
 export function updateTracks(w, side) {
   const tracks = w.tracks[side];
-  const sensors = w.units.filter(u => u.side === side && !u.dead && (platform(u).radarKm > 0 || platform(u).sonarKm));
+  const noise = jammers(w, side === 'tw' ? 'cn' : 'tw');
+  const sensors = w.units.filter(u => u.side === side && !u.dead && (platform(u).radarKm > 0 || platform(u).sonarKm || platform(u).esm));
   for (const t of w.units) {
     if (t.side === side || t.dead || platform(t).kind === 'site') continue;
-    const o = observe(w, side, sensors, t);
+    const o = observe(w, side, sensors, t, noise);
     let tr = tracks.get(t.id);
     if (!o) continue;
     const jitter = () => destination(t, w.rng() * 360, w.rng() * o.err * 0.6);

@@ -3,7 +3,7 @@
 import { watchSites } from './plan.js';
 import { distKm, destination } from '../../physics/geo.js';
 import { platform, baseById, note, emit, createWorld } from './world.js';
-import { steer, goHome, runMissions, fuelState } from './orders.js';
+import { steer, goHome, runMissions, fuelState, canLand } from './orders.js';
 import { updateTracks } from './sensors.js';
 import { updateIntel } from './intel.js';
 import { createRed, runRed } from './red.js';
@@ -12,6 +12,8 @@ import { setupMission, runMission } from './mission.js';
 import { runMines } from './mines.js';
 import { runLanding } from './landing.js';
 import { runLogistics } from './logistics.js';
+import { runCarriers } from './carriers.js';
+import { runEw } from './ew.js';
 import { MEDIAN_LINE } from '../../data/theater/zona-gris.js';
 
 export const STEP = 10;
@@ -57,11 +59,11 @@ function arrive(w, u, o) {
   const b = baseById(w, o.base);
   if (platform(u).kind === 'air') {
     if (b && b.closedUntil > w.t) {   // pista cortada: a otra base
-      const alt = w.bases.filter(x => x.side === u.side && !x.port && x.closedUntil <= w.t).sort((a, c) => distKm(u, a) - distKm(u, c))[0];
+      const alt = w.bases.filter(x => x.side === u.side && canLand(x, u.type) && x.closedUntil <= w.t).sort((a, c) => distKm(u, a) - distKm(u, c))[0];
       if (alt) { u.home = alt.id; u.order = { kind: 'volver', base: alt.id, lon: alt.lon, lat: alt.lat }; if (u.side === w.player) note(w, `${u.name}: pista cortada en ${b.name}, va a ${alt.name}.`, 'alerta'); return; }
     }
     u.dead = true;
-    if (b) { b.air[u.type] = (b.air[u.type] || 0) + u.n; b.ready.push({ type: u.type, n: u.n, at: w.t + b.turn * 60 }); if (u.side === 'tw' && !b.ally && u.ammo.harpoon) w.depot.harpoon += u.ammo.harpoon; }
+    if (b) { b.air[u.type] = (b.air[u.type] || 0) + u.n; b.ready.push({ type: u.type, n: u.n, at: w.t + b.turn * 60 }); for (const k of Object.keys(b.arms || {})) b.arms[k] += u.ammo[k] || 0; if (u.side === 'tw' && !b.ally && u.ammo.harpoon) w.depot.harpoon += u.ammo.harpoon; }
   } else { u.fuel = 1; if (u.side === w.player) note(w, `${u.name} en puerto, reabastecido.`); }
 }
 // un avión que llega a su destino queda orbitando
@@ -106,6 +108,7 @@ export function advance(w, seconds, stopOnEvent = false) {
       if (platform(u).snorkel) u.snorkeling = (w.t + u.id * 3700) % (8 * 3600) < 40 * 60;
       move(w, u, STEP); burn(w, u, STEP);
     }
+    runCarriers(w); runEw(w);
     if (w.mines.length) runMines(w, STEP);
     runLanding(w, STEP);
     updateTracks(w, 'tw'); updateTracks(w, 'cn');

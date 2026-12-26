@@ -32,7 +32,7 @@ function model(type) {
       { c: shade(c, .85), p: [[2 * s, 0, 0], [-4 * s, -8 * s, 0], [-6 * s, -8 * s, 0], [-4 * s, 0, 0], [-6 * s, 8 * s, 0], [-4 * s, 8 * s, 0]] },
       { c: shade(c, .7), p: [[-5 * s, 0, 0], [-8 * s, 0, 3.5 * s], [-8.5 * s, 0, 0]] },
     ];
-    if (type === 'e2k' || type === 'kj500') faces.push({ c: '#d0d4cc', p: [[-3 * s, -5, 5 * s], [3, -3, 5 * s], [3, 4, 5 * s], [-3 * s, 5, 5 * s]] });
+    if (['e2k', 'kj500', 'e2d', 'kj600'].includes(type)) faces.push({ c: '#d0d4cc', p: [[-3 * s, -5, 5 * s], [3, -3, 5 * s], [3, 4, 5 * s], [-3 * s, 5, 5 * s]] });
     return { faces, len: 18 * s };
   }
   if (type === 'misil') return { faces: [{ c: '#e8e4d0', p: [[5, 0, 0], [-4, -0.5, 0], [-4, 0.5, 0]] }, { c: '#c9c5b0', p: [[-2, 0, 0], [-4, -1.6, 0], [-4, 1.6, 0]] }], len: 9 };
@@ -40,7 +40,12 @@ function model(type) {
   if (p.kind === 'site') return { faces: [...box(-20, 20, -20, 20, 0, 14, '#77745c'), ...box(-8, 8, -14, 14, 14, 34, GREY)], len: 40 };
   if (type === 'carguero') return { faces: [...hull(220, 32, '#7d8a8c'), ...box(-60, 60, -12, 12, 8, 20, '#8c5f45'), ...box(-95, -75, -12, 12, 8, 34, '#cfd2c8')], len: 220 };
   if (type === 'milicia') return { faces: [...hull(45, 9, '#6f6a58'), ...box(-14, -2, -3, 3, 8, 16, '#b8b09a')], len: 45 };
-  const len = { kidd: 172, t055: 180, t052d: 157, kang: 125, t054a: 134, tuo: 60, ccg: 100 }[type] || 120, c = type === 'ccg' ? '#cfd6d8' : GREY;
+  if (p.role === 'portaaviones') {
+    // cubierta corrida con la isla a estribor; los chinos llevan rampa solo en el Shandong
+    const l = type === 'cvn' ? 333 : 316, b = l * .115;
+    return { faces: [...hull(l, l / 8, GREY), ...box(-l * .48, l * .46, -b, b, 8, 21, '#5d686a'), ...(type === 'shandong' ? [{ c: '#6b7779', p: [[l * .46, -b * .6, 21], [l * .5, -b * .4, 30], [l * .5, b * .4, 30], [l * .46, b * .6, 21]] }] : []), ...box(-l * .1, l * .06, -b * .98, -b * .7, 21, 44, GREY), ...box(-l * .03, l * .0, -b * .9, -b * .8, 44, 60, '#566264')], len: l };
+  }
+  const len = { burke: 155, kidd: 172, t055: 180, t052d: 157, kang: 125, t054a: 134, tuo: 60, ccg: 100 }[type] || 120, c = type === 'ccg' ? '#cfd6d8' : GREY;
   return { faces: [...hull(len, len / 8.5, c), ...box(-len * .12, len * .12, -len * .045, len * .045, 8, 24, c), ...box(-len * .3, -len * .18, -len * .04, len * .04, 8, 18, c), ...box(-2, 2, -1.5, 1.5, 24, 44, '#566264'), ...box(len * .24, len * .29, -3, 3, 8, 13, '#7b8789')], len };
 }
 

@@ -3,7 +3,7 @@
 import { seeded } from '../../util/rng.js';
 
 /** Subirla cuando cambie la forma del mundo: las partidas viejas se descartan en vez de romperse. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** @param {any} w @returns {string} */
 export function saveWorld(w) {
