@@ -2,10 +2,12 @@
 // La campaña entre misiones: pérdidas que se arrastran, gas, ánimo, tensión, aliados, decisiones y finales.
 import { GAS_START, GAS_PER_SHIP, DAYS_BETWEEN, MISSIONS } from '../../data/theater/missions.js';
 import { DECISIONS } from '../../data/theater/politics.js';
+import { DEPOT, ALLIED_SUPPLY, HOME_SUPPLY } from '../../data/theater/logistics.js';
+import { depotAfter } from './logistics.js';
 import { evaluate } from './mission.js';
 
 export const newCampaign = () => ({ next: 1, gas: GAS_START, morale: 60, tension: 10, us: 35, usIn: false, japan: false, reserve: 0, dispersed: false,
-  lostAir: {}, lostShips: [], sharing: 1, done: [], failed: [], decided: [], ending: null });
+  lostAir: {}, lostShips: [], depot: { ...DEPOT }, sharing: 1, done: [], failed: [], decided: [], ending: null });
 
 /** ¿Hay una decisión pendiente antes de la próxima misión? */
 export const pendingDecision = camp => !camp.ending && DECISIONS[camp.next] && !camp.decided.includes(camp.next) ? DECISIONS[camp.next] : null;
@@ -44,13 +46,18 @@ export function carryOver(camp, w, accept = false) {
   for (const { key, n } of w.startAir) { const t = key.split(':')[1]; start[t] = (start[t] || 0) + n; }
   for (const [t, n] of Object.entries(start)) {
     let lost = Math.max(0, n - (have[t] || 0));
-    // se anotan contra las bases que los tenían
-    for (const { key, n: had } of w.startAir) {
-      if (!lost || key.split(':')[1] !== t || key.startsWith('guam:')) continue;
-      const k = Math.min(lost, had); next.lostAir[key] = (next.lostAir[key] || 0) + k; lost -= k;
+    // se anotan contra la base de cada baja; lo que no se sepa, contra las que todavía tenían
+    const bases = w.startAir.filter(s => s.key.split(':')[1] === t && !s.key.startsWith('guam:'));
+    const here = key => w.kills.filter(k => k.side === 'tw' && `${k.home}:${k.type}` === key).reduce((s, k) => s + k.n, 0);
+    const left = Object.fromEntries(bases.map(b => [b.key, b.n]));
+    for (const want of [here, () => Infinity]) for (const { key } of bases) {
+      const k = Math.min(lost, left[key], want(key));
+      if (k > 0) { next.lostAir[key] = (next.lostAir[key] || 0) + k; left[key] -= k; lost -= k; }
     }
   }
   for (const name of w.sunk) if (!next.lostShips.includes(name)) next.lostShips.push(name);
+  next.depot = depotAfter(w);
+  for (const k of Object.keys(DEPOT)) next.depot[k] = Math.min(DEPOT[k], Math.round((next.depot[k] || 0) + DEPOT[k] * HOME_SUPPLY + (camp.usIn ? ALLIED_SUPPLY[k] || 0 : 0)));
   next.next = w.n + 1;
   next.sharing = Math.max(w.us.sharing, camp.usIn ? 3 : 0);
   if (!next.done.includes(w.mission)) next.done.push(w.mission);

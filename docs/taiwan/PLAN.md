@@ -54,7 +54,11 @@ Pantalla fija en paneles, como los simuladores de fines de los 90:
 
 ## Etapas
 
-**Estado:** E1 a E8 tienen una primera versión jugable: 14 misiones, decisiones, siete finales y tres misiones del lado chino. **Contra CSIS:** jugando la misión 11 en automático con EE. UU. y Japón adentro (5 corridas), se hunden de 21 a 24 de los 24 transportes y la invasión fracasa en 4 de 5; CSIS da ~90 % de la flota anfibia perdida y fracaso. Los parámetros se ajustaron para llegar a ese orden, así que es una coincidencia buscada, no una validación; además la misión dura 2 días y el juego de CSIS, semanas. Falta: IA china con un plan propio, Japón y Filipinas como fuerzas en el mapa, reabastecimiento de munición y guardar una misión a medias.
+**Estado:** E1 a E8 tienen una primera versión jugable: 14 misiones, decisiones, siete finales y tres misiones del lado chino. **Contra CSIS:** jugando la misión 11 en automático con EE. UU. y Japón adentro (5 corridas), se hunden de 21 a 24 de los 24 transportes y la invasión fracasa en 4 de 5; CSIS da ~90 % de la flota anfibia perdida y fracaso. Los parámetros se ajustaron para llegar a ese orden, así que es una coincidencia buscada, no una validación; además la misión dura 2 días y el juego de CSIS, semanas. Esa medición es de la primera versión.
+
+**Segunda tanda (mejoras):** la computadora china tiene un plan (oleadas que llegan juntas, paquetes contra buques con escolta, cobertura de la flota, blancos elegidos con lo que cree saber); la munición sale de un depósito que se arrastra entre misiones; Kadena, Ishigaki y Batanes están en la carta cuando corresponde; la misión en curso se guarda sola; hay un oficial de guardia que aconseja y un análisis final con causas. **Contra CSIS, de nuevo:** misión 11 en automático con EE. UU. y Japón, 5 corridas: la invasión fracasa en las 5 y se pierden los 24 transportes. Es algo más favorable a Taiwán que el ~90 % de CSIS, y sigue siendo un ajuste de diseño, no una validación.
+
+**Falta:** pérdidas aliadas en tierra comparables a las de CSIS (allá son la mayoría), portaaviones, guerra electrónica y ciberataques, y más misiones del lado chino.
 
 Cada etapa termina en algo que se puede abrir y probar.
 

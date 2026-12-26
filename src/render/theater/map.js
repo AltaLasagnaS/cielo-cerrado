@@ -80,9 +80,27 @@ export function pickables(w, P) {
   const add = (type, id, lon, lat) => { const [x, y] = P.xy(lon, lat); out.push({ type, id, x, y }); };
   for (const r of w.reports) if (r.arrived && r.status === 'sin confirmar') add('report', r.id, r.lon, r.lat);
   for (const b of w.bases) if (b.side === 'tw' || w.player === 'cn') add('base', b.id, b.lon, b.lat);
+  for (const k of w.known || []) add('site', k.id, k.lon, k.lat);
   for (const [id, tr] of w.tracks[w.player]) add('track', id, tr.lon, tr.lat);
   for (const u of w.units) if (u.side === w.player) add('unit', u.id, u.lon, u.lat);
   return out;
+}
+
+/** Escribe rótulos sin que se pisen: prueba cuatro lugares y, si no entra, no lo pone (salvo force). */
+function labeler(ctx) {
+  /** @type {number[][]} */ const used = [];
+  const free = r => !used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1]);
+  return {
+    block: (x, y, r) => { used.push([x - r, y - r, x + r, y + r]); },
+    put(text, x, y, color, force = false) {
+      const wd = ctx.measureText(text).width;
+      const spots = [[x + 10, y - 6], [x + 10, y + 12], [x - 10 - wd, y - 6], [x - 10 - wd, y + 12]];
+      const at = spots.find(([a, b]) => free([a, b - 9, a + wd, b + 2])) || (force ? spots[0] : null);
+      if (!at) return;
+      used.push([at[0], at[1] - 9, at[0] + wd, at[1] + 2]);
+      ctx.fillStyle = color; ctx.fillText(text, at[0], at[1]);
+    },
+  };
 }
 
 /** Casillas tierra adentro de cada playa: coral hasta donde avanzó China. */
@@ -93,8 +111,6 @@ function beaches(ctx, P, w) {
       if (b.cn > 0 && i <= b.cells) { ctx.fillStyle = `${COLORS.cn}cc`; ctx.fillRect(x - s / 2, y - s / 2, s, s); }
       ctx.strokeStyle = COLORS.amber; ctx.lineWidth = 0.8; ctx.strokeRect(x - s / 2, y - s / 2, s, s);
     }
-    const [x, y] = P.xy(b.lon, b.lat);
-    if (CELL_KM * P.k > 5) { ctx.fillStyle = COLORS.amber; ctx.fillText(b.name, x - 30, y - 8); }
   }
 }
 
@@ -113,9 +129,10 @@ export function drawMap(ctx, width, height, w, view, ui) {
   if (view.kmW > 2000) for (const c of CHAINS) { line(ctx, P, c.pts, c.n === '1ª' ? COLORS.amber : c.n === '2ª' ? '#c99bff' : '#8fb4ff', [5, 4], 1.4); const [x, y] = P.xy(...c.pts[1]); ctx.fillStyle = COLORS.amber; ctx.font = '600 11px "IBM Plex Mono",monospace'; ctx.fillText(c.n, x + 5, y); }
 
   ctx.font = '10px "IBM Plex Mono",monospace';
+  /** @type {[string,number,number][]} */ const places = [];
   for (const [name, lon, lat] of PLACES) {
     if (view.kmW > 2500 && !['Guam', 'Okinawa', 'Manila', 'Tokio', 'Palaos', 'Iwo Jima', 'Wake', 'Shanghái'].includes(String(name))) continue;
-    const [x, y] = P.xy(lon, lat); ctx.fillStyle = COLORS.mute; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); ctx.fillText(String(name), x + 5, y + 3);
+    const [x, y] = P.xy(lon, lat); ctx.fillStyle = COLORS.mute; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); if (view.kmW > 3000) ctx.fillText(String(name), x + 5, y + 3); else places.push([String(name), x, y]);
   }
   const mine = w.player === 'cn' ? COLORS.cn : COLORS.tw, enemy = w.player === 'cn' ? COLORS.tw : COLORS.cn;
   beaches(ctx, P, w);
@@ -132,7 +149,7 @@ export function drawMap(ctx, width, height, w, view, ui) {
     const km = radarRange(u, { type: 'j16', alt: 9000, side: 'cn' });
     if (km > 0) ring(ctx, P, u, km, big ? mine : `${mine}2e`, big ? [] : [3, 5]);
   }
-  for (const m of view.kmW > 3000 ? [] : w.missions) { ring(ctx, P, m, m.radius, '#f2b84b88', [3, 3]); const [x, y] = P.xy(m.lon, m.lat); ctx.fillStyle = COLORS.amber; ctx.fillText(m.name, x - 20, y - 4); }
+  for (const m of view.kmW > 3000 ? [] : w.missions) { ring(ctx, P, m, m.radius, '#f2b84b88', [3, 3]); }
 
   // informes: marca con su círculo de error
   for (const r of view.kmW > 3000 ? [] : w.reports) {
@@ -140,6 +157,7 @@ export function drawMap(ctx, width, height, w, view, ui) {
     ring(ctx, P, r, r.err, ui.sel?.type === 'report' && ui.sel.id === r.id ? COLORS.amber : '#f2d98a55', [2, 4]);
     const [x, y] = P.xy(r.lon, r.lat); ctx.fillStyle = COLORS.unk; ctx.fillText(`?${r.grade}`, x - 6, y + 3);
   }
+  const L = labeler(ctx); /** @type {[number,string,number,number,string][]} */ const names = [];
   const labels = view.kmW < 1600;
   if (view.kmW > 3000) {
     const dot = (p, c) => { const [x, y] = P.xy(p.lon, p.lat); ctx.fillStyle = c; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); };
@@ -148,11 +166,20 @@ export function drawMap(ctx, width, height, w, view, ui) {
     scaleBar(ctx, P, height);
     return P;
   }
+  for (const [name, x, y] of places) names.push([5, name, x - 5, y + 2, COLORS.mute]);
+  for (const b of w.landing?.beaches || []) if (CELL_KM * P.k > 5) { const [x, y] = P.xy(b.lon, b.lat); names.push([1, b.name, x, y, COLORS.amber]); }
+  for (const m of w.missions) { const [x, y] = P.xy(m.lon, m.lat); names.push([4, m.name, x - 10, y, COLORS.amber]); }
+  for (const k of w.known || []) {
+    const [x, y] = P.xy(k.lon, k.lat), sel = ui.sel?.type === 'site' && ui.sel.id === k.id;
+    symbol(ctx, x, y, 'tw', 'site', null, sel); L.block(x, y, 6);
+    if (labels) names.push([sel ? 0 : 3, k.name, x, y, COLORS.tw]);
+  }
   for (const [id, tr] of w.tracks[w.player]) {
     const [x, y] = P.xy(tr.lon, tr.lat), old = w.t - tr.seen > 60;
     ctx.globalAlpha = old ? 0.45 : 1;
     symbol(ctx, x, y, tr.side, tr.kind, tr.hdg, ui.sel?.type === 'track' && ui.sel.id === id);
-    if (labels) { ctx.fillStyle = tr.side === 'cn' ? COLORS.cn : tr.side === 'tw' ? COLORS.tw : COLORS.unk; ctx.fillText(tr.code, x + 10, y - 6); }
+    if (labels) names.push([ui.sel?.type === 'track' && ui.sel.id === id ? 0 : tr.kind === 'sub' ? 1 : 3, tr.code, x, y, tr.side === 'cn' ? COLORS.cn : tr.side === 'tw' ? COLORS.tw : COLORS.unk]);
+    L.block(x, y, 6);
     if (tr.how === 'escucha') ring(ctx, P, tr, tr.err, '#ff7a5944', [2, 3]);
     ctx.globalAlpha = 1;
   }
@@ -160,12 +187,16 @@ export function drawMap(ctx, width, height, w, view, ui) {
     if (u.side !== w.player) continue;
     const [x, y] = P.xy(u.lon, u.lat), sel = ui.sel?.type === 'unit' && ui.sel.id === u.id;
     symbol(ctx, x, y, u.side, platform(u).kind, u.hdg, sel);
-    if (labels && (sel || platform(u).kind === 'sea' || view.kmW < 700)) { ctx.fillStyle = mine; ctx.fillText(u.name.split(' (')[0], x + 10, y + 12); }
+    if (labels && (sel || platform(u).kind === 'sea' || view.kmW < 700)) names.push([sel ? 0 : 2, u.name.split(' (')[0], x, y, mine]);
+    L.block(x, y, 6);
     if (sel && u.order) {
       const o = u.order, to = o.kind === 'seguir' ? w.tracks[w.player].get(o.target) : o;
       if (to) line(ctx, P, [[u.lon, u.lat], [to.lon, to.lat]], mine, [4, 4]);
     }
   }
+  // primero lo elegido, después submarinos, propias y el resto
+  names.sort((a, b) => a[0] - b[0]);
+  for (const [rank, text, x, y, color] of names) L.put(text, x, y, color, rank === 0);
   // misiles en vuelo: los propios y los que algún radar propio ya vio
   for (const s of w.salvos) {
     if (s.side !== w.player && !s.seen) continue;

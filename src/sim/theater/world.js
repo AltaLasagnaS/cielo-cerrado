@@ -5,6 +5,7 @@ import { seeded } from '../../util/rng.js';
 import { PLATFORMS } from '../../data/theater/platforms.js';
 import { BASES, SITES, SHIPS } from '../../data/theater/zona-gris.js';
 import { LOADS, HULL, CN_STOCK } from '../../data/theater/weapons.js';
+import { DEPOT } from '../../data/theater/logistics.js';
 import { MISSIONS, FREE, CHINA } from '../../data/theater/missions.js';
 
 export const SIDES = { tw: 'Taiwán', cn: 'China', nt: 'Neutral' };
@@ -18,6 +19,7 @@ export function createWorld(seed = 1, mode = 'gris') {
     seed, rng, t: 0, nextId: 1,
     /** bando que maneja el jugador */ player: def.player || 'tw',
     /** @type {any} */ landing: null, /** @type {any} */ allies: null,
+    /** base a la que conviene sacar los aviones */ refuge: 'hualien',
     mission: mode, n: def.n, hours: def.hours, war: def.war, rules: { raids: def.raids, strikes: def.strikes, bombers: def.bombers, surface: def.surface !== false },
     /** @type {any[]} campos minados */ mines: [], over: false,
     /** automatismos que activa el jugador */ auto: { qra: false, escort: false },
@@ -26,6 +28,8 @@ export function createWorld(seed = 1, mode = 'gris') {
     roe: { tw: 'libres', cn: 'libres' },
     /** @type {any[]} misiles en vuelo */ salvos: [],
     stock: { ...CN_STOCK },
+    /** munición de reposición de Taiwán */ depot: { ...DEPOT },
+    /** @type {any[]} pérdidas con su causa, para el análisis final */ kills: [],
     losses: { tw: { air: 0, ships: 0, sites: 0, ground: 0, fired: 0 }, cn: { air: 0, ships: 0, sites: 0, ground: 0, fired: 0 }, civil: 0, intercepted: 0 },
     /** @type {any[]} */ units: [],
     bases: BASES.map(b => ({ ...b, air: { ...b.air }, ready: [], closedUntil: 0, hits: 0 })),

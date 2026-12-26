@@ -8,6 +8,7 @@ import { platform, unitById, baseById, note, emit } from './world.js';
 import { goHome } from './orders.js';
 
 const TORP_AUTO_KM = 15;
+const SAM_AUTO = 0.45;      // fracción del alcance máximo a la que tira sola contra aviones: un caza que maniobra se escapa de lejos
 const SEEKER_KM = { sea: 15, air: 40, sub: 6 };
 /** ¿Sirve el arma contra esa clase de contacto? */
 export const canHit = (wp, kind) => wp.cls === 'torp' ? wp.vs.includes(kind) : wp.cls === 'ashm' ? kind === 'sea' : ['aam', 'sam'].includes(wp.cls) && kind === 'air';
@@ -16,7 +17,7 @@ export const canHit = (wp, kind) => wp.cls === 'torp' ? wp.vs.includes(kind) : w
 export function fire(w, { side, from, weapon, n, target }) {
   const wp = WEAPONS[weapon];
   w.losses[side].fired += n;
-  const s = { id: w.nextId++, side, weapon, n, lon: from.lon, lat: from.lat, target: { ...target }, cool: {}, seen: false, origin: { lon: from.lon, lat: from.lat } };
+  const s = { id: w.nextId++, side, weapon, n, lon: from.lon, lat: from.lat, target: { ...target }, cool: {}, seen: false, by: from.id, origin: { lon: from.lon, lat: from.lat } };
   w.salvos.push(s);
   if (side === w.player && wp.cls !== 'sam') note(w, `Disparados ${n} ${wp.name}.`);
   return s;
@@ -49,12 +50,12 @@ function autoEngage(w, u) {
     if (left <= 0 || (u.cool[weapon] || 0) > w.t) continue;
     const wp = WEAPONS[weapon];
     if (wp.cls === 'ashm' && kind === 'air' && u.order?.kind !== 'atacar') continue;
-    if (wp.cls === 'sam' && !u.radar) continue;
+    if (wp.cls === 'sam' && (!u.radar || !wp.pk)) continue;
     const wantAir = wp.cls === 'aam' || wp.cls === 'sam';
     // la antiaérea guarda parte del cargador para los misiles que vengan
     if (wp.cls === 'sam' && left <= (u.full?.[weapon] ?? left) * 0.4) continue;
     // el torpedo corre más, pero de lejos el blanco lo oye venir y maniobra: solo se tira de cerca
-    let best = null, bd = wp.cls === 'torp' ? Math.min(TORP_AUTO_KM, wp.km) : wp.km * (wp.cls === 'sam' ? 0.7 : 0.85);
+    let best = null, bd = wp.cls === 'torp' ? Math.min(TORP_AUTO_KM, wp.km) : wp.km * (wp.cls === 'sam' ? SAM_AUTO : 0.85);
     for (const [id, tr] of w.tracks[u.side]) {
       if (!hostile(tr, u.side) || !canHit(wp, tr.kind) || w.t - tr.seen > (wantAir ? 30 : tr.kind === 'sub' ? 300 : 900)) continue;
       if (inFlight(w, u.side, id, wp.cls)) continue;
@@ -94,10 +95,14 @@ function intercept(w, s) {
   }
 }
 
-export function sink(w, u, by) {
+/** Anota una pérdida con su causa (cifras reales: solo se muestran al terminar). */
+export const tally = (w, u, by, n = 1) => { w.kills.push({ t: w.t, side: u.side, type: u.type, name: u.name.split(' (')[0], n, by, troops: u.troops || 0, home: u.home }); };
+
+export function sink(w, u, by, cause = '') {
   u.dead = true;
   const k = platform(u).kind;
   if (u.side === 'nt') { w.losses.civil++; note(w, `Se hundió o derribó un objetivo CIVIL (${platform(u).name}). Las consecuencias políticas son graves.`, 'alerta'); emit(w, 'perdida', 'Víctima civil', u.id); if (by === 'tw' && w.us.intent !== 'no') { w.us.intent = w.us.intent === 'entra' ? 'duda' : 'no'; } return; }
+  tally(w, u, cause);
   w.losses[u.side][k === 'sea' || k === 'sub' ? 'ships' : 'sites']++;
   if (u.type === 'mcm') w.losses.minesweepers = (w.losses.minesweepers || 0) + 1;
   if (u.troops !== undefined) w.landing.sunk += u.troops;
@@ -118,7 +123,7 @@ function hitBase(w, b, wp, hits) {
     b.fuel = Math.max(0, b.fuel - 3);
     // avión en tierra destruido: los refugios excavados (Chiashan) protegen mucho más
     const types = Object.keys(b.air).filter(t => b.air[t] > 0);
-    if (types.length && w.rng() < (b.id === 'hualien' ? 0.1 : 0.45)) { const t = types[Math.floor(w.rng() * types.length)]; b.air[t]--; w.losses[b.side].ground++; }
+    if (types.length && w.rng() < (b.id === 'hualien' ? 0.1 : 0.45)) { const t = types[Math.floor(w.rng() * types.length)]; b.air[t]--; w.losses[b.side].ground++; w.kills.push({ t: w.t, side: b.side, type: t, name: `en tierra, ${b.name}`, n: 1, by: wp.name, troops: 0, ground: true, home: b.id }); }
   }
   if (b.side === w.player) { note(w, `${b.name}: ${hits} impacto${hits > 1 ? 's' : ''}. Pista cortada hasta dentro de ${Math.round((b.closedUntil - w.t) / 60)} min.`, 'alerta'); emit(w, 'base', `Impactos en ${b.name}`, b.id); }
 }
@@ -141,16 +146,16 @@ function arrive(w, s) {
     u.hp -= hits * (sub ? 2 : wp.kg / 90);
     if (u.side === w.player) note(w, `${u.name}: impacto de torpedo.`, 'alerta');
     else { const tr = w.tracks[w.player].get(u.id); if (tr) note(w, `Explosión bajo el agua en ${tr.code}.`); }
-    if (u.hp <= 0) sink(w, u, s.side);
+    if (u.hp <= 0) sink(w, u, s.side, wp.name);
     return;
   }
   if (air) {
     let lost = 0;
-    for (let i = 0; i < s.n && lost < u.n; i++) if (w.rng() < wp.pk * (u.type === 'j20' ? 0.5 : 1)) lost++;
+    for (let i = 0; i < s.n && lost < u.n; i++) if (w.rng() < wp.pk * (platform(u).role === 'caza furtivo' ? 0.5 : 1)) lost++;
     if (!lost) return;
     u.n -= lost;
-    if (u.side === 'nt') return sink(w, u, s.side);
-    w.losses[u.side].air += lost;
+    if (u.side === 'nt') return sink(w, u, s.side, wp.name);
+    w.losses[u.side].air += lost; tally(w, u, wp.name, lost);
     if (u.side === w.player) { note(w, `${u.name}: ${lost} derribado${lost > 1 ? 's' : ''}.`, 'alerta'); emit(w, 'perdida', u.name, u.id); }
     else { const tr = w.tracks[w.player].get(u.id); if (tr) note(w, `Impacto en ${tr.code}.`); }
     u.name = u.name.replace(/×\d+/, `×${u.n}`);
@@ -166,7 +171,7 @@ function arrive(w, s) {
   u.hp -= hits * wp.kg / 200;
   if (u.side === w.player) note(w, `${u.name}: ${hits} impacto${hits > 1 ? 's' : ''} de ${wp.name}.`, 'alerta');
   else { const tr = w.tracks[w.player].get(u.id); if (tr) note(w, `Impactos en ${tr.code}.`); }
-  if (u.hp <= 0) sink(w, u, s.side);
+  if (u.hp <= 0) sink(w, u, s.side, wp.name);
 }
 
 export function runCombat(w, dt) {

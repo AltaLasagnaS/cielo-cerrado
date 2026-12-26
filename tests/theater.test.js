@@ -179,14 +179,19 @@ test('submarinos: despacio se oye más y con snorkel se lo oye más; el torpedo 
   assert.equal(canHit(WEAPONS.mk48, 'air'), false); assert.equal(canHit(WEAPONS.mk48, 'sub'), true);
 });
 
-test('misión 4: sin cazar submarinos se pierde el convoy; con aviones antisubmarinos mejora', () => {
+test('misión 4: sin cazar submarinos se pierde el convoy; con aviones antisubmarinos llega más del doble', () => {
   const run = auto => {
-    const w = newGame(2, 'm4', newCampaign()); w.auto = { qra: false, escort: auto, asw: auto };
-    if (auto) for (const [lon, lat] of [[122.6, 24.2], [119.8, 21.7]]) addPatrolMission(w, { baseId: 'pingtung', type: 'p3c', n: 1, lon, lat });
-    while (!w.over) advance(w, 3600);
-    return evaluate(w).passed;
+    let arrived = 0, passed = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const w = newGame(seed, 'm4', newCampaign()); w.auto = { qra: false, escort: auto, asw: auto };
+      if (auto) for (const [lon, lat] of [[122.6, 24.2], [119.8, 21.7]]) addPatrolMission(w, { baseId: 'pingtung', type: 'p3c', n: 1, lon, lat });
+      while (!w.over) advance(w, 3600);
+      arrived += w.convoy.arrived; passed += evaluate(w).passed ? 1 : 0;
+    }
+    return { arrived, passed };
   };
-  assert.equal(run(false), false); assert.equal(run(true), true);
+  const idle = run(false), hunting = run(true);
+  assert.equal(idle.passed, 0); assert.ok(hunting.passed >= 3, `${hunting.passed} de 6`); assert.ok(hunting.arrived > 2 * idle.arrived, `${hunting.arrived} contra ${idle.arrived}`);
 });
 
 test('misión 5: los dragaminas limpian el campo y los mercantes entran (2 de cada 3 veces o más)', () => {
