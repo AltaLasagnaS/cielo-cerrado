@@ -6,6 +6,18 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### Agregado: campaña «Estrecho 2027» (etapas 1 a 8)
+- Modo aparte con consola propia: carta táctica con costas reales y las tres cadenas de islas, vista en perspectiva, fichas y órdenes (mover, patrullar, seguir, volver, radar).
+- Bases y puertos con aviones, combustible y tiempo entre salidas; patrullas fijas que se relevan solas.
+- Niebla de guerra: radar, escucha y vista, con pistas que envejecen. Informes militares y públicos con demora, error y algunos falsos; intercambio con EE. UU. y señales ambiguas sobre su intervención.
+- Etapa 3, misión «Primer golpe» (12 h): combate aéreo, antiaérea por capas, salvas antibuque, misiles contra bases (pista cortada, aviones destruidos en tierra), munición limitada, armas libres o restringidas y parte final. Sin calibrar: las probabilidades de impacto son estimaciones.
+- Etapa 4, primer acto: misiones encadenadas (incursiones, cuarentena, convoy a Keelung) con objetivos, parte, reserva de gas y pérdidas que se arrastran; alerta de reacción y escolta automáticas; la campaña se guarda en el navegador.
+- Etapa 5: submarinos, sonar, torpedos, aviones antisubmarinos, caza automática, campos minados y dragaminas; misiones 4 (cacería) y 5 (minas en Kaohsiung). Los valores de sonar y minas son de diseño, sin datos públicos.
+- Etapa 6: flota anfibia con batallones, descarga, frente terrestre por casillas, reserva, ataque antibuque automático (misiones 10 a 12).
+- Etapa 7: campaña de 14 misiones con decisiones de gabinete, ánimo, tensión, entrada de EE. UU., bases de Japón y siete finales. Rejugar una misión vieja ya no hace retroceder.
+- Etapa 8: tres misiones jugando como China (cuarentena, travesía, golpe de apertura).
+- No cambia la simulación de defensa aérea.
+
 ### Corregido (auditoría de interacciones) [sim]
 - La defensa por capas ya no le deja un dron a una batería que no puede actuar (lanzador dañado, trasladándose, sin canales o sin pista).
 - **[sim]** Un arma apuntada a una defensa hace el daño de su ojiva; antes la destruía siempre. Cambian las golden de `gb_ruso`.

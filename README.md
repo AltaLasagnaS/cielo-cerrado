@@ -17,6 +17,10 @@ Primeros pasos:
 6. **Guardar** descarga lo que armaste como archivo `.json`; **Cargar** lo vuelve a abrir (también en otra computadora).
 7. ¿No sabés qué es la RCS o por qué un radar VHF ve misiles furtivos? Pestaña **Academia** o los botones **ⓘ**.
 
+## Campaña «Estrecho 2027» (en desarrollo)
+
+Botón **Estrecho 2027** en la barra. Escenario ficticio: mandás las fuerzas de Taiwán en la «zona gris» de 2027, con patrullas, sensores, abastecimiento e inteligencia incompleta. La campaña tiene 14 misiones con decisiones y siete finales; además hay tres misiones jugando como China y dos de práctica libre. Muchos alcances y todas las probabilidades de impacto son estimaciones del juego. Ver [investigación](docs/taiwan/INVESTIGACION.md) y [plan](docs/taiwan/PLAN.md).
+
 ## Qué modela
 
 - **Radar:** ecuación del radar (R ∝ σ^¼), RCS por banda (VHF a Ku), sectores de antena y probabilidad de detección por barrido.
