@@ -11,7 +11,7 @@ import { play, soundOn, toggleSound } from './sound.js';
 import { sendReserve } from '../../sim/theater/landing.js';
 import { MISSIONS, FREE, CHINA } from '../../data/theater/missions.js';
 import { ENDINGS } from '../../data/theater/politics.js';
-import { clockText, platform, unitById, baseById, note } from '../../sim/theater/world.js';
+import { clockText, platform, unitById, baseById, note, closedFor } from '../../sim/theater/world.js';
 import { moveTo, patrol, shadow, escort, strike, goHome, launch, available, addPatrolMission, endMission, fuelState, transfer } from '../../sim/theater/orders.js';
 import { askForSharing } from '../../sim/theater/intel.js';
 import { deckOf } from '../../sim/theater/carriers.js';
@@ -170,7 +170,7 @@ function onClick(e) {
   if (d.cmd === 'barrer') { for (const m of w.units.filter(x => x.type === 'mcm' && x.side === me())) patrol(m, w.mines.find(f => f.side !== me()), 3); note(w, 'Los dragaminas empiezan a barrer.'); }
   if (d.cmd === 'ojos') { const cn = me() === 'cn'; addPatrolMission(w, cn ? { baseId: 'shantou', type: 'kj500', n: 1, lon: 118.6, lat: 24.4, name: 'Avión radar' } : { baseId: 'pingtung', type: 'e2k', n: 1, lon: 121.5, lat: 23.5, name: 'Avión radar' }); }
   if (d.cmd === 'cobertura') for (const [baseId, lon, lat] of /** @type {[string,number,number][]} */ ([['fuzhou', 120.8, 25.5], ['shantou', 120.4, 25.3]])) addPatrolMission(w, { baseId, type: 'j16', n: 4, lon, lat, name: 'Cobertura de la flota' });
-  if (d.cmd === 'misil') { const t = d.site ? w.known.find(k => k.id === Number(d.site)) : baseById(w, d.base); if (t) launchMissiles(w, { kind: d.site ? 'unit' : 'base', id: t.id, lon: t.lon, lat: t.lat }, d.weapon); }
+  if (d.cmd === 'misil') { const t = d.site ? w.known.find(k => k.id === Number(d.site)) : baseById(w, d.base); if (t) launchMissiles(w, { kind: d.site ? 'unit' : 'base', id: t.id, lon: t.lon, lat: t.lat, ...(d.aim ? { aim: d.aim } : {}) }, d.weapon); }
   if (d.cmd === 'finmision') endMission(w, Number(d.id));
   if (d.cmd === 'pedir') note(w, `Pedido a EE. UU.: ${askForSharing(w)}`, 'politica');
   if (d.cmd === 'investigar') { const r = w.reports.find(x => x.id === Number(d.id)); if (r) investigate(r); }
@@ -304,13 +304,13 @@ const hm = min => min >= 90 ? `${Math.floor(min / 60)} h ${String(Math.round(min
 function airRows(p) {
   const w = T.w;
   return Object.entries(p.air).map(([type]) => {
-    const free = available(w, p, type), one = ['e2k', 'p3c', 'e2d', 'kj600', 'kj500'].includes(type) ? 1 : 2, off = free < one || p.closedUntil > w.t ? 'disabled' : '';
+    const free = available(w, p, type), shut = closedFor(p, type) > w.t, one = ['e2k', 'p3c', 'e2d', 'kj600', 'kj500'].includes(type) ? 1 : 2, off = free < one || shut ? 'disabled' : '';
     const anti = w.war && LOADS[type]?.antibuque ? btn('Despegar antibuque', `data-cmd="despegar" data-base="${p.id}" data-type="${type}" data-n="${one}" data-role="antibuque" ${off}`) : '';
-    return `<div class="th-row"><b>${PLATFORMS[type].name}</b><span>${free} listos</span></div><div class="th-grid two">${btn(`Despegar ${one}`, `data-cmd="despegar" data-base="${p.id}" data-type="${type}" data-n="${one}" ${off}`)}${btn('Patrulla fija', `data-cmd="mision" data-base="${p.id}" data-type="${type}" data-n="${one}" ${off}`)}${anti}${p.side === 'tw' && !p.port && !p.road && p.id !== w.refuge && !p.ally && ['f16v', 'fck1'].includes(type) ? btn(w.refuge === 'tinian' ? 'Trasladar a Tinian' : 'Trasladar a Hualien', `data-cmd="trasladar" data-base="${p.id}" data-type="${type}" data-n="${Math.min(4, free)}" ${off}`) : ''}</div>`;
+    return `<div class="th-row"><b>${PLATFORMS[type].name}</b><span>${free} listos${shut && p.closedUntil <= w.t ? ', pista corta' : ''}</span></div><div class="th-grid two">${btn(`Despegar ${one}`, `data-cmd="despegar" data-base="${p.id}" data-type="${type}" data-n="${one}" ${off}`)}${btn('Patrulla fija', `data-cmd="mision" data-base="${p.id}" data-type="${type}" data-n="${one}" ${off}`)}${anti}${p.side === 'tw' && !p.port && !p.road && p.id !== w.refuge && !p.ally && ['f16v', 'fck1'].includes(type) ? btn(w.refuge === 'tinian' ? 'Trasladar a Tinian' : 'Trasladar a Hualien', `data-cmd="trasladar" data-base="${p.id}" data-type="${type}" data-n="${Math.min(4, free)}" ${off}`) : ''}</div>`;
   }).join('');
 }
 const until = (b, w) => b.closedUntil === Infinity ? 'cerrada por daños' : `cerrada ${hm((b.closedUntil - w.t) / 60)}`;
-const deckInfo = p => `<dl>${p.closedUntil > T.w.t ? row(p.ship ? 'Cubierta' : 'Pista', `<b class="cn">${until(p, T.w)}</b>`) : ''}${p.port ? '' : row('Combustible y repuestos', `${Math.max(0, p.fuel)} salidas`) + row('Entre salidas', `${p.turn} min`)}${Object.entries(p.arms || {}).map(([k, v]) => row(`${WEAPONS[k].name} en pañoles`, v)).join('')}</dl>`;
+const deckInfo = p => `<dl>${p.closedUntil > T.w.t ? row(p.ship ? 'Cubierta' : 'Pista', `<b class="cn">${until(p, T.w)}</b>`) : ''}${p.closedUntil <= T.w.t && (p.cutUntil || 0) > T.w.t ? row('Pista', `<b class="am">dañada ${hm((p.cutUntil - T.w.t) / 60)}: solo cazas</b>`) : ''}${p.port ? '' : row('Combustible y repuestos', `${Math.max(0, p.fuel)} salidas`) + row('Entre salidas', `${p.turn} min`)}${Object.entries(p.arms || {}).map(([k, v]) => row(`${WEAPONS[k].name} en pañoles`, v)).join('')}</dl>`;
 /** Radar de una unidad: apagado, dañado o interferido. */
 function radarText(p, pl) {
   if (!pl.radarKm) return 'no tiene';
@@ -320,7 +320,7 @@ function radarText(p, pl) {
   return p.radar ? `<b class="am">emitiendo</b>${j && j.left < 0.9 ? `<br><b class="cn">interferido desde ${j.brg}°: ve al ${Math.round(j.left * 100)} %</b>` : ''}` : 'apagado';
 }
 
-const missileButtons = target => [['df15', 'DF-15'], ['df16', 'DF-16'], ['cj10', 'CJ-10']].map(([k, n]) => btn(`${n} (${T.w.stock[k]})`, `data-cmd="misil" ${target} data-weapon="${k}" ${T.w.stock[k] ? '' : 'disabled'}`)).join('');
+const missileButtons = target => [['df15', 'DF-15'], ['df16', 'DF-16'], ['cj10', 'CJ-10'], ['pch191', 'PCH-191']].map(([k, n]) => btn(`${n} (${T.w.stock[k] || 0})`, `data-cmd="misil" ${target} data-weapon="${k}" ${T.w.stock[k] ? '' : 'disabled'}`)).join('');
 function unitPanel() {
   const w = T.w, s = T.sel;
   const p = position(s);
@@ -338,8 +338,8 @@ function unitPanel() {
   if (s.type === 'site') return `<h5 class="tw">${esc(p.name)}</h5><p class="th-dim">${PLATFORMS[p.type].role} · posición conocida</p><p>${p.type === 'costaTW' ? 'Les tira misiles a tus buques.' : p.type === 'samTW' ? 'Derriba tus aviones y parte de tus misiles.' : 'Le muestra tus aviones a Taiwán.'} Si la destruís, lo confirma el satélite en la pasada siguiente (cada 3 h).</p><h5>Lanzar misiles</h5><div class="th-grid">${missileButtons(`data-site="${p.id}"`)}</div>${p.type === 'costaTW' ? '' : `<h5>Cegarlo</h5><div class="th-grid">${btn('Mandar J-16D con antirradiación', `data-cmd="sead" data-site="${p.id}"`)}</div>`}`;
   if (s.type === 'base' && p.side !== me()) {
     if (me() !== 'cn') return `<h5 class="cn">${esc(p.name)}</h5><p class="th-dim">Base china. Sus aviones se ven cuando despegan.</p>`;
-    const strikes = missileButtons(`data-base="${p.id}"`);
-    return `<h5 class="tw">${esc(p.name)}</h5><p class="th-dim">objetivo taiwanés</p><dl>${row('Pista', p.closedUntil > w.t ? `cortada ${hm((p.closedUntil - w.t) / 60)}` : 'operativa')}${row('Impactos recibidos', p.hits)}</dl>${w.war ? `<h5>Lanzar misiles</h5><div class="th-grid">${strikes}</div>` : ''}`;
+    const strikes = [['pista', 'Misiles contra la pista'], ['aviones', 'Misiles contra los aviones']].map(([a, n]) => `<h5>${n}</h5><div class="th-grid">${missileButtons(`data-base="${p.id}" data-aim="${a}"`)}</div>`).join('');
+    return `<h5 class="tw">${esc(p.name)}</h5><p class="th-dim">objetivo taiwanés</p><dl>${row('Pista', p.closedUntil > w.t ? `cortada ${hm((p.closedUntil - w.t) / 60)}` : 'operativa')}${row('Impactos recibidos', p.hits)}</dl>${w.war ? strikes : ''}`;
   }
   if (s.type === 'base') {
     return `<h5 class="${p.side}">${esc(p.name)}</h5><p class="th-dim">${p.ship ? 'portaaviones' : p.port ? 'puerto: los buques reabastecen acá' : p.road ? 'tramo de ruta preparado: pocos recursos, para aterrizar si cortan las otras pistas' : 'base aérea'}</p>${deckInfo(p)}${airRows(p)}`;

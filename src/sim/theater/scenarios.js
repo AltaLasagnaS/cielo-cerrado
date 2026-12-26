@@ -51,7 +51,7 @@ export function setupScenario(w, camp) {
     for (const [lon, lat] of [[119.6, 21.4], [119.9, 22.1], [122.8, 23.0], [122.6, 24.2]]) put(w, 'ccg', 'cn', lon, lat, 10, { name: 'Guardacostas' });
     for (const [lon, lat, name] of /** @type {[number,number,string][]} */ ([[120.0, 22.4, 'CG Kaohsiung'], [122.1, 24.3, 'CG Yilan']])) put(w, 'cga', 'tw', lon, lat, 10, { name });
   }
-  if (m === 'c4') { w.stock = { ...w.stock, df15: 24, df16: 8, cj10: 12 }; w.bases.find(b => b.id === 'fuzhou').air.j16d = 12; }
+  if (m === 'c4') { w.stock = { ...w.stock, df15: 24, df16: 8, cj10: 12, pch191: 16 }; w.bases.find(b => b.id === 'fuzhou').air.j16d = 12; }
   // la isla espera el golpe con cazas patrullando (foe: el jugador no ve estas órdenes)
   if (m === 'c4') for (const [baseId, type, lon, lat] of /** @type {[string,string,number,number][]} */ ([['hualien', 'f16v', 120.7, 24.8], ['chiayi', 'f16v', 120.0, 23.5]])) addPatrolMission(w, { baseId, type, n: 2, lon, lat }).foe = true;
   if (m === 'c5') {

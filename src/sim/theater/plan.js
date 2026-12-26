@@ -8,6 +8,8 @@ import { launch, patrol, escort, strike, sead, goHome, ashmRange } from './order
 import { ASBM_SITE } from './carriers.js';
 import { WEAPONS } from '../../data/theater/weapons.js';
 
+/** Costa de Fujian, frente a Taiwán (posición de diseño). */
+const ROCKET_SITE = { lon: 118.9, lat: 25.1 };
 const FIXED = ['samTW', 'radarTW', 'costaTW'];
 const SAT_PASS = 3 * 3600;   // cada cuánto actualiza lo que cree sobre pistas y baterías
 
@@ -40,13 +42,18 @@ function targets(w) {
 /** Oleada: los crucero salen antes para llegar junto con los balísticos y saturar la defensa. */
 export function strikeWave(w, list = targets(w).slice(0, w.t < 600 ? 10 : 5)) {   // la primera es la más grande
   const shots = [];
-  for (const { kind, id, lon, lat } of list) for (const [weapon, n] of /** @type {[string,number][]} */ ([['df15', 4], ['df16', 2], ['cj10', 3]])) {
+  // los estudios no se ponen de acuerdo (Stimson: pistas; Anderson y Press: aviones). China reparte: a la base que
+  // ya cree cerrada le tira a los aviones, que no pueden irse; a las demás, sobre todo a la pista
+  const aims = Object.fromEntries(list.filter(t => t.kind === 'base').map(t => [t.id, w.rng() < ((w.red.plan.reopen[t.id] || 0) > w.t ? 0.8 : 0.3) ? 'aviones' : 'pista']));
+  for (const { kind, id, lon, lat } of list) for (const [weapon, n] of /** @type {[string,number][]} */ ([['df15', 4], ['df16', 2], ['cj10', 3], ['pch191', 4]])) {
+    if (weapon === 'pch191' && kind !== 'base') continue;   // los cohetes van a los aeródromos (Stimson 2026)
     if (w.rng() < 0.45) continue;
-    const k = Math.min(n, w.stock[weapon]);
-    if (!k) continue;
+    const k = Math.min(n, w.stock[weapon] || 0);
+    // lanzadores en el continente; los cohetes, de menos alcance, desde la costa de Fujian
+    const from = weapon === 'pch191' ? ROCKET_SITE : { lon: 117.3 + w.rng(), lat: 24.8 + w.rng() * 2 };
+    if (!k || distKm(from, { lon, lat }) > WEAPONS[weapon].km) continue;
     w.stock[weapon] -= k;
-    const target = { kind, id, lon, lat };
-    const from = { lon: 117.3 + w.rng(), lat: 24.8 + w.rng() * 2 };   // lanzadores en el continente
+    const target = { kind, id, lon, lat, ...(kind === 'base' ? { aim: aims[id] } : {}) };
     shots.push({ from, weapon, n: k, target, time: distKm(from, target) / WEAPONS[weapon].kmh * 3600 });
   }
   const last = Math.max(0, ...shots.map(s => s.time));
@@ -133,7 +140,7 @@ export function alliedWave(w) {
   const b = w.bases.find(x => x.ally && !x.ship), n = Math.min(6, w.stock.df26);
   if (!b || !n) return;
   w.stock.df26 -= n;
-  fire(w, { side: 'cn', from: { lon: 121.5, lat: 28.8 }, weapon: 'df26', n, target: { kind: 'base', id: b.id, lon: b.lon, lat: b.lat } });
+  fire(w, { side: 'cn', from: { lon: 121.5, lat: 28.8 }, weapon: 'df26', n, target: { kind: 'base', id: b.id, lon: b.lon, lat: b.lat, aim: 'aviones' } });
 }
 
 /** Blancos fijos que conoce el jugador chino: los de antes de la guerra más las baterías que tiran y se delatan.
@@ -151,7 +158,7 @@ export function watchSites(w) {
 
 /** Misiles del jugador chino desde el continente. Devuelve cuántos salieron. */
 export function launchMissiles(w, target, weapon) {
-  const from = weapon === 'df21d' ? ASBM_SITE : { lon: 117.6, lat: 25.6 };
+  const from = weapon === 'df21d' ? ASBM_SITE : weapon === 'pch191' ? ROCKET_SITE : { lon: 117.6, lat: 25.6 };
   if (distKm(from, target) > WEAPONS[weapon].km) { note(w, `Está fuera del alcance de los ${WEAPONS[weapon].name}.`, 'alerta'); return 0; }
   const n = Math.min(weapon === 'cj10' ? 6 : weapon === 'df21d' ? 8 : 4, w.stock[weapon] || 0);
   if (!n) { note(w, 'No quedan misiles de ese tipo.', 'alerta'); return 0; }

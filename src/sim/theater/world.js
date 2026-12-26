@@ -4,7 +4,7 @@
 import { seeded } from '../../util/rng.js';
 import { PLATFORMS } from '../../data/theater/platforms.js';
 import { BASES, SITES, SHIPS } from '../../data/theater/zona-gris.js';
-import { LOADS, HULL, CN_STOCK } from '../../data/theater/weapons.js';
+import { LOADS, HULL, CN_STOCK, LONG_RUNWAY } from '../../data/theater/weapons.js';
 import { DEPOT } from '../../data/theater/logistics.js';
 import { MISSIONS, FREE, CHINA } from '../../data/theater/missions.js';
 
@@ -60,6 +60,8 @@ export function addUnit(w, type, side, pos, extra = {}) {
   return u;
 }
 
+/** Hasta cuándo está cerrada una base para ese avión: los grandes necesitan la pista entera, sin ningún corte. */
+export const closedFor = (b, type) => LONG_RUNWAY.includes(type) ? Math.max(b.closedUntil, b.cutUntil || 0) : b.closedUntil;
 export const platform = u => PLATFORMS[u.type];
 export const unitById = (w, id) => w.units.find(u => u.id === id);
 export const baseById = (w, id) => w.bases.find(b => b.id === id);

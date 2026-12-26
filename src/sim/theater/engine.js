@@ -2,7 +2,7 @@
 // Bucle del teatro: paso fijo de 10 s. Movimiento, combustible y abastecimiento, sensores, informes, IA.
 import { watchSites } from './plan.js';
 import { distKm, destination } from '../../physics/geo.js';
-import { platform, baseById, note, emit, createWorld } from './world.js';
+import { platform, baseById, note, emit, createWorld, closedFor } from './world.js';
 import { steer, goHome, runMissions, fuelState, canLand } from './orders.js';
 import { updateTracks } from './sensors.js';
 import { updateIntel } from './intel.js';
@@ -58,8 +58,8 @@ function arrive(w, u, o) {
   if (o.kind === 'mover') { if (u.side === 'nt') u.dead = true; else if (platform(u).kind === 'air') patrol0(u, o); return; }
   const b = baseById(w, o.base);
   if (platform(u).kind === 'air') {
-    if (b && b.closedUntil > w.t) {   // pista cortada: a otra base
-      const alt = w.bases.filter(x => x.side === u.side && canLand(x, u.type) && x.closedUntil <= w.t).sort((a, c) => distKm(u, a) - distKm(u, c))[0];
+    if (b && closedFor(b, u.type) > w.t) {   // pista cortada: a otra base
+      const alt = w.bases.filter(x => x.side === u.side && canLand(x, u.type) && closedFor(x, u.type) <= w.t).sort((a, c) => distKm(u, a) - distKm(u, c))[0];
       if (alt) { u.home = alt.id; u.order = { kind: 'volver', base: alt.id, lon: alt.lon, lat: alt.lat }; if (u.side === w.player) note(w, `${u.name}: pista cortada en ${b.name}, va a ${alt.name}.`, 'alerta'); return; }
     }
     u.dead = true;

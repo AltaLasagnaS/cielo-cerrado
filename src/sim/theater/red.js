@@ -34,7 +34,7 @@ function guamWave(w) {
   const n = Math.min(20, w.stock.df26);
   if (!n) return;
   w.stock.df26 -= n;
-  const tg = bat && w.rng() < 0.3 ? { kind: 'unit', id: bat.id, lon: bat.lon, lat: bat.lat } : { kind: 'base', id: base.id, lon: base.lon, lat: base.lat };
+  const tg = bat && w.rng() < 0.3 ? { kind: 'unit', id: bat.id, lon: bat.lon, lat: bat.lat } : { kind: 'base', id: base.id, lon: base.lon, lat: base.lat, aim: w.rng() < 0.5 ? 'aviones' : 'pista' };
   // salen del continente: entran a la carta ya en la fase final
   fire(w, { side: 'cn', from: { lon: 138, lat: 18 }, weapon: 'df26', n, target: tg });
 }
