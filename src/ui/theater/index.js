@@ -21,6 +21,7 @@ import { MAX_CELLS } from '../../data/theater/landing.js';
 import { WEAPONS, LOADS } from '../../data/theater/weapons.js';
 import { LEVELS } from '../../sim/theater/sensors.js';
 import { PLATFORMS } from '../../data/theater/platforms.js';
+import { dataOf, CONF_TXT } from '../../data/theater/confidence.js';
 import { SOURCES, SHARING } from '../../data/theater/intel.js';
 import { distKm, bearing } from '../../physics/geo.js';
 import { drawMap, pickables, projector } from '../../render/theater/map.js';
@@ -92,7 +93,7 @@ function build() {
   <header class="th-top"><b class="th-title">Estrecho 2027</b><span class="th-sub" id="thAct"></span>
     <span class="th-clock" id="thClock"></span><button class="th-btn" id="thRoe" hidden title="Con armas libres tus unidades disparan solas a lo hostil. La defensa contra misiles actúa siempre."></button><div class="th-rates" id="thRates"></div>
     <label class="th-check"><input type="checkbox" id="thAuto" checked> Pausa con novedades</label>
-    <button class="th-btn" id="thSound" title="Avisos sonoros"></button><button class="th-btn" id="thHelp">Menú</button><button class="th-btn" id="thClose">Salir</button></header>
+    <button class="th-btn" id="thSound" title="Avisos sonoros"></button><button class="th-btn" id="thHelp">Misiones</button><button class="th-btn" id="thClose">Menú</button></header>
   <section class="th-panel th-3d"><h4>Vista 3D <span id="thFocus"></span></h4><canvas id="thScene" aria-label="Vista en perspectiva: arrastrá para girar, rueda para acercar"></canvas></section>
   <aside class="th-panel th-unit"><h4>Ficha</h4><div class="th-body" id="thUnit"></div></aside>
   <section class="th-panel th-mini"><h4>Teatro <span>1ª · 2ª · 3ª cadena</span></h4><canvas id="thMini" aria-label="Mapa del teatro: tocá para mover la carta"></canvas></section>
@@ -297,7 +298,8 @@ function drawAll() {
 function put(sel, html) { if (T.html[sel] === html) return; T.html[sel] = html; q(sel).innerHTML = html; }
 const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
 const btn = (label, attrs, on = false) => `<button class="th-btn${on ? ' on' : ''}" ${attrs}>${label}</button>`;
-const conf = p => Object.values(p.conf).includes('est') ? 'Algunos valores son estimaciones del juego.' : 'Valores de fichas públicas.';
+/** Datos de la unidad con su confianza y su fuente, plegados. */
+const dataSheet = id => `<details class="th-data"><summary>Datos y fuente</summary><dl>${dataOf(id).map(([, name, v, u, c]) => row(name, `${v.toLocaleString('es-AR')} ${u}<br><span class="th-dim">${CONF_TXT[c]}</span>`)).join('')}</dl>${PLATFORMS[id].url ? `<a href="${esc(PLATFORMS[id].url)}" target="_blank" rel="noopener">Ver la ficha pública</a>` : '<p class="th-dim">Unidad genérica, sin ficha: todo es estimación.</p>'}</details>`;
 const hm = min => min >= 90 ? `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')}` : `${Math.round(min)} min`;
 
 /** Filas de aviones de una base o de una cubierta, con sus botones de despegue. */
@@ -333,7 +335,7 @@ function unitPanel() {
       ${site ? '' : row('Rumbo', `${Math.round(p.hdg)}°`) + row('Velocidad', `${Math.round(p.kmh)} km/h`) + row('Autonomía', `${hm(f.left)} de ${hm(f.total)}`) + row('Orden', orders[p.order?.kind] || 'sin orden')}
       ${row('Radar', radarText(p, pl))}${pl.jam ? row('Interferencia', w.war ? p.jam ? '<b class="am">emitiendo</b>' : 'apagada' : 'solo en guerra') : ''}${row('Armas', ammoText(p))}${p.rearm ? row('Recarga', `lista en ${hm((p.rearm - w.t) / 60)}`) : ''}${w.war && pl.kind !== 'air' ? row('Daño', p.hp >= (p.full_hp ??= p.hp) ? 'ninguno' : `<b class="cn">queda ${Math.round(100 * p.hp / p.full_hp)} %</b>`) : ''}</dl>
       <div class="th-grid">${site || p.convoy || p.troops !== undefined ? '' : btn('Mover', 'data-cmd="mover"', T.pending?.kind === 'mover') + btn('Patrullar', 'data-cmd="patrulla"', T.pending?.kind === 'patrulla') + btn('Seguir', 'data-cmd="seguir"', T.pending?.kind === 'seguir') + (pl.kind === 'sea' ? btn('Escoltar', 'data-cmd="escoltar"', T.pending?.kind === 'escoltar') : '') + btn(pl.kind === 'air' ? 'A la base' : 'A puerto', 'data-cmd="volver"')}${pl.radarKm && !p.convoy ? btn(p.radar ? 'Apagar radar' : 'Encender radar', `data-cmd="radar" ${p.radarOut ? 'disabled' : ''}`) : ''}${pl.jam && w.war ? btn(p.jam ? 'Dejar de interferir' : 'Interferir', 'data-cmd="interferir"') : ''}</div>${deckOf(w, p) ? `<h5>Grupo aéreo</h5>${deckInfo(deckOf(w, p))}${airRows(deckOf(w, p))}` : ''}${p.convoy ? '<p>Mercante: sigue solo hacia puerto. Ponele una escolta.</p>' : ''}
-      <p class="th-dim">${conf(pl)} ${pl.kind === 'sub' ? 'Cuanto más despacio va, más oye y menos se lo oye.' : 'Con el radar encendido ves más, y ellos te oyen de más lejos.'}</p>`;
+      <p class="th-dim">${pl.kind === 'sub' ? 'Cuanto más despacio va, más oye y menos se lo oye.' : 'Con el radar encendido ves más, y ellos te oyen de más lejos.'}</p>${dataSheet(p.type)}`;
   }
   if (s.type === 'site') return `<h5 class="tw">${esc(p.name)}</h5><p class="th-dim">${PLATFORMS[p.type].role} · posición conocida</p><p>${p.type === 'costaTW' ? 'Les tira misiles a tus buques.' : p.type === 'samTW' ? 'Derriba tus aviones y parte de tus misiles.' : 'Le muestra tus aviones a Taiwán.'} Si la destruís, lo confirma el satélite en la pasada siguiente (cada 3 h).</p><h5>Lanzar misiles</h5><div class="th-grid">${missileButtons(`data-site="${p.id}"`)}</div>${p.type === 'costaTW' ? '' : `<h5>Cegarlo</h5><div class="th-grid">${btn('Mandar J-16D con antirradiación', `data-cmd="sead" data-site="${p.id}"`)}</div>`}`;
   if (s.type === 'base' && p.side !== me()) {
@@ -494,7 +496,7 @@ function restart(seed) {
   setPending(null); setRate(0); help();
 }
 
-function close() { saveGame(); T.open = false; root.hidden = true; }
+function close() { saveGame(); T.open = false; root.hidden = true; onClosed(); }
 
 /** Abre la campaña. La primera vez crea la partida. */
 export function openTheater(seed) {
@@ -504,5 +506,8 @@ export function openTheater(seed) {
   T.last = performance.now(); T.html = {};
   requestAnimationFrame(loop);
 }
+let onClosed = () => { };
+/** Qué hacer al salir de la campaña (ui/home.js: volver al menú). */
+export function setTheaterClosed(fn) { onClosed = fn; }
 /** Acceso para pruebas en el navegador. */
 export const theaterDebug = { T, select, setRate };

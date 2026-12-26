@@ -46,6 +46,8 @@ export function renderStats() {
     ${s.lost ? `<div class="stat r"><b>${s.lost}</b><small>Unidades perdidas</small></div>` : ''}
     ${S.objs.length ? `<div class="stat ${s.damage ? 'r' : ''}"><b>${s.damage}</b><small>Daño a objetivos (HP)</small></div><div class="stat"><b>${s.objsDestroyed}/${S.objs.length}</b><small>Objetivos destruidos</small></div>` : ''}
     ${done ? '<button class="btn pri" id="dbBtn" style="grid-column:1/-1">Ver debrief</button>' : ''}`;
+  // lo que todavía está en cero no ocupa lugar (menos lanzadas, derribadas e impactos)
+  [...$('#stats').querySelectorAll('.stat')].forEach((el, i) => { /** @type {HTMLElement} */ (el).hidden = i > 2 && /^(US\$)?0(k|\/\d+)?$/.test((el.querySelector('b')?.textContent || '').trim()); });
   const b = $('#dbBtn'); if (b) b.onclick = openDebrief;
 }
 /** Registro de la vista activa: cada bando ve solo lo que sabe (sim/log.js#logFor). */

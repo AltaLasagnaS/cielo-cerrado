@@ -6,6 +6,13 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### Menú único y pantalla más limpia
+- **Menú de entrada:** simulador, campaña de Odesa, Estrecho 2027, Academia y ayuda. Salir de Estrecho vuelve al menú. También se entra directo con `#ucrania`, `#odesa` o `#estrecho`.
+- **Mismo estilo en todo el juego:** el simulador usa los colores y la tipografía de Estrecho 2027.
+- **Menos cosas a la vista:** el resultado y el registro aparecen al iniciar; los contadores en cero no se muestran; secciones plegadas; anillos e interferencia apagados por defecto (se prenden en Capas); ayudas y archivo en el botón Más.
+- **Estrecho 2027 muestra sus fuentes:** la ficha de cada unidad dice qué dato es público y cuál es estimación. También figuran en el catálogo.
+- **Criterio único de datos** escrito en `docs/DATOS-Y-FUENTES.md`, con lo que falta.
+
 ### Fatiga de operadores y ayuda corregida
 - **[sim] Fatiga de operadores:** se elige en la pestaña Defensa (descansados por defecto) y alarga el tiempo de reacción 13% o 30%. En la campaña de Odesa sube con cada guardia; una guardia guardada a la mitad con la versión anterior puede retomarse con otro resultado.
 - **[sim]** El Monte Carlo con incertidumbre tiene parámetros nuevos: una misma semilla puede dar otro resultado.

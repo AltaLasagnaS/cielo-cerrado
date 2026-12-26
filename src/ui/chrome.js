@@ -6,7 +6,7 @@ import { $ } from './dom.js';
 import { schedCov } from './coverage.js';
 
 /** Secciones de los paneles que arrancan plegadas (por su título). */
-const folded = new Set(['Clima', 'Cobertura de radar']);
+const folded = new Set(['Rusia', 'Sensores', 'Mando y control', 'Clima', 'Cobertura de radar']);
 const title = h => (h.firstChild?.textContent || '').trim();
 
 /** Aplica el plegado a las secciones de un panel (se vuelven a dibujar seguido). */

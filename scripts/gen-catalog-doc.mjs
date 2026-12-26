@@ -9,6 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { THREATS, DEFENSES, JAMMERS, UNC, PL, OBS, CAL, SRC_REF, CLS_NAME, BANDS, TARGET_TYPES } from '../src/data/index.js';
 
+import { PLATFORMS } from '../src/data/theater/platforms.js';
+import { WEAPONS } from '../src/data/theater/weapons.js';
+import { dataOf, tally, weaponConf, CONF_TXT } from '../src/data/theater/confidence.js';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(await (await import('node:fs/promises')).readFile(join(root, 'package.json'), 'utf8'));
 const md = s => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
@@ -40,6 +44,7 @@ Cada parámetro numérico relevante tiene un **rango** (mínimo, probable, máxi
 - [Amenazas](#amenazas): ${Object.values(THREATS).map(t => t.short).join(', ')}
 - [Defensas y sensores](#defensas-y-sensores): ${Object.values(DEFENSES).map(d => d.short).join(', ')}
 - [Guerra electrónica](#guerra-electrónica): ${Object.values(JAMMERS).map(j => j.short).join(', ')}
+- [Estrecho 2027](#estrecho-2027)
 - [Bandas](#bandas) · [Objetivos](#objetivos) · [Calibración de Pk](#calibración-de-pk)
 
 ## Amenazas
@@ -71,6 +76,12 @@ for (const [k, j] of Object.entries(JAMMERS)) {
   doc += `\n### ${j.name}\n\n\`${k}\` · ${j.side === 'RU' ? 'Rusia' : j.side === 'UA' ? 'Ucrania / aliados' : 'ambos'} · ${j.gnssJam ? (j.spoofKm ? 'engaño GNSS' : 'supresión GNSS') + ', radio ' + j.radius + ' km' : 'ruido contra radares en ' + j.bands.join('/') + ', potencia relativa ' + j.P.toExponential(0)}\n\n`;
   doc += j.notes.map(n => `- ${md(n)}`).join('\n') + '\n\n#### Parámetros\n\n' + uncTable('jam', k) + `\n#### Fuentes generales\n\n${j.sources.map(s => '- ' + link(s)).join('\n')}\n`;
 }
+
+const nT = tally();
+doc += `\n## Estrecho 2027\n\nEste catálogo es más simple que el del simulador: un solo valor por dato, sin rango. De ${nT.pub + nT.res + nT.est} datos de plataformas, ${nT.pub} vienen de una ficha pública, ${nT.res} de un resumen sin verificar y **${nT.est} son estimaciones del juego**. Casi todas las fichas son de Wikipedia; reemplazarlas por fuentes primarias está pendiente (ver [DATOS-Y-FUENTES](DATOS-Y-FUENTES.md)).\n\n### Plataformas\n\n| Plataforma | Datos (confianza) | Fuente |\n|---|---|---|\n`;
+for (const [id, p] of Object.entries(PLATFORMS)) doc += `| ${md(p.name)} | ${dataOf(id).map(([, name, v, u, c]) => `${name}: ${v.toLocaleString('es-AR')} ${u} (${CONF_TXT[c]})`).join('<br>')} | ${p.url ? link(['Ficha', p.url]) : 'Genérica'} |\n`;
+doc += '\n### Armas\n\nTodas las probabilidades de derribo son estimaciones del juego.\n\n| Arma | Alcance (km) | Velocidad (km/h) | Alcance y velocidad según | Fuente |\n|---|---:|---:|---|---|\n';
+for (const [id, x] of Object.entries(WEAPONS)) doc += `| ${md(x.name)} | ${x.km ?? '—'} | ${x.kmh ?? '—'} | ${weaponConf(id)} | ${link(['Ficha', x.url])} |\n`;
 
 doc += `\n## Bandas\n\n| Banda | Frecuencia | Ancho de haz | Cómo cambia la RCS en el motor |\n|---|---|---|---|\n${Object.values(BANDS).map(b => `| ${md(b.name)} | ${md(b.freq)} | ${b.bw >= 360 ? '—' : b.bw + '°'} | ${md(b.rcsWhy)} |`).join('\n')}\n`;
 doc += `\n## Objetivos\n\nParámetros de juego (sin fuente): vida, huella y vulnerabilidad relativa.\n\n| Tipo | Vida | Huella | Vulnerabilidad | Descripción |\n|---|---:|---:|---:|---|\n${Object.values(TARGET_TYPES).map(t => `| ${md(t.name)} | ${t.hp} | ${t.radius} m | ×${t.vuln} | ${md(t.desc)} |`).join('\n')}\n`;

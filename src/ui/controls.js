@@ -62,6 +62,7 @@ export function replaySeed() {
 
 /** Refresca el botón principal, la velocidad marcada y el reloj. */
 export function updatePlay() {
+  document.body.classList.toggle('started', S.started);   // antes de iniciar, sin resultados ni registro
   $('#play').textContent = S.running ? '❚❚ Pausa' : (S.started ? (campaignBattle() || !runOver() ? '▶ Seguir' : '↺ Nueva corrida') : '▶ Iniciar');
   for (const b of $('#speeds').children) b.classList.toggle('act', S.auto ? b.dataset.s === 'auto' : +b.dataset.s === S.speed);
   $('#clock').textContent = fmtT(S.t);

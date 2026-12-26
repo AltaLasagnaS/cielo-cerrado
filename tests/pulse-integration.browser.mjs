@@ -11,7 +11,7 @@ try {
   const origin = new URL(url).origin, errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route(/^https?:\/\//, route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  await page.goto(url);
+  await page.goto(url); await page.click('#simBtn');
   await page.waitForFunction(() => window.__dbg);
   const before = await page.evaluate(() => JSON.stringify(window.__S.setup));
   await page.locator('[data-tab="edu"]').click();

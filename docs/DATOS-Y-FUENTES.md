@@ -9,6 +9,26 @@ Cielo Cerrado es un juego con **aspiraciones de realismo** hecho con **datos pú
 3. **Se separan las afirmaciones de los hechos.** Las cifras de fabricantes, gobiernos o fuerzas armadas en guerra se marcan como tales y bajan la confianza.
 4. **Calibrar contra la realidad, no contra la propaganda.** Las Pk no se copian de los folletos: se ajustan para que el motor reproduzca episodios reales observados (§4).
 
+### El mismo criterio en todo el juego
+
+Vale igual para el simulador, la campaña de Odesa y Estrecho 2027:
+
+1. **Orden de preferencia:** documento oficial o medición publicada → análisis técnico independiente → ficha especializada → Wikipedia → estimación propia. Wikipedia sirve para ubicar el dato, no para darlo por confirmado.
+2. **Lo que no tiene etiqueta es estimación.** La ficha en pantalla y el catálogo lo tienen que decir.
+3. **Las reglas de juego** (créditos, ánimo, tensión, vida de un objetivo) se presentan como reglas, no como datos.
+4. **Un cambio de valor** necesita fuente o razonamiento, y su línea en el CHANGELOG.
+
+**Estado (diciembre de 2026).** Las dos partes todavía no llegan al mismo nivel:
+
+| | Simulador | Estrecho 2027 |
+|---|---|---|
+| Rango mínimo–probable–máximo | Sí | No, un solo valor |
+| Confianza por dato | Alta, media o baja | Ficha, resumen o estimación |
+| Fuentes | Varias por sistema | Casi siempre una, de Wikipedia |
+| Calibrado contra casos reales | Sí | No |
+
+Pendiente, en este orden: fuentes primarias para los datos que más pesan en Estrecho (alcances de misiles y de radares), después los rangos y al final los casos de comparación. En el simulador, conseguir otra fuente para los Krasukha, los MANPADS y el A-50U, que hoy solo citan Wikipedia.
+
 ## 2. Dónde vive cada dato
 
 | Archivo | Contenido |
@@ -23,6 +43,7 @@ Cielo Cerrado es un juego con **aspiraciones de realismo** hecho con **datos pú
 | `src/data/bands.js` | Bandas: frecuencia, λ, ancho de haz y reglas de RCS |
 | `src/data/targets.js` | Tipos de objetivo y parámetros de daño (de juego, sin fuente) |
 | `src/data/scenarios.js` | Escenarios |
+| `src/data/theater/platforms.js`, `weapons.js` | Estrecho 2027: plataformas y armas; `confidence.js` dice qué es ficha y qué es estimación |
 | `src/data/terrain/` | Relieves (grillas de 200 m) |
 
 Los valores escritos en `threats.js`, `defenses.js` y `jammers.js` son solo de lectura cómoda: al cargar, `applyProbable()` los reemplaza por el valor *probable* de `UNC`. Una prueba verifica que sean coherentes.

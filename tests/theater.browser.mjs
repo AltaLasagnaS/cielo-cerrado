@@ -23,6 +23,7 @@ try {
   assert.match(await page.locator('#thTab').innerText(), /Patrulla 1/);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#theater').isVisible(), false);
+  assert.equal(await page.locator('#home').isVisible(), true, 'al salir vuelve al menú');
   assert.equal(await page.evaluate(() => window.__S.t), simT, 'la campaña no mueve el simulador');
   await page.click('#theaterBtn'); await page.click('#thHelp');
   assert.match(await page.locator('#thResume').innerText(), /Continuar/, 'la práctica quedó en curso');

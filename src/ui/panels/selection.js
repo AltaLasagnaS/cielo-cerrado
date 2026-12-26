@@ -89,7 +89,7 @@ const lastDef = { html: '', node: /** @type {Element | null} */ (null) };
 export function renderSel(live) {
   const el = $('#selCard'); const sel = S.sel;
   if (S.multi.length && !S.started && renderMulti(el)) return;
-  if (!sel) { el.innerHTML = '<h3>Selección</h3><p class="hint">Tocá una unidad, jammer o ruta en el mapa para ver y ajustar sus parámetros. Arrastrá unidades para moverlas (antes de iniciar).</p>'; return; }
+  if (!sel) { el.innerHTML = '<p class="hint">Tocá una unidad, jammer o ruta en el mapa para ver su ficha. Antes de iniciar, arrastrala para moverla.</p>'; return; }
   if (live && document.activeElement && el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   if (sel.kind === 'def') {
     const Q = viewState(), u = Q.units.find(v => v.id === sel.id); if (!u) { S.sel = null; return renderSel(); }
