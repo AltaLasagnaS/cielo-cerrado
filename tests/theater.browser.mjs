@@ -38,10 +38,16 @@ try {
   await page.click('[data-decide="1"]');
   assert.match(await page.locator('#thTab').innerText().then(async t => t || page.waitForTimeout(400).then(() => page.locator('#thTab').innerText())), /./);
   await page.waitForFunction(() => /Frente terrestre/i.test(document.querySelector('#thTab').textContent));
-  for (const m of ['c2', 'c3', 'm4', 'm5']) {
+  for (const m of ['c2', 'c3', 'c4', 'c5', 'c6', 'pacifico', 'm4', 'm5']) {
     await page.locator('#thHelp').dispatchEvent('click'); await page.click(`[data-mode="${m}"]`); await page.click('[data-rate="1800"]');
     await page.waitForFunction(() => window.__dbg.theater.T.w.t > 1800 || window.__dbg.theater.T.w.over, null, { timeout: 90000 });
   }
+  // portaaviones: la ficha del buque muestra su grupo aéreo y se puede despegar desde ahí
+  await page.locator('#thHelp').dispatchEvent('click'); await page.click('[data-mode="pacifico"]');
+  await page.evaluate(() => { const T = window.__dbg.theater; T.select({ type: 'unit', id: T.T.w.units.find(u => u.type === 'cvn').id }); });
+  await page.waitForFunction(() => /Grupo aéreo/i.test(document.querySelector('#thUnit').textContent));
+  await page.locator('#thUnit [data-cmd="despegar"][data-type="fa18"]').first().click();
+  assert.ok(await page.evaluate(() => window.__dbg.theater.T.w.units.some(u => u.type === 'fa18')), 'despega desde la cubierta');
   await page.locator('#thHelp').dispatchEvent('click'); await page.click('[data-mode="guerra"]');
   await page.uncheck('#thAuto').catch(() => {}); await page.click('[data-rate="1800"]');
   await page.waitForFunction(() => window.__dbg.theater.T.w.over, null, { timeout: 90000 });

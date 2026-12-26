@@ -136,7 +136,7 @@ function autopilot(w) {
   if (w.t % 120) return;
   // los submarinos chinos van por el mercante más cercano que oyeron
   for (const s of w.units) {
-    if (s.side !== 'cn' || platform(s).kind !== 'sub' || s.dead || w.player === 'cn') continue;
+    if (s.side !== 'cn' || platform(s).kind !== 'sub' || s.dead || (w.player === 'cn' && !w.auto.hunt)) continue;
     const prey = [...w.tracks.cn].filter(([, t]) => t.kind === 'sea' && t.side === 'tw' && w.t - t.seen < 1200 && distKm(s, t) < 60 && !w.mines.some(f => f.side === 'cn' && distKm(t, f) < f.r + TORP_STANDOFF_KM)).sort((a, b) => (w.convoy?.ids.includes(a[0]) ? 0 : 1000) + distKm(s, a[1]) - ((w.convoy?.ids.includes(b[0]) ? 0 : 1000) + distKm(s, b[1])))[0];
     // no se mete en su propio campo minado: si la presa entra ahí, vuelve a su zona
     s.post ||= s.order?.kind === 'patrulla' ? { ...s.order } : null;
@@ -181,12 +181,17 @@ function autopilot(w) {
 export function runMission(w, dt) {
   if (w.convoy) { convoy(w, dt); if (w.mission === 'm2' || w.mission === 'c1') quarantine(w, dt); }
   if (w.allies && w.t >= w.allies.next) allyStrike(w);
-  if (w.mission === 'c3' && w.bases.filter(b => b.side === 'tw' && !b.port && b.closedUntil > w.t).length >= 3) w.stats.threeClosed = true;
+  if (w.mission === 'c3' && w.bases.filter(b => b.side === 'tw' && !b.port && !b.road && b.closedUntil > w.t).length >= 3) w.stats.threeClosed = true;
+  if (w.mission === 'c4') { const n = blind(w); w.stats.blind = Math.max(w.stats.blind || 0, n); }
   autopilot(w);
   const c = w.convoy;
   const done = w.hours && (w.t >= w.hours * 3600 || (c && c.sent === c.n && !c.ids.length));
   if (done) { w.over = true; note(w, 'Fin de la misión.', 'politica'); emit(w, 'fin', 'Fin de la misión'); }
 }
+
+/** Radares y baterías antiaéreas de Taiwán que no están funcionando: destruidos o con el radar roto. */
+const SENSORS = ['radarTW', 'samTW'];
+const blind = w => w.red.known.filter(k => SENSORS.includes(k.type)).filter(k => { const u = unitById(w, k.id); return !u || u.dead || u.radarOut; }).length;
 
 /** @returns {{passed:boolean, goals:[string,boolean,string][]}} */
 export function evaluate(w) {
@@ -208,7 +213,7 @@ export function evaluate(w) {
   } else if (w.mission === 'm9') {
     const h = w.bases.find(b => b.id === 'hualien'), safe = (h.air.f16v || 0) + (h.air.fck1 || 0) + w.units.filter(u => u.side === 'tw' && !u.dead && u.home === 'hualien' && u.alt > 100 && (u.type === 'f16v' || u.type === 'fck1')).reduce((s, u) => s + u.n, 0);
     goals = [['28 cazas o más en Hualien', safe >= 28, `${safe} en Hualien`], ['Perder como mucho 10 aviones en tierra', L.ground <= 10, `${L.ground} perdidos`]];
-  } else if (w.mission === 'm10') goals = [['Hundir 12 batallones embarcados', Ld.sunk >= 12, `${Ld.sunk} hundidos, ${Ld.ashore} en tierra`], ['Perder como mucho tres buques de guerra', L.ships <= 3, `${L.ships} perdidos`]];
+  } else if (w.mission === 'm10') goals = [['Hundir 20 batallones embarcados', Ld.sunk >= 20, `${Ld.sunk} hundidos, ${Ld.ashore} en tierra`], ['Perder como mucho tres buques de guerra', L.ships <= 3, `${L.ships} perdidos`]];
   else if (w.mission === 'm11' || w.mission === 'm12') {
     const deep = Math.max(...Ld.beaches.map(b => b.cells)), port = Ld.beaches.find(b => b.port);
     goals = [w.mission === 'm11' ? ['Ninguna cabecera pasa de 2 casillas', deep <= 2, `la más honda: ${deep}`] : ['El puerto no cae', port.cells < 3, port.cells < 3 ? 'en nuestras manos' : 'tomado'],
@@ -220,6 +225,13 @@ export function evaluate(w) {
   } else if (w.mission === 'c1') goals = [['Desviar 3 de 6 mercantes', c.lost >= 3, `${c.lost} desviados, ${c.arrived} llegaron`]];
   else if (w.mission === 'c2') { const deep = Math.max(...Ld.beaches.map(b => b.cells)); goals = [['Desembarcar 10 batallones', Ld.ashore >= 10, `${Ld.ashore} en tierra, ${Ld.sunk} hundidos`], ['Una cabecera de 2 casillas', deep >= 2, `la más honda: ${deep}`]]; }
   else if (w.mission === 'c3') goals = [['Destruir 14 aviones en tierra', L.ground >= 14, `${L.ground} destruidos`], ['Tres bases cortadas a la vez', !!w.stats.threeClosed, w.stats.threeClosed ? 'logrado' : 'todavía no']];
+  else if (w.mission === 'c4') { const total = w.red.known.filter(k => SENSORS.includes(k.type)).length, n = w.stats.blind || 0; goals = [[`Dejar fuera de servicio ${total - 1} de ${total} radares y baterías a la vez`, n >= total - 1, `lo más que hubo: ${n}`], ['Perder como mucho 18 aviones', w.losses.cn.air <= 18, `${w.losses.cn.air} perdidos`]]; }
+  else if (w.mission === 'c5') goals = [['Hundir 4 de los 8 mercantes', c.lost >= 4, `${c.lost} hundidos, ${c.arrived} llegaron`], ['Perder como mucho tres submarinos', (w.stats.subsSunk.cn || 0) <= 3, `${w.stats.subsSunk.cn || 0} perdidos`]];
+  else if (w.mission === 'c6' || w.mission === 'pacifico') {
+    const own = w.player, foe = own === 'cn' ? 'tw' : 'cn', out = w.stats.deckOut || {};
+    goals = [[own === 'cn' ? 'Dejar sin cubierta al portaaviones estadounidense' : 'Dejar sin cubierta a un portaaviones chino', (out[foe] || 0) >= 1, (out[foe] || 0) ? 'logrado' : 'todavía opera'],
+      [own === 'cn' ? 'Conservar al menos un portaaviones operando' : 'Que tu portaaviones siga operando', (out[own] || 0) < (own === 'cn' ? 2 : 1), (out[own] || 0) ? `${out[own]} fuera de combate` : 'en operación']];
+  }
   return { passed: goals.every(g => g[1]), goals };
 }
 
