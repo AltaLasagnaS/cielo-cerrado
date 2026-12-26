@@ -38,6 +38,8 @@ export function advice(w) {
   if (held) add(`Están inspeccionando a ${held.name}. Con un buque propio al lado desisten.`, 'Verlo', { sel: `unit:${held.id}` });
   if (merchants.length && !w.auto.escort && merchants.some(m => !own.some(u => u.order?.kind === 'escoltar' && u.order.target === m.id))) add('Hay mercantes navegando sin escolta.', 'Escolta automática', { auto: 'escort' });
   const sub = tracks.find(([id, t]) => t.kind === 'sub' && !own.some(u => u.order?.kind === 'seguir' && u.order.target === id));
+  // los submarinos se buscan antes de que tiren: cuando aparece uno, ya suele haber un mercante hundido
+  if (!sub && !w.auto.asw && w.war && w.convoy) add('Puede haber submarinos esperando al convoy. Conviene buscarlos antes de que tiren.', 'Caza antisubmarina', { auto: 'asw' });
   if (sub && !w.auto.asw) add(`${sub[1].code} es un submarino y nadie lo persigue.`, 'Caza antisubmarina', { auto: 'asw' });
   // --- aviones en tierra bajo los misiles ---
   if (w.rules.strikes) {

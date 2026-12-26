@@ -173,7 +173,7 @@ export function renderSel(live) {
       ${J.bands ? jamModeHtml(j, J) : ''}
       <div class="row"><button class="btn sm" id="jInfo">Ficha</button>${!S.started ? '<button class="btn sm danger" id="jDel">Eliminar</button>' : ''}</div>`;
     $('#jInfo').onclick = () => openFicha('jam', j.type);
-    if ($('#jAlt')) $('#jAlt').oninput = e => { j.alt = +e.target.value; j._losMap = {}; e.target.parentElement.querySelector('.val').textContent = j.alt + ' m'; schedCov(); };
+    if ($('#jAlt')) $('#jAlt').oninput = e => { j.alt = +e.target.value; e.target.parentElement.querySelector('.val').textContent = j.alt + ' m'; schedCov(); };
     if ($('#jDel')) $('#jDel').onclick = () => { S.setup.jams = S.setup.jams.filter(v => v.id !== j.id); S.sel = null; renderSel(); renderEW(); schedCov(); };
     if ($('#jMode')) $('#jMode').onchange = e => { j.mode = e.target.value; if (j.mode === 'spot' && j.target == null) j.target = jamTargets(J)[0]?.id ?? null; renderSel(); schedCov(); };
     if ($('#jTgt')) $('#jTgt').onchange = e => { j.target = +e.target.value; renderSel(); schedCov(); };

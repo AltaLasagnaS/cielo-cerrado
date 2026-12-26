@@ -4677,6 +4677,12 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
   }
 
   // src/physics/radar.js
+  var LOS = /* @__PURE__ */ new WeakMap();
+  function losOf(j) {
+    let c = LOS.get(j);
+    if (!c || c.map !== MAP) LOS.set(j, c = { map: MAP, seen: {} });
+    return c.seen;
+  }
   function rcsAt(th, band, ca = 1) {
     return rcsFront(th, band) * aspectFactor(th, band, ca);
   }
@@ -4749,12 +4755,12 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
       if (!j.on || j.dead || JJ.gnssJam || !JJ.bands.includes(r.band) || JAM_MODES[j.mode]?.coherent) continue;
       if (JJ.side !== "both" && sideOf(u) !== "both" && JJ.side === sideOf(u)) continue;
       const key3 = u.id + "|" + u.x.toFixed(2) + "|" + u.y.toFixed(2) + "|" + j.x.toFixed(2) + "|" + j.y.toFixed(2) + "|" + (u.mast || 0) + "|" + (u.alt || 0) + "|" + (j.alt || 0);
-      j._losMap = j._losMap || {};
-      if (j._losMap[key3] === void 0) {
+      const seen2 = losOf(j);
+      if (seen2[key3] === void 0) {
         const p2 = jamPos(j);
-        j._losMap[key3] = los(p2[0], p2[1], p2[2], u.x, u.y, uz);
+        seen2[key3] = los(p2[0], p2[1], p2[2], u.x, u.y, uz);
       }
-      if (!j._losMap[key3]) continue;
+      if (!seen2[key3]) continue;
       const p = jamPos(j);
       const dkm = Math.hypot(p[0] - u.x, p[1] - u.y, (p[2] - uz) / 1e3) + 1;
       const jaz = azOf(p[0] - u.x, p[1] - u.y), dd = angDiff(jaz, az);
@@ -5428,7 +5434,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
   // src/sim/engine.js
   function startSim() {
     S.units = S.setup.defs.map((d) => ({ ...d, moves: d.moves ? structuredClone(d.moves) : void 0, mob: null, alive: true, hp: d.hp ?? UNIT_TARGET.hp, dmgRadar: !!d.dmgRadar, dmgLauncher: !!d.dmgLauncher, magLeft: d.mag, reserveLeft: d.reserve ?? 0, reloadUntil: null, nextScan: rnd() * 2, avail: {}, active: 0, nextEval: 0 }));
-    S.jamsLive = S.setup.jams.map((j) => ({ ...j, _losMap: {}, hp: UNIT_TARGET.hp }));
+    S.jamsLive = S.setup.jams.map((j) => ({ ...j, hp: UNIT_TARGET.hp }));
     S.hoj = [];
     S.ewNext = 0;
     wxReset();
@@ -10662,7 +10668,6 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
       $("#jInfo").onclick = () => openFicha("jam", j.type);
       if ($("#jAlt")) $("#jAlt").oninput = (e) => {
         j.alt = +e.target.value;
-        j._losMap = {};
         e.target.parentElement.querySelector(".val").textContent = j.alt + " m";
         schedCov();
       };
@@ -15646,6 +15651,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     if (held) add(`Están inspeccionando a ${held.name}. Con un buque propio al lado desisten.`, "Verlo", { sel: `unit:${held.id}` });
     if (merchants.length && !w.auto.escort && merchants.some((m) => !own2.some((u) => u.order?.kind === "escoltar" && u.order.target === m.id))) add("Hay mercantes navegando sin escolta.", "Escolta automática", { auto: "escort" });
     const sub = tracks2.find(([id2, t]) => t.kind === "sub" && !own2.some((u) => u.order?.kind === "seguir" && u.order.target === id2));
+    if (!sub && !w.auto.asw && w.war && w.convoy) add("Puede haber submarinos esperando al convoy. Conviene buscarlos antes de que tiren.", "Caza antisubmarina", { auto: "asw" });
     if (sub && !w.auto.asw) add(`${sub[1].code} es un submarino y nadie lo persigue.`, "Caza antisubmarina", { auto: "asw" });
     if (w.rules.strikes) {
       const refuge = w.bases.find((b) => b.id === w.refuge);
