@@ -45,7 +45,7 @@ function model(type) {
     const l = type === 'cvn' ? 333 : 316, b = l * .115;
     return { faces: [...hull(l, l / 8, GREY), ...box(-l * .48, l * .46, -b, b, 8, 21, '#5d686a'), ...(type === 'shandong' ? [{ c: '#6b7779', p: [[l * .46, -b * .6, 21], [l * .5, -b * .4, 30], [l * .5, b * .4, 30], [l * .46, b * .6, 21]] }] : []), ...box(-l * .1, l * .06, -b * .98, -b * .7, 21, 44, GREY), ...box(-l * .03, l * .0, -b * .9, -b * .8, 44, 60, '#566264')], len: l };
   }
-  const len = { burke: 155, kidd: 172, t055: 180, t052d: 157, kang: 125, t054a: 134, tuo: 60, ccg: 100 }[type] || 120, c = type === 'ccg' ? '#cfd6d8' : GREY;
+  const len = { burke: 155, maya: 170, mogami: 133, kidd: 172, t055: 180, t052d: 157, kang: 125, t054a: 134, tuo: 60, ccg: 100 }[type] || 120, c = type === 'ccg' ? '#cfd6d8' : GREY;
   return { faces: [...hull(len, len / 8.5, c), ...box(-len * .12, len * .12, -len * .045, len * .045, 8, 24, c), ...box(-len * .3, -len * .18, -len * .04, len * .04, 8, 18, c), ...box(-2, 2, -1.5, 1.5, 24, 44, '#566264'), ...box(len * .24, len * .29, -3, 3, 8, 13, '#7b8789')], len };
 }
 

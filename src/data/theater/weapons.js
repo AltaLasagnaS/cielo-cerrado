@@ -28,10 +28,13 @@ export const WEAPONS = {
   yj18: { name: 'YJ-18', cls: 'ashm', km: 400, kmh: 1000, kg: 200, fast: true, conf: 'pub', url: W + 'YJ-18' },   // supersónico al final
   yj12: { name: 'YJ-12', cls: 'ashm', km: 460, kmh: 3200, kg: 300, fast: true, conf: 'pub', url: W + 'YJ-12' },
   mk48: { name: 'Torpedo Mk 48', cls: 'torp', km: 27, kmh: 100, kg: 293, pk: 0.6, vs: ['sea', 'sub'], conf: 'pub', url: W + 'Mark_48_torpedo' },
+  type89: { name: 'Torpedo Tipo 89', cls: 'torp', km: 39, kmh: 100, kg: 267, pk: 0.5, vs: ['sea', 'sub'], conf: 'est', url: W + 'Type_89_torpedo' },
   yu6: { name: 'Torpedo Yu-6', cls: 'torp', km: 45, kmh: 100, kg: 300, pk: 0.4, vs: ['sea', 'sub'], conf: 'pub', url: W + 'Yu-6_torpedo' },
   mk46: { name: 'Torpedo liviano Mk 46', cls: 'torp', km: 11, kmh: 74, kg: 44, pk: 0.4, vs: ['sub'], conf: 'pub', url: W + 'Mark_46_torpedo' },
   nsm: { name: 'NSM', cls: 'ashm', km: 185, kmh: 1000, kg: 125, conf: 'pub', url: W + 'Naval_Strike_Missile' },
   type12: { name: 'Tipo 12', cls: 'ashm', km: 200, kmh: 1100, kg: 200, conf: 'est', url: W + 'Type_12_surface-to-ship_missile' },
+  // se citan ~400 km, sin confirmar; el juego usa 300 (diseño)
+  type17: { name: 'Tipo 17', cls: 'ashm', km: 300, kmh: 1100, kg: 200, conf: 'est', url: W + 'Type_12_surface-to-ship_missile' },
   // 600 km es lo que usa CSIS (pp. 88–89); la ficha estima 926 y el fabricante solo dice «más de 370»
   lrasm: { name: 'LRASM', cls: 'ashm', km: 600, kmh: 900, kg: 450, seek: 45, conf: 'pub', url: W + 'AGM-158C_LRASM' },
   df26: { name: 'DF-26', cls: 'strike', km: 4000, kmh: 12000, kg: 1200, ballistic: true, conf: 'est', url: W + 'DF-26' },
@@ -56,6 +59,7 @@ export const LOADS = {
   j16d: { sead: { yj91: 4, pl15: 2 } }, j15d: { aire: { pl10: 2 } }, ea18g: { aire: { aim120: 2 } },
   j15: { aire: { pl15: 4, pl10: 2 }, antibuque: { yj83: 4, pl10: 2 } }, j35: { aire: { pl15: 4, pl10: 2 } },
   fa18: { aire: { aim120: 4, aim9: 2 }, antibuque: { lrasm: 4, aim9: 2 } },
+  maya: { sm6: 8, sm2: 56, type17: 8, mk46: 6 }, mogami: { type17: 8, mk46: 6 }, taigei: { type89: 18 },
   burke: { sm6: 24, sm2: 48, mk46: 6 },
   j20: { aire: { pl15: 4, pl10: 2 } },
   h6: { antibuque: { yj12: 4 } },
@@ -64,9 +68,9 @@ export const LOADS = {
   hailung: { mk48: 14 }, yuan: { yu6: 12 }, shang: { yu6: 16 }, virginia: { mk48: 24 },
   samTW: { pac3: 32, tk3: 48 }, samCN: { hhq9: 64 }, thaad: { thaad: 24 }, costaTW: { hf3: 12, harpoon: 24 }, costaJP: { type12: 12 }, nmesis: { nsm: 8 },
 };
-export const CIWS = { cvn: 3, shandong: 3, fujian: 3, burke: 2, kidd: 2, kang: 1, tuo: 1, t055: 2, t052d: 2, t054a: 2, anfibio: 2, lst: 1 };
+export const CIWS = { maya: 2, mogami: 2, cvn: 3, shandong: 3, fujian: 3, burke: 2, kidd: 2, kang: 1, tuo: 1, t055: 2, t052d: 2, t054a: 2, anfibio: 2, lst: 1 };
 /** Cuántos impactos "de 200 kg" aguanta cada objetivo de superficie. */
-export const HULL = { cvn: 10, shandong: 8, fujian: 9, burke: 4, kidd: 4, kang: 3, tuo: 1.5, t055: 5, t052d: 4, t054a: 3, ccg: 2, milicia: 0.6, carguero: 3.4, samTW: 2, thaad: 2, samCN: 2, costaTW: 2, costaJP: 2, nmesis: 1.5, radarTW: 2, radarCN: 2, hailung: 1.5, yuan: 1.5, shang: 2, mcm: 1, anfibio: 5, lst: 1.8, ferry: 4, virginia: 2 };
+export const HULL = { maya: 4, mogami: 3, taigei: 1.5, cvn: 10, shandong: 8, fujian: 9, burke: 4, kidd: 4, kang: 3, tuo: 1.5, t055: 5, t052d: 4, t054a: 3, ccg: 2, milicia: 0.6, carguero: 3.4, samTW: 2, thaad: 2, samCN: 2, costaTW: 2, costaJP: 2, nmesis: 1.5, radarTW: 2, radarCN: 2, hailung: 1.5, yuan: 1.5, shang: 2, mcm: 1, anfibio: 5, lst: 1.8, ferry: 4, virginia: 2 };
 /** Contra tierra: parte de los misiles que igual falla. */
 export const SOFT_KILL = 0.3;
 /** Defensa de buques según CSIS (*The First Battle of the Next War*, pp. 30–32): 15 % no funciona, 10 % yerra
@@ -88,7 +92,7 @@ export const PARKED = { pista: 1, aviones: 2, kill: 0.65, cut: 0.25 };
 /** Grupos aéreos embarcados. Cantidades de diseño, por debajo de lo publicado (36 J-15; 40+; 44+ de combate).
  *  turn y fuel: Japón cuenta despegues y aterrizajes; en paz da 15 a 25 salidas por día y un pico de ~40 (USNI). */
 export const AIR_WINGS = {
-  shandong: { air: { j15: 24 }, arms: {}, fuel: 70, turn: 120 },
+  shandong: { air: { j15: 24 }, arms: {}, fuel: 50, turn: 150 },
   fujian: { air: { j15: 16, j35: 8, j15d: 2, kj600: 2 }, arms: {}, fuel: 100, turn: 90 },
   cvn: { air: { fa18: 40, ea18g: 4, e2d: 4 }, arms: { lrasm: 96 }, fuel: 180, turn: 60 },
 };

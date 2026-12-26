@@ -37,7 +37,7 @@ Tensiones útiles para la campaña: cuánto tarda EE. UU. en entrar, si Japón d
 
 ## 4. Fuerzas
 
-### Balance en el estrecho [A, informe del Pentágono 2025, pp. 75–76]
+### Balance en el estrecho [A, informe del Pentágono 2025, pp. 69–70 del original]
 
 | | China total | China, teatros Este y Sur | Taiwán |
 |---|---|---|---|
@@ -57,7 +57,9 @@ Tensiones útiles para la campaña: cuánto tarda EE. UU. en entrar, si Japón d
 | Brigadas combinadas | 80 | 30 | 4 |
 | Tanques / piezas de artillería | 3.700 / 8.100 | 1.100 / 2.400 | 950 / 1.300 |
 
-### Fuerza de cohetes china [A, p. 77]
+Los 2.200 / 850 / 350 cazas incluyen entrenadores con capacidad de combate; con todos los entrenadores son 3.100 / 900 / 500.
+
+### Fuerza de cohetes china [A, p. 71]
 
 | Clase | Lanzadores | Misiles | Alcance |
 |---|---|---|---|
@@ -104,7 +106,7 @@ Tensiones útiles para la campaña: cuánto tarda EE. UU. en entrar, si Japón d
 
 - 26 partidas. Escalera china: abordajes → submarinos y minas → ataques a buques y escoltas → guerra ampliada. Del otro lado: Taiwán contenida → Taiwán firme → EE. UU. limitado → guerra ampliada.
 - El gas se agota en ~10 días; el carbón en ~7 semanas; el petróleo en ~20.
-- Sin EE. UU., submarinos y minas destruyen el 40 % de los buques que llegan.
+- Sin EE. UU., submarinos y minas destruyen el 40 % de los buques que llegan (cifra resumen; por escenario va de ~3 % a ~50 % por viaje, [ficha 04](fuentes/04-csis-lights-out-2025.md)).
 - Cualquier bloqueo tiende a escalar.
 
 ## 6. Lo que NO sabemos
@@ -135,8 +137,8 @@ Tensiones útiles para la campaña: cuánto tarda EE. UU. en entrar, si Japón d
 | [CIMSEC, repaso de 12 estudios](https://cimsec.org/red-dragon-rising-insights-from-a-decade-of-wargames/) [B] | De 2018 a febrero de 2022: una victoria, cuatro derrotas y dos empates para EE. UU. y Taiwán. Japón es clave y los misiles se acaban rápido | más pesimista |
 | CNAS 2022 [B, por [PAXsims](https://paxsims.wordpress.com/2022/06/22/cnas-dangerous-straits/) y [NBC](https://www.nbcnews.com/meet-the-press/news/us-prepare-drawn-conflict-china-invades-taiwan-war-game-suggests-rcna28580)] | Guerra larga, sin victoria rápida de nadie. Una sola partida | menos concluyente |
 | RAND [B, [blog](https://www.rand.org/blog/2023/08/these-technologies-could-defeat-chinas-missile-barrage.html) y [resumen](https://www.rand.org/pubs/research_briefs/RB9858z2.html)] | Más de 100 cazas de quinta generación perdidos, casi todos en tierra; Kadena cerrada de 16 a 43 días | coincide en las bases |
-| Anderson y Press [B, por [FlightGlobal](https://www.flightglobal.com/fixed-wing/us-air-force-strategy-likely-to-fail-in-taiwan-conflict-new-report-warns/165015.article) y [Belfer](https://www.belfercenter.org/research-analysis/access-denied-sino-american-contest-military-primacy-asia)] | 424 de 450 aviones perdidos sin dispersión; 52 con refugios, defensa y 24 bases | más pesimista |
-| Stimson 2024 [B, por [FlightGlobal](https://www.flightglobal.com/asia-pacific/2024/12/chinese-missiles-could-neutralise-us-airpower-in-early-days-of-war/) y [Breaking Defense](https://breakingdefense.com/2024/12/us-allies-must-rebuild-air-forces-invest-in-drones-to-counter-chinas-missile-threat-to-runways-stimson/)] | Pistas de Japón cortadas ~12 días y las de Guam ~2; más de un mes para los reabastecedores | más pesimista |
+| Anderson y Press [A, [ficha 05](fuentes/05-anderson-press-access-denied-2025.md); antes por [FlightGlobal](https://www.flightglobal.com/fixed-wing/us-air-force-strategy-likely-to-fail-in-taiwan-conflict-new-report-warns/165015.article) y [Belfer](https://www.belfercenter.org/research-analysis/access-denied-sino-american-contest-military-primacy-asia)] | 424 de 450 aviones perdidos sin dispersión; 52 solo si se juntan 24 bases, 300 refugios nuevos, interferencia local y mejor defensa | más pesimista |
+| Stimson 2024 [A, [ficha 01](fuentes/01-stimson-cratering-effects-2024.md); antes por [FlightGlobal](https://www.flightglobal.com/asia-pacific/2024/12/chinese-missiles-could-neutralise-us-airpower-in-early-days-of-war/) y [Breaking Defense](https://breakingdefense.com/2024/12/us-allies-must-rebuild-air-forces-invest-in-drones-to-counter-chinas-missile-threat-to-runways-stimson/)] | Para cazas, pistas de Japón cortadas 11,7 días y las de Guam 1,7; para reabastecedores, 33,3 y 4. Es el mínimo continuo con ataques repetidos | más pesimista |
 | [War on the Rocks](https://warontherocks.com/?p=44406) [B] | Las pistas marcan el ritmo, no definen el resultado (ejemplo: Ucrania) | contrapunto |
 
 ### Defensa de buques [A, CSIS pp. 30–32, 79–81]
@@ -149,7 +151,7 @@ Tensiones útiles para la campaña: cuánto tarda EE. UU. en entrar, si Japón d
 ### Pistas
 
 - Taiwán: 2,5 h por cráter ([Defensa de Taiwán](https://www.mnd.gov.tw/en/Publication/65026), [Taipei Times](https://www.taipeitimes.com/News/front/archives/2024/01/22/2003812441)) y hasta 4 h todo el proceso ([Focus Taiwan](https://focustaiwan.tw/politics/202608070022)) [B]. Según la misma nota del Taipei Times, seis misiles dan 80 % de cortar una pista: **24 % por misil**, que es lo que usa el juego.
-- EE. UU.: 18 cráteres chicos o 2 grandes en 6,5 h ([Military Times](https://www.militarytimes.com/news/2026/12/21/us-troops-on-frontline-with-china-step-up-training-to-repair-runways-under-fire/)); RAND supone 8 h por corte. Se usan 8 h para bases aliadas y un tope de 72 h, que es de diseño.
+- EE. UU.: 18 cráteres chicos o 2 grandes en 6,5 h ([Military Times](https://www.militarytimes.com/news/2026/12/21/us-troops-on-frontline-with-china-step-up-training-to-repair-runways-under-fire/)); RAND supone 8 h por corte. El juego usa 8 h en todas las bases y un tope de 72 h por ataque, que es de diseño.
 - Hay cinco tramos de ruta preparados como pista ([CNA](https://www.globalsecurity.org/wmd/library/news/taiwan/2021/taiwan-210404-cna01.htm), [Asia Times](https://asiatimes.com/2019/05/taiwan-anti-pla-drill-sees-f-16s-on-highways/comment-page-11/), [Inquirer](https://newsinfo.inquirer.net/1488039/taiwan-lands-fighters-on-highway-as-annual-drills-reach-peak)) [B]. El juego incluye Jiadong y Huatan; su combustible es de diseño.
 
 ### Portaaviones
@@ -174,17 +176,38 @@ Tensiones útiles para la campaña: cuánto tarda EE. UU. en entrar, si Japón d
 - **PL-10:** ~20 km es lo más citado, sin dato oficial [C].
 - **Milicia marítima:** pesqueros de acero de 35 a 55 m o más ([AMTI/CSIS](https://amti.csis.org/pulling-back-the-curtain-on-chinas-maritime-militia/)); la velocidad no aparece y es estimada [C].
 
-### Fuentes pendientes de leer
+### Fichas de las fuentes leídas en navegador
 
-Rechazaron la descarga automática o el enlace no anda. Hay que abrirlas desde un navegador común:
+Diez fichas en [`fuentes/`](fuentes/00-indice-y-cambios.md) (26 de diciembre de 2026) con los datos, las páginas y las advertencias de cada estudio. Las leyó otra sesión desde un navegador común; acá no se volvieron a abrir los originales. La sección «Cambios propuestos» del índice es una propuesta: lo que se adoptó de verdad es esto.
 
-1. Stimson Center, *Cratering Effects* (2024) y *Runway Trap* (2026): horas de cierre por base.
-2. CNAS, *Dangerous Straits* (2022): informe completo.
-3. CSIS, *Lights Out?*: informe completo (solo se leyó el resumen).
-4. Anderson y Press, *Access Denied*: artículo completo, con sus supuestos.
-5. USNI News: salidas diarias de los portaaviones chinos (hoy solo por buscador).
-6. Pentágono, informe 2025 sobre China: original en media.defense.gov (se leyó una copia).
-7. RFA, enero de 2022, y PLA Realtalk (Medium): J-16D comparado con el EA-18G.
-8. Army Recognition (2025): nota sobre un informe filtrado que habla de portaaviones hundidos. No se usó nada de ahí.
-9. Naval News: nota sobre el juego de CSIS.
-10. policystability.com: el enlace da 404; buscar otra copia.
+| Tema | Qué dicen las fuentes | Qué usa el juego y por qué |
+|---|---|---|
+| Reparación de pistas de Taiwán | 4 h según Taiwán; 24 h por corte según Stimson 2026 | **8 h**, igual que EE. UU. La cifra oficial es optimista (no cuenta explosivos sin detonar) y la de Stimson es deliberadamente severa |
+| Cortes para cerrar una base | Ching Chuan Kang: 5 bien ubicados | **2** para los cazas y 1 para los aviones grandes. Las salvas del juego son mucho más chicas que las del estudio; con 5, ninguna base cerraría |
+| Pistas o aviones | Stimson: pistas. Anderson y Press: aviones estacionados | China **reparte**: sobre todo pistas, y a la base que cree cerrada le tira a los aviones. Jugando como China lo elegís vos |
+| Refugios | EE. UU. tiene 144 en Japón y Filipinas, ninguno en Guam; 300 más bajan mucho las pérdidas | Chiashan 85 %, bases de cazas y Kadena 35 %, Guam 0 (diseño) |
+| Cohetes PCH-191 | ~500 km, 480 kg, suman 50 % al cierre | Incluidos, contra aeródromos; cortan la mitad que un balístico (diseño) |
+| Mercantes | Un Exocet deja fuera de combate a 1 de cada 3 y hunde a 1 de cada 9 (10.000–90.000 TRB) | Aguantan ~4 misiles medianos: punto medio entre «pérdida total» y «hundido» |
+| Portaaviones chinos | 15–25 salidas por día en paz, pico de ~40 (Japón cuenta despegues **y** aterrizajes) | Medido en 4 partidas: ~50 el Shandong y ~90 el Fujian. Es guerra, y el Fujian tiene catapultas: queda por encima del pico a propósito |
+| Tope de 72 h | Con ataques repetidos, 280 h o más | El tope ya era por ataque, no acumulado: no hizo falta cambiarlo |
+
+**No se adoptó, por ahora:** material de reparación que se agota, reserva china del 33 %, matriz 4 × 4 del bloqueo, interferencia local que aumente el error del misil y fases de la campaña con munición escasa.
+
+### Lo que no se sabe (valores del juego)
+
+Se buscó y no apareció un número público utilizable. Todo esto es **diseño**:
+
+| Dato | Valor del juego | En qué se apoya |
+|---|---|---|
+| Torpedo chino Yu-6 | 40 % por torpedo, dos por ataque | En la Segunda Guerra, el 39 % de 1.732 ataques de submarinos de EE. UU. logró al menos un impacto (visto en buscador, [C]); en 1982 el [San Luis](https://en.wikipedia.org/wiki/ARA_San_Luis_(S-32)) falló todos. Uno guiado moderno debería rendir más |
+| Torpedo japonés Tipo 89 / Mk 48 | 50 % / 60 % | Sin dato; se supone algo mejor guía y entrenamiento |
+| Minas | 3 % por kilómetro con el campo lleno, o sea ~57 % al cruzar 28 km | Solo se publica el método de cálculo ([SACLANTCEN SR-251](https://apps.dtic.mil/sti/pdfs/ADA318711.pdf), no leído), no el resultado |
+| Detección de submarinos | alcance según ruido y velocidad | Las fuentes solo dicen que en aguas bajas es difícil ([USNI](https://www.usni.org/magazines/proceedings/2018/october/run-silent-run-shallow)) |
+| EA-18G contra J-16D | el estadounidense interfiere mejor | Un experto taiwanés lo dice, sin cifra (ficha 08). El artículo de PLA Realtalk no apareció |
+| Cierre base por base | no se modela contra dato | Stimson solo publica mínimos por conjunto |
+
+El modelo de Anderson y Press estaría en Harvard Dataverse según sus autores; no se encontró el enlace.
+
+### Japón
+
+Entra si EE. UU. está en la guerra y Japón prestó bases: destructor Aegis [clase Maya](https://en.wikipedia.org/wiki/Maya-class_destroyer), fragata [Mogami](https://en.wikipedia.org/wiki/Mogami-class_frigate) y submarino [Taigei](https://en.wikipedia.org/wiki/Taigei-class_submarine) (cinco en servicio en 2026, [Naval News](https://www.navalnews.com/naval-news/2026/03/japan-commissions-fifth-taigei-class-submarine/)). Las clases y su velocidad son públicas; la cantidad, la posición y las cargas son diseño. Del misil Tipo 17 se citan ~400 km sin confirmar: el juego usa 300. A la Mogami no se le cuenta el misil antiaéreo Tipo 03.

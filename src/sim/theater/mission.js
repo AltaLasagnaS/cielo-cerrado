@@ -209,11 +209,11 @@ export function evaluate(w) {
   else if (w.mission === 'm6' || w.mission === 'm7') goals = [[`Llegan 2 de ${c.n} transportes`, c.arrived >= 2, `${c.arrived} llegaron, ${c.lost} hundidos`], ['Perder como mucho dos buques de guerra', warships <= 2, `${warships} perdidos`]];
   else if (w.mission === 'm8') {
     const start = w.startAir.reduce((s, a) => s + a.n, 0), lost = L.air + L.ground + w.stats.crashed, sams = w.units.filter(u => u.type === 'samTW' && u.side === 'tw' && !u.dead).length;
-    goals = [['Sobreviven 6 de cada 10 aviones', lost <= start * 0.4, `${start - lost} de ${start}`], ['Queda una batería antiaérea', sams >= 1, `${sams} en pie`]];
+    goals = [['Sobreviven 4 de cada 10 aviones', lost <= start * 0.6, `${start - lost} de ${start}`], ['Perder como mucho 20 aviones en tierra', L.ground <= 20, `${L.ground} en tierra`], ['Queda una batería antiaérea', sams >= 1, `${sams} en pie`]];
   } else if (w.mission === 'm9') {
     const h = w.bases.find(b => b.id === 'hualien'), safe = (h.air.f16v || 0) + (h.air.fck1 || 0) + w.units.filter(u => u.side === 'tw' && !u.dead && u.home === 'hualien' && u.alt > 100 && (u.type === 'f16v' || u.type === 'fck1')).reduce((s, u) => s + u.n, 0);
     goals = [['28 cazas o más en Hualien', safe >= 28, `${safe} en Hualien`], ['Perder como mucho 10 aviones en tierra', L.ground <= 10, `${L.ground} perdidos`]];
-  } else if (w.mission === 'm10') goals = [['Hundir 20 batallones embarcados', Ld.sunk >= 20, `${Ld.sunk} hundidos, ${Ld.ashore} en tierra`], ['Perder como mucho tres buques de guerra', L.ships <= 3, `${L.ships} perdidos`]];
+  } else if (w.mission === 'm10') goals = [['Hundir 18 batallones embarcados', Ld.sunk >= 18, `${Ld.sunk} hundidos, ${Ld.ashore} en tierra`], ['Perder como mucho tres buques de guerra', L.ships <= 3, `${L.ships} perdidos`]];
   else if (w.mission === 'm11' || w.mission === 'm12') {
     const deep = Math.max(...Ld.beaches.map(b => b.cells)), port = Ld.beaches.find(b => b.port);
     goals = [w.mission === 'm11' ? ['Ninguna cabecera pasa de 2 casillas', deep <= 2, `la más honda: ${deep}`] : ['El puerto no cae', port.cells < 3, port.cells < 3 ? 'en nuestras manos' : 'tomado'],

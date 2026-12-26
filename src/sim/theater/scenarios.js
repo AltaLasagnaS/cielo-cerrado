@@ -4,7 +4,7 @@ import { addUnit } from './world.js';
 import { addPatrolMission } from './orders.js';
 import { setupLanding } from './landing.js';
 import { addCarrier } from './carriers.js';
-import { ALLIED_BASES, ALLIED_SITES } from '../../data/theater/allies.js';
+import { ALLIED_BASES, ALLIED_SITES, JAPAN_FLEET } from '../../data/theater/allies.js';
 
 const put = (w, type, side, lon, lat, radius = 20, extra = {}) => addUnit(w, type, side, { lon, lat }, { home: side === 'cn' ? 'ningbo' : 'zuoying', order: { kind: 'patrulla', lon, lat, radius }, ...extra });
 
@@ -21,7 +21,7 @@ export const EXTRA_CONVOY = {
 function group(w, type, side, lon, lat, escorts, name, order) {
   const home = side === 'cn' ? 'ningbo' : 'suao', ally = side === 'tw';
   const cv = addCarrier(w, type, side, { lon, lat }, { home, ally, order: order || { kind: 'patrulla', lon, lat, radius: 30 }, ...(name ? { name } : {}) });
-  escorts.forEach((t, i) => addUnit(w, t, side, { lon: lon + [0.12, -0.12, 0, 0][i], lat: lat + [0, 0, 0.12, -0.12][i] }, { home, ally, order: { kind: 'escoltar', target: cv.id }, ...(t === 'burke' ? { name: `DDG de EE. UU. ${i + 1}` } : {}) }));
+  escorts.forEach((t, i) => addUnit(w, t, side, { lon: lon + [0.12, -0.12, 0, 0][i], lat: lat + [0, 0, 0.12, -0.12][i] }, { home, ally, order: { kind: 'escoltar', target: cv.id }, ...(t === 'burke' ? { name: `DDG de EE. UU. ${i + 1}` } : t === 'maya' ? { name: 'DDG Maya (Japón)' } : {}) }));
   return cv;
 }
 
@@ -29,6 +29,8 @@ export function setupScenario(w, camp) {
   const m = w.mission;
   if (m === 'm6') { put(w, 'ccg', 'cn', 117.2, 20.9); put(w, 'kidd', 'tw', 117.1, 20.9, 8, { name: 'DDG Su Ao' }); put(w, 'kang', 'tw', 116.9, 21.0, 8, { name: 'FFG Cheng Kung' }); }
   if (m === 'm7') { put(w, 't054a', 'cn', 118.9, 24.1); put(w, 't054a', 'cn', 120.2, 26.3); put(w, 't052d', 'cn', 118.7, 23.9); put(w, 'ccg', 'cn', 118.9, 24.0); put(w, 'kidd', 'tw', 119.6, 23.7, 8, { name: 'DDG Ma Kong' }); put(w, 'kidd', 'tw', 121.0, 25.6, 8, { name: 'DDG Tso Ying' }); }
+  // una batería móvil que China no tiene ubicada hasta que tira; Taiwán tiene bastantes más de las tres que se ven
+  if (m === 'm8') put(w, 'samTW', 'tw', 121.62, 24.62, 0, { name: 'Batería móvil de Yilan', order: null, mobile: true });
   if (m === 'm9') for (const u of w.units) if (u.type === 'samTW') u.ammo = { ...u.ammo, pac3: 16 };
   if (m === 'm10' || m === 'm11' || m === 'm12' || m === 'c2') {
     setupLanding(w, m === 'm12' ? 'puerto' : 'norte', camp?.reserve || 0);
@@ -60,7 +62,7 @@ export function setupScenario(w, camp) {
     for (const [lon, lat, name] of /** @type {[number,number,string][]} */ ([[122.3, 24.4, 'SS Hai Lung'], [120.3, 21.9, 'SS Hai Hu']])) put(w, 'hailung', 'tw', lon, lat, 20, { name });
   }
   if (m === 'c6' || m === 'pacifico') {
-    group(w, 'cvn', 'tw', 130.4, 20.6, ['burke', 'burke', 'burke'], 'Portaaviones de EE. UU.', m === 'c6' ? { kind: 'patrulla', lon: 129, lat: 21, radius: 60 } : null);
+    group(w, 'cvn', 'tw', 130.4, 20.6, ['burke', 'burke', 'burke', 'maya'], 'Portaaviones de EE. UU.', m === 'c6' ? { kind: 'patrulla', lon: 129, lat: 21, radius: 60 } : null);
     group(w, 'shandong', 'cn', 123.6, 20.6, ['t055', 't052d', 't054a']);
     group(w, 'fujian', 'cn', 123.9, 22.4, ['t055', 't052d', 't054a']);
     put(w, 'virginia', 'tw', 126.2, 20.6, 40, { name: 'SSN de EE. UU.' }); put(w, 'shang', 'cn', 126.6, 21.8, 40);
@@ -72,6 +74,7 @@ export function setupScenario(w, camp) {
     w.allies = { next: 2 * 3600, every: 6 * 3600, n: 5 };
     if (camp.japan) {
       for (const b of ALLIED_BASES) w.bases.push({ ...b, air: { ...b.air }, ready: [], closedUntil: 0, hits: 0 });
+      for (const s of JAPAN_FLEET) put(w, s.type, 'tw', s.lon, s.lat, 15, { name: s.name, home: 'suao', ally: true });
       for (const s of ALLIED_SITES) addUnit(w, s.type, 'tw', s, { name: s.name, ally: true, ...(s.alt ? { alt: s.alt } : {}) });
     }
     if (w.landing) put(w, 'virginia', 'tw', 120.2, 24.9, 20, { name: 'SSN de EE. UU.' });

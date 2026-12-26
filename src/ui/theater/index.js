@@ -428,7 +428,7 @@ function tabBody() {
   return `${MISSIONS[w.mission] ? status() : ''}<h5>Estados Unidos</h5><p>Intercambio actual: <b class="am">nivel ${w.us.sharing} de 3</b>.<br>${SHARING[w.us.sharing]}</p><div class="th-grid two">${btn('Pedir más datos', 'data-cmd="pedir"')}</div>
     <p class="th-dim">No sabés si EE. UU. va a intervenir. Las señales públicas y las reservadas pueden contradecirse.</p>` +
     w.log.filter(l => l.level === 'politica').slice(-8).reverse().map(l => `<div class="th-log politica"><b>${clockText(l.t)}</b> ${esc(l.text)}</div>`).join('') +
-    `<h5>Japón y Filipinas</h5><p class="th-dim">${here ? 'Prestan bases: tenés cazas F-35A y P-8A en Kadena y baterías antibuque en Ishigaki y Batanes. Están en la carta y los manejás vos.' : T.camp?.japan ? 'Aceptaron prestar bases. Si EE. UU. entra en la guerra, vas a ver fuerzas en Okinawa, Ishigaki y Batanes.' : 'Todavía no prestan bases.'}</p>`;
+    `<h5>Japón y Filipinas</h5><p class="th-dim">${here ? 'Prestan bases: tenés cazas F-35A y P-8A en Kadena, baterías antibuque en Ishigaki y Batanes, y una escuadra japonesa al este de Taiwán (destructor Aegis, fragata y submarino). Están en la carta y los manejás vos.' : T.camp?.japan ? 'Aceptaron prestar bases. Si EE. UU. entra en la guerra, vas a ver fuerzas en Okinawa, Ishigaki y Batanes, y buques japoneses.' : 'Todavía no prestan bases.'}</p>`;
 }
 
 function renderPanels() {
