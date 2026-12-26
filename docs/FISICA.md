@@ -544,7 +544,7 @@ Cada mejora cambia resultados. Antes de mergearla: correr las pruebas, revisar l
 
 ## §12 Movilidad
 
-`sim/mobility.js`. Una defensa terrestre se traslada en tres fases explícitas (etapa 5 del plan de Codex, [PLAN-MAESTRO.md](../experimentos/catalogo-presupuesto/docs/PLAN-MAESTRO.md) §6):
+`sim/mobility.js`. Una defensa terrestre se traslada en tres fases explícitas ([plan maestro](investigacion/plan-maestro.md) §6):
 
 1. **Replegando** durante `mob.stowS` (orden de marcha: plegar radar y lanzadores).
 2. **En tránsito** por la ruta, a la velocidad de marcha que elige quien da la orden (escenario o jugador), con tope en `mob.vmax`, la velocidad máxima en ruta del vehículo más lento de la unidad. La velocidad media de un convoy no es una prestación publicada (observación de Codex en #72), así que es una decisión del ejercicio y no un dato del catálogo. La ruta la da el escenario (`defs[].moves`, lista de `{ t, kmh, pts }`) o el jugador: el relieve SRTM no trae red vial, así que no se calcula un camino.

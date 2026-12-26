@@ -1,19 +1,19 @@
 // @ts-check
 // ---------------- CAMPAÑA ----------------
-// Pantalla de la campaña experimental de Odesa dentro del juego. La lógica es la de Codex
-// (experimentos/catalogo-presupuesto, PR #61): presupuesto, pedidos de munición con plazo, recargas,
-// reparaciones, continuidad entre guardias y guardado (lib/operations.mjs), con el libro de recursos
+// Pantalla de la campaña experimental de Odesa dentro del juego. La lógica está en
+// sim/odesa/ y los datos en data/odesa/: presupuesto, pedidos de munición con plazo, recargas,
+// reparaciones, continuidad entre guardias y guardado (operations.js), con el libro de recursos
 // como única autoridad de munición. La guardia se juega en el mapa del juego, en vista del defensor,
-// avanzada por el puente de combate de Codex (lib/port-combat.mjs) en lugar del paso normal del motor.
+// avanzada por el puente de combate (sim/odesa/port-combat.js) en lugar del paso normal del motor.
 // Ver docs/ARQUITECTURA.md ("Campaña").
 import { LIVE_RULES, playOrders } from '../sim/orders.js';
 import { esc } from '../util/format.js';
 import { S } from '../sim/state.js';
 import { builtinMap, MAP } from '../physics/terrain.js';
-import { PORT_CHOICES, PORT_BUDGET, portCampaignDefinition } from '../../experimentos/catalogo-presupuesto/data/port-campaign.mjs';
-import { extendedPortCampaignDefinition } from '../../experimentos/catalogo-presupuesto/data/port-campaign-extended.mjs';
-import { createOperations, operationView, operationMission, applyOperationResourceCommand, continueOperations, saveOperations, loadOperations } from '../../experimentos/catalogo-presupuesto/lib/operations.mjs';
-import { startPortCombat } from '../../experimentos/catalogo-presupuesto/lib/port-combat.mjs';
+import { PORT_CHOICES, PORT_BUDGET, portCampaignDefinition } from '../data/odesa/port-campaign.js';
+import { extendedPortCampaignDefinition } from '../data/odesa/port-campaign-extended.js';
+import { createOperations, operationView, operationMission, applyOperationResourceCommand, continueOperations, saveOperations, loadOperations } from '../sim/odesa/operations.js';
+import { startPortCombat } from '../sim/odesa/port-combat.js';
 import { $ } from './dom.js';
 import { openModal, closeModal } from './fichas.js';
 import { applyMap } from './app.js';
@@ -32,7 +32,7 @@ const nextId = p => `${p}-${Date.now()}-${++serial}`;
 const hms = n => `${Math.floor(n / 3600)} h ${String(Math.floor(n % 3600 / 60)).padStart(2, '0')} min`;
 const PHASE = { planning: 'Preparación', active: 'Guardia en curso', debrief: 'Parte de cierre', finished: 'Campaña terminada' };
 const RESULT = { exito: 'Éxito', parcial: 'Éxito parcial', fracaso: 'Fracaso' };
-/** Textos de la lógica de Codex (en inglés en el código) para mostrar. */
+/** Textos de la lógica (en inglés en el código) para mostrar. */
 const ES = { operational: 'operativo', degraded: 'degradado', disabled: 'fuera de servicio', destroyed: 'destruido', pending: 'en curso', interrupted: 'interrumpido', completed: 'terminado', cancelled: 'cancelado', delivery: 'Entrega', transfer: 'Carga', repair: 'Reparación', return: 'Devolución', sensor: 'sensor', launcher: 'lanzador', control: 'control' };
 const es = k => ES[k] || k;
 
@@ -89,7 +89,7 @@ export function openCampaign() {
     const sel = () => [...document.querySelectorAll('.cchoices input:checked')].map(i => /** @type {HTMLInputElement} */ (i).value);
     const total = () => { const spent = PORT_CHOICES.filter(c => sel().includes(c.id)).reduce((n, c) => n + c.cost, 0); $('#cTotal').textContent = `Asignados ${spent}; quedan ${PORT_BUDGET - spent} créditos para munición y servicios.`; $('#cCreate').disabled = !sel().length || spent > PORT_BUDGET; };
     document.querySelectorAll('.cchoices input').forEach(i => { /** @type {HTMLInputElement} */ (i).onchange = total; }); total();
-    // tres guardias: la continuación opcional de Codex (data/port-campaign-extended.mjs), mismo formato y guardado
+    // tres guardias: la continuación opcional (data/odesa/port-campaign-extended.js), mismo formato y guardado
     $('#cCreate').onclick = () => act(() => { const long = /** @type {HTMLSelectElement} */ ($('#cLen')).value === '3'; operation = createOperations((long ? extendedPortCampaignDefinition : portCampaignDefinition)(sel())); });
     bindLoad();
     return;

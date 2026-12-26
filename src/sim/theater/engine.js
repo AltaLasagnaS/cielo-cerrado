@@ -56,11 +56,11 @@ function arrive(w, u, o) {
   if (platform(u).kind === 'air') {
     if (b && b.closedUntil > w.t) {   // pista cortada: a otra base
       const alt = w.bases.filter(x => x.side === u.side && !x.port && x.closedUntil <= w.t).sort((a, c) => distKm(u, a) - distKm(u, c))[0];
-      if (alt) { u.home = alt.id; u.order = { kind: 'volver', base: alt.id, lon: alt.lon, lat: alt.lat }; if (u.side === 'tw') note(w, `${u.name}: pista cortada en ${b.name}, va a ${alt.name}.`, 'alerta'); return; }
+      if (alt) { u.home = alt.id; u.order = { kind: 'volver', base: alt.id, lon: alt.lon, lat: alt.lat }; if (u.side === w.player) note(w, `${u.name}: pista cortada en ${b.name}, va a ${alt.name}.`, 'alerta'); return; }
     }
     u.dead = true;
     if (b) { b.air[u.type] = (b.air[u.type] || 0) + u.n; b.ready.push({ type: u.type, n: u.n, at: w.t + b.turn * 60 }); }
-  } else { u.fuel = 1; if (u.side === 'tw') note(w, `${u.name} en puerto, reabastecido.`); }
+  } else { u.fuel = 1; if (u.side === w.player) note(w, `${u.name} en puerto, reabastecido.`); }
 }
 // un avión que llega a su destino queda orbitando
 const patrol0 = (u, p) => { u.order = { kind: 'patrulla', lon: p.lon, lat: p.lat, radius: 20 }; };
@@ -74,7 +74,7 @@ function burn(w, u, dt) {
     const f = fuelState(w, u);
     if (f.left < f.back + (p.kind === 'air' ? 12 : 720)) { goHome(w, u); if (u.side === w.player) note(w, `${u.name} vuelve por combustible.`); }
   }
-  if (p.kind === 'air' && u.fuel === 0) { u.dead = true; if (u.side === 'tw') { w.stats.crashed += u.n; note(w, `${u.name} se quedó sin combustible y se perdió.`, 'alerta'); emit(w, 'perdida', u.name, u.id); } }
+  if (p.kind === 'air' && u.fuel === 0) { u.dead = true; if (u.side === 'tw') w.stats.crashed += u.n; if (u.side === w.player) { note(w, `${u.name} se quedó sin combustible y se perdió.`, 'alerta'); emit(w, 'perdida', u.name, u.id); } }
 }
 
 function intrusions(w) {

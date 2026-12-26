@@ -7271,7 +7271,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     return { n: n2, sample, seed, scen, player: scen?.player || null, outcome, goals, objectives, unitsLost, metrics, interceptHist: histogram(rate, 0, 1, 10) };
   }
 
-  // experimentos/catalogo-presupuesto/data/port-campaign.mjs
+  // src/data/odesa/port-campaign.js
   var PORT_BUDGET = 1500;
   var PORT_CHOICES = [
     { id: "radar", type: "ewr", name: "Radar 3D", cost: 80, x: 49, y: 81 },
@@ -7422,7 +7422,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     };
   }
 
-  // experimentos/catalogo-presupuesto/data/port-campaign-extended.mjs
+  // src/data/odesa/port-campaign-extended.js
   function extendedPortCampaignDefinition(selection) {
     const definition = portCampaignDefinition(selection);
     const first = definition.missions[0], second = definition.missions[1];
@@ -7446,7 +7446,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     return definition;
   }
 
-  // experimentos/catalogo-presupuesto/lib/common.mjs
+  // src/sim/odesa/common.js
   function deepFreeze(value) {
     if (value && typeof value === "object" && !Object.isFrozen(value)) {
       for (const child of Object.values(value)) deepFreeze(child);
@@ -7482,7 +7482,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     return seconds(a + b, "suma de tiempo");
   }
 
-  // experimentos/catalogo-presupuesto/lib/components.mjs
+  // src/sim/odesa/components.js
   var states = /* @__PURE__ */ new WeakSet();
   var LIMIT = 1e4;
   var fields = {
@@ -7688,7 +7688,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     return keep(next2);
   }
 
-  // experimentos/catalogo-presupuesto/lib/logistics.mjs
+  // src/sim/odesa/logistics.js
   var states2 = /* @__PURE__ */ new WeakSet();
   var keys = {
     order: ["jobId", "quoteId", "quantity"],
@@ -8073,7 +8073,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     return state;
   }
 
-  // experimentos/catalogo-presupuesto/lib/briefing.mjs
+  // src/sim/odesa/briefing.js
   function record2(value, keys2, name) {
     if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key3) => !keys2.includes(key3))) throw new Error(`${name}: campos no admitidos`);
     return value;
@@ -8142,7 +8142,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     });
   }
 
-  // experimentos/catalogo-presupuesto/lib/operations.mjs
+  // src/sim/odesa/operations.js
   var states3 = /* @__PURE__ */ new WeakSet();
   var RESULTS = ["exito", "parcial", "fracaso"];
   var MAX_EVENTS = 2e3;
@@ -8541,7 +8541,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     return state;
   }
 
-  // experimentos/catalogo-presupuesto/lib/mission-adapter.mjs
+  // src/sim/odesa/mission-adapter.js
   function exact4(value, keys2, name) {
     if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key3) => !keys2.includes(key3))) throw Error(`${name}: campos inválidos`);
   }
@@ -8702,7 +8702,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     return Object.freeze(adapter);
   }
 
-  // experimentos/catalogo-presupuesto/lib/port-combat.mjs
+  // src/sim/odesa/port-combat.js
   var active2 = null;
   function startPortCombat(operation2, seed = 1) {
     if (active2) throw Error("Ya hay un combate experimental activo");
@@ -14562,7 +14562,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
         if (alt) {
           u.home = alt.id;
           u.order = { kind: "volver", base: alt.id, lon: alt.lon, lat: alt.lat };
-          if (u.side === "tw") note(w, `${u.name}: pista cortada en ${b.name}, va a ${alt.name}.`, "alerta");
+          if (u.side === w.player) note(w, `${u.name}: pista cortada en ${b.name}, va a ${alt.name}.`, "alerta");
           return;
         }
       }
@@ -14573,7 +14573,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       }
     } else {
       u.fuel = 1;
-      if (u.side === "tw") note(w, `${u.name} en puerto, reabastecido.`);
+      if (u.side === w.player) note(w, `${u.name} en puerto, reabastecido.`);
     }
   }
   var patrol0 = (u, p) => {
@@ -14593,8 +14593,8 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     }
     if (p.kind === "air" && u.fuel === 0) {
       u.dead = true;
-      if (u.side === "tw") {
-        w.stats.crashed += u.n;
+      if (u.side === "tw") w.stats.crashed += u.n;
+      if (u.side === w.player) {
         note(w, `${u.name} se quedó sin combustible y se perdió.`, "alerta");
         emit(w, "perdida", u.name, u.id);
       }

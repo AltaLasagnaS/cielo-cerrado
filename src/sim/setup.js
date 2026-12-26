@@ -15,7 +15,7 @@ export function addDef(type, x, y, o = {}) {
   if (o.owner === 'UA' || o.owner === 'RU') u.owner = o.owner;   // quién la opera (data/index.js#sideOf)
   if (o.decoyDoc === 'ignorar' || o.decoyDoc === 'tirar') u.decoyDoc = o.decoyDoc;   // doctrina de señuelos propia; sin dato, la general
   if (o.emcon === 'alerta' || o.emcon === 'silencio') u.emcon = o.emcon;   // control de emisiones (sim/contacts.js#emitting); sin dato, emite siempre
-  // estado heredado de una misión anterior (campaña, sim/mission.js): vida y componentes dañados
+  // estado heredado de una misión anterior (campaña de Odesa): vida y componentes dañados
   if (Number.isFinite(o.hp) && o.hp > 0 && o.hp < UNIT_TARGET.hp) u.hp = Math.round(o.hp);
   if (o.dmgRadar === true) u.dmgRadar = true;
   if (o.dmgLauncher === true) u.dmgLauncher = true;

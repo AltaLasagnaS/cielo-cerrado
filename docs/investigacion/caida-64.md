@@ -37,9 +37,9 @@ escenario, paso 0,25 s, reglas originales y pasarelas originales. Se captura `ho
 no se llama a RNG desde el diagnóstico. Se reconstruye la altura apuntada con la función pura
 `solve()` y se exige que coincida su X/Y. No se añaden datos al estado del motor.
 
-[Runner e instrucciones](../../experimentos/auditoria-64/README.md),
-[resumen por semilla/unidad](../../experimentos/auditoria-64/data/resumen.json) y
-[registro de acceso a fuentes](../../experimentos/auditoria-64/data/accesos-fuentes.json).
+[Runner e instrucciones](https://github.com/AltaLasagnaS/cielo-cerrado/blob/db447cf/experimentos/auditoria-64/README.md),
+[resumen por semilla/unidad](https://github.com/AltaLasagnaS/cielo-cerrado/blob/db447cf/experimentos/auditoria-64/data/resumen.json) y
+[registro de acceso a fuentes](https://github.com/AltaLasagnaS/cielo-cerrado/blob/db447cf/experimentos/auditoria-64/data/accesos-fuentes.json).
 640 corridas principales, 160 de verificación del head, 320 replays de desglose por tipo y
 20 de diagnóstico de llegadas. Los replays no aumentan la muestra estadística independiente.
 
@@ -119,7 +119,7 @@ interceptor del puesto pendiente. Muestreo de un segundo después del paso, 40 s
 | Redes | 175 | 136 | 38 | 81 |
 | Prioridad | 175 | 136 | 38 | 81 |
 
-[Contadores y episodios](../../experimentos/auditoria-64/data/ventanas.json). Semilla 1:
+[Contadores y episodios](https://github.com/AltaLasagnaS/cielo-cerrado/blob/db447cf/experimentos/auditoria-64/data/ventanas.json). Semilla 1:
 a t=1498 RBS 70-1 podría obtener solución de 1,5 s contra Kalibr 1, pero lo reserva un
 NASAMS lanzado a t=1492,25; éste es rechazado por piso a t=1498,75. Esto demuestra el
 conflicto entre condiciones del programa y reserva de blanco, **no** que liberar ese instante

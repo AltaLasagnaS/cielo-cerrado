@@ -1,6 +1,6 @@
 # Campaña con recursos limitados y recorrido de aprendizaje
 
-Registro del pedido del usuario del **5 de octubre de 2026**. **Diseño pendiente**, sin implementación ni cambio del orden del ROADMAP. Amplía los apartados 5 y 7 del [PLAN-MAESTRO](../../experimentos/catalogo-presupuesto/docs/PLAN-MAESTRO.md); no reemplaza lo acordado allí.
+Registro del pedido del usuario del **5 de octubre de 2026**. **Diseño pendiente**, sin implementación ni cambio del orden del ROADMAP. Amplía los apartados 5 y 7 del [PLAN-MAESTRO](plan-maestro.md); no reemplaza lo acordado allí.
 
 ## Qué quiere el usuario
 

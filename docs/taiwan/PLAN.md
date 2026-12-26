@@ -1,6 +1,6 @@
 # Campaña «Estrecho 2027»: plan
 
-Base: [INVESTIGACION.md](INVESTIGACION.md). Boceto de interfaz: [boceto-interfaz.png](boceto-interfaz.png) (es un dibujo de diseño, no el juego).
+Base: [INVESTIGACION.md](INVESTIGACION.md).
 
 ## La idea
 

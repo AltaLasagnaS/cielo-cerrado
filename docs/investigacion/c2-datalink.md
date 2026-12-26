@@ -1,6 +1,6 @@
 # C2 y enlaces de datos: auditoría del modelo
 
-Revisión del motor de `c39cfec5a0cdecb9a9dc9072bb7fc55b64d22bd5`, posterior al PR #33. Esta revisión identifica comportamiento del código y propuestas de desarrollo; no verifica las capacidades reales de los sistemas del catálogo. La [línea de base](../mediciones/README.md) mide este mismo motor, antes de corregir estos puntos.
+Revisión del motor de `c39cfec5a0cdecb9a9dc9072bb7fc55b64d22bd5`, posterior al PR #33. Esta revisión identifica comportamiento del código y propuestas de desarrollo; no verifica las capacidades reales de los sistemas del catálogo. La [línea de base](mediciones.md) mide este mismo motor, antes de corregir estos puntos.
 
 ## Tres conceptos distintos
 
