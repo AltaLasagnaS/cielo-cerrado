@@ -91,6 +91,7 @@ export function applyScenario(sc) {
   S.wxPlan = (sc.rules?.wxPlan || []).filter(c => WEATHER[c.weather]).map(c => ({ t: c.t, weather: c.weather }));   // cambios de tiempo
   S.wxZones = (sc.rules?.wxZones || []).filter(z => WEATHER[z.weather]).map(z => ({ x: z.x, y: z.y, r: z.r, weather: z.weather }));   // zonas de clima: sin dato, ninguna
   S.ignoreDecoys = !!sc.rules?.ignoreDecoys;   // el clima es del escenario: sin dato, despejado
+  S.multipath = !!sc.rules?.multipath;   // reflejo en el mar: opcional
   S.fireRange = sc.rules?.fireRange ?? 1;   // doctrina de alcance del escenario: sin dato, todo el alcance
   S.scen = sc;
 }

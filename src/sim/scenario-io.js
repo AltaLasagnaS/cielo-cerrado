@@ -50,7 +50,7 @@ export function exportScenario(now = new Date()) {
   return {
     format: FORMAT, version: VERSION, saved: now.toISOString(),
     map: mapRef(),
-    rules: { c2: S.c2, doctrine: S.doctrine, weather: S.weather, tod: S.tod, fatigue: S.fatigue, wxPlan: S.wxPlan.map(c => ({ ...c })), wxZones: (S.wxZones || []).map(z => ({ ...z })), gateways: [...S.gateways], wind: { ...S.wind }, ignoreDecoys: S.ignoreDecoys, fireRange: S.fireRange },
+    rules: { c2: S.c2, doctrine: S.doctrine, weather: S.weather, tod: S.tod, fatigue: S.fatigue, wxPlan: S.wxPlan.map(c => ({ ...c })), wxZones: (S.wxZones || []).map(z => ({ ...z })), gateways: [...S.gateways], wind: { ...S.wind }, ignoreDecoys: S.ignoreDecoys, ...(S.multipath ? { multipath: true } : {}), fireRange: S.fireRange },
     scenario: S.scen ? { base: baseKey(S.scen), ...pick(S.scen, META_KEYS) } : null,
     setup: {
       objs: s.objs.map(g => pick(g, OBJ_KEYS)),
@@ -205,7 +205,7 @@ export function validateScenario(raw) {
   const r = raw.rules || {};
   // c2 = nivel de integración (data/c2.js); net = formato viejo (true = coordinada, false = desconectada)
   const net = bool('rules.net', r.net);
-  const rules = { c2: r.c2 ?? (net === undefined ? undefined : c2FromNet(net)), doctrine: r.doctrine, weather: r.weather, ignoreDecoys: bool('rules.ignoreDecoys', r.ignoreDecoys), fireRange: num('rules.fireRange', r.fireRange, 0.3, 1, { opt: true }) };
+  const rules = { c2: r.c2 ?? (net === undefined ? undefined : c2FromNet(net)), doctrine: r.doctrine, weather: r.weather, ignoreDecoys: bool('rules.ignoreDecoys', r.ignoreDecoys), multipath: bool('rules.multipath', r.multipath), fireRange: num('rules.fireRange', r.fireRange, 0.3, 1, { opt: true }) };
   if (r.wind !== undefined) {
     if (r.wind === null || typeof r.wind !== 'object') err('rules.wind: tiene que ser { v, from } (m/s y grados de donde sopla).');
     else rules.wind = { v: num('rules.wind.v', r.wind.v, 0, 40), from: num('rules.wind.from', r.wind.from, 0, 360) };
@@ -305,7 +305,7 @@ export function loadScenarioData(data) {
   S.gateways = data.rules.gateways || [];
   S.wxPlan = data.rules.wxPlan || [];
   S.wxZones = data.rules.wxZones || [];
-  S.ignoreDecoys = !!data.rules.ignoreDecoys;
+  S.ignoreDecoys = !!data.rules.ignoreDecoys; S.multipath = !!data.rules.multipath;
   S.fireRange = data.rules.fireRange ?? 1;
   if (data.rules.doctrine) S.doctrine = data.rules.doctrine;
   S.scen = data.scenario ? {

@@ -125,6 +125,21 @@ Sin zonas, `wxPath` devuelve el clima de fondo: las corridas no cambian. Simplif
 
 **No se modela:** el efecto del clima sobre los buscadores IR de los misiles, ni nieve húmeda (que sí atenúa).
 
+### Multitrayecto sobre el mar (opcional, apagado)
+
+`physics/multipath.js`. Con *Reflejo en el mar* prendido (Defensa → Clima), el eco del blanco se multiplica por F⁴:
+
+```
+F² = 1 + ρ² − 2ρ·cos(4π·h1·h2 / (λ·R))      ρ = exp(−2·(2π·σh·sen ψ / λ)²)
+```
+
+- h1 y h2 son las alturas de antena y blanco descontando la curvatura (Tierra 4/3); σh es un cuarto de la altura significativa de ola (punto medio de cada grado Douglas).
+- Se aplica solo si el blanco y el punto de rebote están sobre el mar, y solo al eco del blanco: el clutter ya incluye la propagación.
+- F se limita entre 0,3 y 1,7, y un radar ágil promedia cinco frecuencias dentro de ±5 % (**estimado**).
+- No incluye el error de puntería en altura, la polarización ni el reflejo difuso. El mapa de cobertura no lo muestra.
+- **Efecto medido** (20 corridas por escenario): en Odesa, la noche de los puertos pasa de 78,7 % a 78,5 % de derribos. En el corredor de granos y en Monterey no cambia.
+- Fuentes: la reflexión rugosa es la teoría de Ament (1953), descripta en [IDA NS D-3957](https://ida.org/-/media/feature/publications/c/co/comparison-of-predicted-and-measured-multipath-impulse-responses/ida-document-ns-d-3957-final-s.ashx) y [NRL 814](https://apps.dtic.mil/sti/pdfs/ADA134774.pdf). Se consultaron por resumen de buscador; la fórmula es de libro y **falta cotejarla con el texto**.
+
 ### Sensores no radar
 
 - **Acústico:** detecta solo drones, dentro de `R1` km horizontales y por debajo de `radar.altMax`.

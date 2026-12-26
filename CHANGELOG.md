@@ -6,6 +6,14 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### Campaña de Kiev: que no se corte la luz
+- **Cinco noches reales**, del 10 de octubre de 2022 al 11 de abril de 2024, con las cifras publicadas y sus fuentes.
+- Antes de cada noche elegís qué te mandan y ubicás las baterías sin ver el ataque. La munición, el daño y las pérdidas se arrastran.
+- El parte compara tu noche con la real. Se guarda sola en el navegador. Entrada directa: `#kiev`.
+
+### Multitrayecto sobre el mar
+- **Opcional y apagado** (Defensa → Clima): un blanco bajo sobre el mar aparece y desaparece según la distancia. Con mar agitado el efecto se borra. Apagado, los resultados no cambian.
+
 ### Corregido
 - **Consejos del oficial de guardia (Estrecho 2027):** con un convoy en guerra ahora pide buscar submarinos desde el principio, no cuando ya apareció uno. Siguiendo sus consejos, la misión 4 pasa de ganarse 2 de 6 veces a 8 de 8, y la 5 de 1 de 6 a 8 de 8. El motor no cambia.
 - **Escenario limpio:** el cálculo de interferencia guardaba datos internos dentro del escenario; podían aparecer en el archivo guardado y en deshacer. Los resultados no cambian.

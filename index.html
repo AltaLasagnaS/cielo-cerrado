@@ -681,6 +681,26 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
 .th-tut{position:absolute;left:50%;top:52px;transform:translateX(-50%);z-index:1;width:min(440px,calc(100% - 24px));background:#24221c;border:2px solid #f2b84b;padding:8px 12px;box-shadow:0 6px 24px #000a}
 .th-tut h5{margin:0;color:#f2b84b;font-size:13px}.th-tut p{margin:4px 0 8px}
 @media (max-width:900px){ .th-split{display:none} }
+
+/* ---- Campaña de Kiev ---- */
+.kyiv #scenario,.kyiv .grpbar:has(#mcBtn),.kyiv #reset,.kyiv [data-tab=atk],.kyiv [data-tab=ew],.kyiv #tab-def .palette{display:none}
+.kv p{line-height:1.5} .kv .row{margin-top:16px}
+.kv-how{padding-left:20px;display:grid;gap:6px;line-height:1.5}
+.kv-steps{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:0;margin:0 0 14px}
+.kv-steps li{border-top:3px solid var(--line2);padding-top:6px;font-size:12px;color:var(--muted)}
+.kv-steps li b{margin-right:5px} .kv-steps .done{border-color:var(--ok)} .kv-steps .now{border-color:var(--accent);color:var(--fg)}
+.kv-think{border-left:3px solid var(--accent);padding:6px 10px;background:rgba(255,190,80,.07)}
+.kv-city{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;margin:14px 0}
+.kv-light small,.kv-vs small{display:block;color:var(--muted);font-size:12px} .kv-light strong{font-size:34px}
+.kv-bar{display:grid;grid-template-columns:80px 1fr 78px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.kv-bar i{display:block;height:8px;background:var(--line2)} .kv-bar i b{display:block;height:100%}
+.kv-bar .ok{background:var(--ok)} .kv-bar .mid{background:var(--accent)} .kv-bar .low{background:var(--red)} .kv-bar em{font-style:normal;text-align:right;color:var(--muted)}
+.kv-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.kv-pick{text-align:left;padding:10px;background:none;border:1px solid var(--line2);color:var(--fg);font:inherit;cursor:pointer;display:grid;gap:4px;align-content:start}
+.kv-pick span{color:var(--muted);font-size:13px} .kv-pick:hover{border-color:var(--accent)} .kv-pick[aria-pressed=true]{border-color:var(--accent);background:rgba(255,190,80,.14)}
+.kv-ammo{margin-top:12px} .kv-ammo summary{cursor:pointer}
+.kv-vs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0} .kv-vs>div{border:1px solid var(--line2);padding:10px} .kv-vs strong{display:block;font-size:24px} .kv-vs span{color:var(--muted);font-size:13px}
+@media (max-width:560px){.kv-steps li{font-size:0} .kv-steps li b{font-size:13px} .kv-city{grid-template-columns:1fr;gap:8px} .kv-vs{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -761,6 +781,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
 <nav class="home" id="home" aria-label="Menú principal"><div class="homebox">
   <header><i class="emblem" aria-hidden="true"></i><b>Cielo Cerrado</b><small>Simulación educativa con datos públicos aproximados</small></header>
   <button data-go="ucrania" id="simBtn"><b>Defensa aérea · Ucrania</b><span>Armá la defensa y el ataque de una noche, o elegí un escenario. Cada sistema muestra sus datos y su incertidumbre.</span></button>
+  <button data-go="kiev" id="kyivBtn"><b>Campaña · Kiev, que no se corte la luz</b><span>Cinco noches reales, de 2022 a 2024. La munición y el daño se arrastran, y al final comparás tu noche con la que pasó.</span></button>
   <button data-go="odesa" id="campBtn"><b>Campaña · Odesa</b><span>Dos o tres guardias seguidas con presupuesto, munición y daño que se arrastran.</span></button>
   <button data-go="estrecho" id="theaterBtn"><b>Campaña · Estrecho 2027</b><span>Teatro del Pacífico: patrullas, inteligencia, bloqueo y desembarco. Escenario ficticio.</span></button>
   <footer><button data-go="academia">Academia</button><button data-go="ayuda">Cómo se usa</button></footer>
@@ -2543,8 +2564,8 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     return out;
   }
   var datalinksOf = (u) => {
-    const links = u?.datalinks ?? u?.links ?? [];
-    return Array.isArray(links) ? links.filter((k) => DATALINKS[k]) : [];
+    const links2 = u?.datalinks ?? u?.links ?? [];
+    return Array.isArray(links2) ? links2.filter((k) => DATALINKS[k]) : [];
   };
 
   // src/data/environment.js
@@ -3656,6 +3677,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     ),
     wind: { v: 0, from: 0 },
     ignoreDecoys: false,
+    multipath: false,
     showCov: true,
     covRef: "kh101",
     covAgl: 50,
@@ -4289,9 +4311,9 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
       }
       for (let k = 0; k < 25; k++) {
         advance(u, t);
-        const plan = u.moves;
-        if (u.mob || !plan || !plan.length || plan[0].t > t) break;
-        const mv = plan.shift(), why2 = orderMove(u, mv.pts, mv.kmh, Math.max(mv.t, u.freeAt ?? -Infinity));
+        const plan2 = u.moves;
+        if (u.mob || !plan2 || !plan2.length || plan2[0].t > t) break;
+        const mv = plan2.shift(), why2 = orderMove(u, mv.pts, mv.kmh, Math.max(mv.t, u.freeAt ?? -Infinity));
         if (why2) log("w", `${u.name} no puede cumplir el traslado programado: ${why2}.`, "def");
       }
     }
@@ -4676,6 +4698,29 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     return out;
   }
 
+  // src/physics/multipath.js
+  var WAVE_M = [0, 0.05, 0.3, 0.875, 1.875, 3.25, 5];
+  var F_MIN = 0.3;
+  var F_MAX = 1.7;
+  var AGILE = 0.05;
+  var drop = (d) => (d / HORIZON_K) ** 2;
+  var roughness = (sigma, sinPsi, lambda) => Math.exp(-2 * (2 * Math.PI * sigma * sinPsi / lambda) ** 2);
+  function twoRay(h1, h2, R, ghz, sea = 0) {
+    const d1 = R * h1 / (h1 + h2), a = h1 - drop(d1), b = h2 - drop(R - d1);
+    if (!(a > 0 && b > 0)) return 1;
+    const lambda = 0.3 / ghz, D2 = R * 1e3, sinPsi = Math.min(1, (a + b) / D2);
+    const rho = roughness(WAVE_M[Math.min(6, Math.max(0, Math.round(sea)))] / 4, sinPsi, lambda);
+    return Math.sqrt(Math.max(0, 1 + rho * rho - 2 * rho * Math.cos(4 * Math.PI * a * b / (lambda * D2))));
+  }
+  function multipathGain(r, ux, uy, uz, rr, agl, x, y, wx) {
+    const ghz = BANDS[r.band]?.ghz;
+    if (!ghz || !(uz > 0 && agl > 0 && rr > 0) || surf(x, y) > 0) return 1;
+    const k = uz / (uz + agl);
+    if (surf(ux + (x - ux) * k, uy + (y - uy) * k) > 0) return 1;
+    const sea = wx?.sea ?? 2, list4 = r.agile ? [-1, -0.5, 0, 0.5, 1].map((s) => ghz * (1 + s * AGILE)) : [ghz];
+    return list4.reduce((s, f) => s + Math.min(F_MAX, Math.max(F_MIN, twoRay(uz, agl, rr, f, sea))) ** 4, 0) / list4.length;
+  }
+
   // src/physics/radar.js
   var LOS = /* @__PURE__ */ new WeakMap();
   function losOf(j) {
@@ -4849,17 +4894,19 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     return Math.hypot(v[0], v[1], v[2]) * Math.abs(ca) < thr;
   }
   var snr50Of = (m, pulses) => pulses > 1 ? integratedSnr50(pulses, m) : m === 3 ? SNR50_3 : SNR50;
-  function pdScan(u, th, rr, R, agl, x, y, ca, wx = null) {
+  function pdScan(u, th, rr, R, agl, x, y, ca, wx = null, multipath = false) {
     const r = D(u).radar;
     if (rr > PD_CUTOFF * R) return 0;
     const em = r.band !== "OPT" && r.band !== "ACU";
     if (em && inNotch(r, th, ca)) return 0;
     const pulses = em ? r.integrationPulses : 1, m = swerlingOf(th);
     let k = Math.pow(R / Math.max(rr, 1e-3), 4);
+    const gain = em && multipath ? multipathGain(r, u.x, u.y, antZ(u), rr, agl, x, y, wx) : 1;
+    k *= gain;
     if (em) {
       const c = clutterRcs(r, u.x, u.y, antZ(u), rr, agl, x, y, wx), C = c.surface + c.rain;
       const sig = rcsAt(th.T || th, r.band, ca);
-      if (C > 0 && sig > 0) k = 1 / (1 / k + snr50Of(m, pulses ?? 1) * C / sig);
+      if (C > 0 && sig > 0) k = 1 / (1 / k + snr50Of(m, pulses ?? 1) * C / (sig * gain));
     }
     return pdRel(m, k, pulses);
   }
@@ -5073,7 +5120,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     const nv = Math.hypot(vx, vy, vz), nl = Math.hypot(lx, ly, lzk);
     return nv && nl ? (vx * lx + vy * ly + vz * lzk) / (nv * nl) : 1;
   }
-  function solve(u, th, t, pct3 = 1, keys2 = null) {
+  function solve(u, th, t, pct4 = 1, keys2 = null) {
     const sm = D(u).sam, tbm = isTBM(th);
     const maxR = tbm ? sm.maxRtbm : sm.maxR;
     const lz = surf(u.x, u.y) + 2;
@@ -5082,12 +5129,12 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     if (!tbm && !vel) return null;
     const at = (tt) => tbm ? posAt(th, tt) : predictAt(vel, tt);
     const cosAt = (tt, p) => tbm ? closingCos(th, tt, p, u.x, u.y, lz) : velCos(vel, p, u.x, u.y, lz);
-    if (pct3 < 1) {
+    if (pct4 < 1) {
       const p0 = at(t);
       if (!p0) return null;
       const r02 = Math.hypot(p0.x - u.x, p0.y - u.y, (p0.z - lz) / 1e3);
       const ca0 = cosAt(t, p0);
-      if (r02 > maxR * rangeFactor(ca0) * pct3) return null;
+      if (r02 > maxR * rangeFactor(ca0) * pct4) return null;
     }
     const tEnd = tbm ? th.tLaunch + th.ft - 0.5 : Infinity;
     let tau = 0.5;
@@ -5096,9 +5143,9 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
       if (!p) break;
       const dh = Math.hypot(p.x - u.x, p.y - u.y), r = Math.hypot(dh, (p.z - lz) / 1e3);
       const agl = p.z - surf(p.x, p.y);
-      if (r <= maxR * pct3 && r >= sm.minR && agl >= sm.altMin && p.z - lz <= sm.altMax) {
+      if (r <= maxR * pct4 && r >= sm.minR && agl >= sm.altMin && p.z - lz <= sm.altMax) {
         const kin = maxR * rangeFactor(cosAt(t + tau, p));
-        if (r <= kin * pct3) {
+        if (r <= kin * pct4) {
           const tf = timeTo(P, r * 1e3);
           if (tf <= tau) return tau - tf <= 3 ? { tau, p, r, f: r / kin, v: vel ? vel.v : null } : null;
         }
@@ -5367,9 +5414,9 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     S.wxIdx = 0;
   }
   function wxStep(t) {
-    const plan = S.wxPlan || [];
-    while (S.wxIdx < plan.length && t >= plan[S.wxIdx].t) {
-      const c = plan[S.wxIdx++];
+    const plan2 = S.wxPlan || [];
+    while (S.wxIdx < plan2.length && t >= plan2[S.wxIdx].t) {
+      const c = plan2[S.wxIdx++];
       if (!WEATHER[c.weather] || c.weather === S.wxLive) continue;
       S.wxLive = c.weather;
       log("w", "Cambia el tiempo: " + WEATHER[c.weather].name + ".");
@@ -5571,10 +5618,10 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
         noteFix(u, t);
       }
       const r = d.radar, uz = antZ(u), wx0 = wxNow(), zoned = S.wxZones?.length > 0;
-      const keep4 = r.scan * 2 + 0.6, cap = r.tracks ?? Infinity, fake = falseTracks(u, S.jamsLive);
+      const keep4 = r.scan * 2 + 0.6, cap2 = r.tracks ?? Infinity, fake = falseTracks(u, S.jamsLive);
       u.fake = fake;
       let held = 0;
-      if (cap < Infinity) {
+      if (cap2 < Infinity) {
         for (const th of S.threats) if (th.alive && t - (th.det[u.id] ?? -1e9) <= keep4) held++;
       }
       for (const th of S.threats) {
@@ -5593,7 +5640,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
           if (rr > PD_CUTOFF * detR(u, th, 0, ca, wx) || !belowCeiling(r, wx, agl)) continue;
           const J = jamJ(u, az, S.jamsLive);
           const R = detR(u, th, J, ca, wx);
-          const pd = pdScan(u, th, rr, R, agl, p.x, p.y, ca, wx);
+          const pd = pdScan(u, th, rr, R, agl, p.x, p.y, ca, wx, S.multipath);
           const hit = pd > 0 && rnd() <= pd && los(u.x, u.y, uz, p.x, p.y, p.z);
           if (r.band === "OPT") ok = hit;
           else {
@@ -5603,12 +5650,12 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
             mnT[u.id] = t;
             const open = t - (th.det[u.id] ?? -1e9) <= keep4;
             ok = hit && (open || confirms(bits));
-            if (ok && !open && cap < Infinity) {
-              if (held + fake >= cap) {
+            if (ok && !open && cap2 < Infinity) {
+              if (held + fake >= cap2) {
                 ok = false;
                 if (!u.satLog) {
                   u.satLog = true;
-                  log("w", uLabel(u) + " no puede abrir más pistas: " + held + " reales" + (fake ? " y " + fake + " falsas (engaño DRFM)" : "") + " llenan su capacidad de " + cap + ".", "def", uLabel(u) + " no puede abrir más pistas: " + (held + fake) + " llenan su capacidad de " + cap + ".");
+                  log("w", uLabel(u) + " no puede abrir más pistas: " + held + " reales" + (fake ? " y " + fake + " falsas (engaño DRFM)" : "") + " llenan su capacidad de " + cap2 + ".", "def", uLabel(u) + " no puede abrir más pistas: " + (held + fake) + " llenan su capacidad de " + cap2 + ".");
                 }
               } else held++;
             }
@@ -6153,6 +6200,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     S.wxPlan = (sc2.rules?.wxPlan || []).filter((c) => WEATHER[c.weather]).map((c) => ({ t: c.t, weather: c.weather }));
     S.wxZones = (sc2.rules?.wxZones || []).filter((z) => WEATHER[z.weather]).map((z) => ({ x: z.x, y: z.y, r: z.r, weather: z.weather }));
     S.ignoreDecoys = !!sc2.rules?.ignoreDecoys;
+    S.multipath = !!sc2.rules?.multipath;
     S.fireRange = sc2.rules?.fireRange ?? 1;
     S.scen = sc2;
   }
@@ -6665,9 +6713,9 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
         ctx.arc(sx, sy, 14, 0, 7);
         ctx.stroke();
       }
-      const ammo = S.started && d.sam && u.alive && !av ? " " + u.magLeft : "";
+      const ammo2 = S.started && d.sam && u.alive && !av ? " " + u.magLeft : "";
       const ph = !av && !dead ? mobPhaseOf(u) : null;
-      labelAt(sx, sy, (u.name || d.short) + ammo + (ph ? " · " + MOB_PHASE[ph] : ""), dead ? "#6b7888" : ph ? "#ffb020" : "#cfe0ee", isSel);
+      labelAt(sx, sy, (u.name || d.short) + ammo2 + (ph ? " · " + MOB_PHASE[ph] : ""), dead ? "#6b7888" : ph ? "#ffb020" : "#cfe0ee", isSel);
     }
     if (!av) {
       const paths2 = [];
@@ -7388,8 +7436,8 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
         components.push(`${c.id}-sensor`);
       }
       if (d.sam) {
-        const ammo = `legacy-${c.id}`;
-        inventory.ammunitionIds.push(ammo);
+        const ammo2 = `legacy-${c.id}`;
+        inventory.ammunitionIds.push(ammo2);
         inventory.components.push({ id: `${c.id}-launcher`, kind: "launcher" }, { id: `${c.id}-control`, kind: "control" });
         components.push(`${c.id}-launcher`, `${c.id}-control`);
         inventory.configurations.push({
@@ -7399,7 +7447,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
             sourceIds: [],
             note: `Agregado del catálogo actual ${d.short}: ${d.sam.mag} disparos. No es la capacidad certificada de un lanzador ni una variante nueva.`
           },
-          loadouts: [{ id: `${c.id}-only`, rounds: [{ ammunitionId: ammo, quantity: d.sam.mag }] }]
+          loadouts: [{ id: `${c.id}-only`, rounds: [{ ammunitionId: ammo2, quantity: d.sam.mag }] }]
         });
         inventory.locations.push(
           {
@@ -7411,10 +7459,10 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
           },
           { id: `${c.id}-cargo`, kind: "depot" }
         );
-        inventory.stock.push({ locationId: "depot", ammunitionId: ammo, quantity: 0 });
+        inventory.stock.push({ locationId: "depot", ammunitionId: ammo2, quantity: 0 });
         quotes.push({
           id: `${c.id}-supply`,
-          ammunitionId: ammo,
+          ammunitionId: ammo2,
           toId: "depot",
           price: c.type === "mfg" ? 1 : 10,
           quantityLimit: d.sam.mag * 3,
@@ -7429,7 +7477,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
           toId: `${c.id}-ready`,
           transitId: `${c.id}-cargo`,
           recoveryId: "depot",
-          ammunitionIds: [ammo],
+          ammunitionIds: [ammo2],
           fee: 0,
           durationSeconds: d.sam.reloadS,
           basis: basis2()
@@ -8480,13 +8528,13 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
       return row2 ? { ...a, hp: row2.hp, x: row2.x, y: row2.y, mapKey: row2.mapKey } : a;
     });
     const reports = new Map(state.intelligence.map((r) => [r.id, r]));
-    for (const report2 of briefing.intelligence) {
-      const prior = reports.get(report2.id);
-      if (prior && JSON.stringify(prior) !== JSON.stringify(report2)) {
+    for (const report3 of briefing.intelligence) {
+      const prior = reports.get(report3.id);
+      if (prior && JSON.stringify(prior) !== JSON.stringify(report3)) {
         const fields2 = ["text", "confidence", "sourceLabel", "observedAtSeconds", "receivedAtSeconds"];
-        if (fields2.some((f) => prior[f] !== report2[f])) throw Error("Reporte reescrito");
+        if (fields2.some((f) => prior[f] !== report3[f])) throw Error("Reporte reescrito");
       }
-      reports.set(report2.id, report2);
+      reports.set(report3.id, report3);
     }
     if (reports.size > 100) throw Error("Demasiados reportes persistentes");
     const debrief = {
@@ -8808,6 +8856,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     S.gateways = [];
     S.wind = { v: 0, from: 0 };
     S.ignoreDecoys = false;
+    S.multipath = false;
     S.fireRange = 1;
     applyScenario(scenario);
     S.fatigue = campaignFatigue(operation2.history.length);
@@ -9468,10 +9517,10 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
   </div>`, openCal);
   }
   function energyTable(s) {
-    const P = profileOf(s), prof = hasProfile(s), pct3 = (x) => Math.round(x * 100) + "%", n1 = (x) => x.toLocaleString("es-AR", { maximumFractionDigits: 1 });
+    const P = profileOf(s), prof = hasProfile(s), pct4 = (x) => Math.round(x * 100) + "%", n1 = (x) => x.toLocaleString("es-AR", { maximumFractionDigits: 1 });
     const rows = [0.25, 0.5, 0.75, ENERGY_REF, 1].map((f) => {
       const d = f * s.maxR * 1e3, t = timeTo(P, d);
-      return `<tr><td>${pct3(f)}</td><td>${n1(f * s.maxR)} km</td><td>${n1(t)} s</td><td>${kmh(prof ? velAt(P, t) : s.vInt)}</td><td>×${energyPk(s, f).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td></tr>`;
+      return `<tr><td>${pct4(f)}</td><td>${n1(f * s.maxR)} km</td><td>${n1(t)} s</td><td>${kmh(prof ? velAt(P, t) : s.vInt)}</td><td>×${energyPk(s, f).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td></tr>`;
     }).join("");
     return `<div><h3>Alcance, tiempo de vuelo y energía ${infoBtn("energia")}</h3>
     <p>Alcance efectivo: de frente ${n1(s.maxR)} km · de costado ${n1(s.maxR * rangeFactor(0))} km · contra un blanco que se aleja ${n1(s.maxR * rangeFactor(-1))} km. Ese último es la <b>zona de no escape</b> del modelo: un blanco que da la vuelta al ver el lanzamiento no se escapa si está más cerca.</p>
@@ -9910,6 +9959,428 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     $("#log").innerHTML = logFor(S.log, viewNow()).slice(0, 150).map((l) => `<div class="${l.cls}"><time>${fmtT(l.t)}</time>${esc(l.text)}</div>`).join("") || "<div>Sin eventos todavía. Apretá ▶ Iniciar.</div>";
   }
 
+  // src/data/kyiv/campaign.js
+  var MEND = 0.15;
+  var SITES = [
+    { id: "chp5", type: "infra", name: "Central CHP-5", short: "CHP-5", x: 40.3, y: 67.4, hp: 5e3, w: 0.3, desc: "Cogeneración, ~700 MW: luz y calefacción de buena parte de la ciudad." },
+    { id: "chp6", type: "infra", name: "Central CHP-6", short: "CHP-6", x: 46.9, y: 52, hp: 5e3, w: 0.25, desc: "Cogeneración, ~500 MW, margen izquierda." },
+    { id: "dam", type: "infra", name: "Represa de Kiev", short: "Represa", x: 36.3, y: 45.7, hp: 5e3, w: 0.15, desc: "Hidroeléctrica de Vyshhorod." },
+    { id: "tpp", type: "infra", name: "Central de Trypillia", short: "Trypillia", x: 53.1, y: 96.6, hp: 3500, w: 0.3, desc: "Termoeléctrica a unos 40 km al sur de la ciudad, lejos del resto de la defensa." }
+  ];
+  var ROSTER = [
+    { id: "ewr", type: "ewr", name: "Radar 3D", x: 30, y: 72, from: 1 },
+    { id: "p18", type: "p18", name: "Radar VHF", x: 52, y: 60, from: 1 },
+    { id: "s300a", type: "s300", name: "S-300 Norte", x: 42, y: 50, az: 45, from: 1, ammo: 20 },
+    { id: "s300b", type: "s300", name: "S-300 Sur", x: 41, y: 71, az: 95, from: 1, ammo: 20 },
+    { id: "buk", type: "buk", name: "Buk-1", x: 48, y: 60, from: 1, ammo: 16 },
+    { id: "mfg1", type: "mfg", name: "Grupo móvil 1", x: 45, y: 46, from: 1, free: true },
+    { id: "mfg2", type: "mfg", name: "Grupo móvil 2", x: 47, y: 68, from: 1, free: true },
+    { id: "patriot", type: "patriot", name: "Patriot-1", x: 36, y: 60, az: 40, from: 2, ammo: 24 },
+    { id: "irist", type: "irist", name: "IRIS-T-1", x: 37, y: 68, from: 2, ammo: 24 },
+    { id: "nasams", type: "nasams", name: "NASAMS-1", x: 45, y: 56, from: 2, ammo: 24 },
+    { id: "gepard", type: "gepard", name: "Gepard-1", x: 48, y: 50, from: 3, ammo: 40, free: true },
+    { id: "gepard2", type: "gepard", name: "Gepard-2", x: 43, y: 66, from: 3, ammo: 40, free: true },
+    { id: "mfg3", type: "mfg", name: "Grupo móvil 3", x: 54, y: 48, from: 3, free: true },
+    { id: "mfg4", type: "mfg", name: "Grupo móvil 4", x: 38, y: 42, from: 3, free: true }
+  ];
+  var SUPPLIES = {
+    patriot: { name: "8 misiles Patriot", why: "Lo único que para balísticos y Kinzhal.", ammo: { patriot: 8 } },
+    medio: { name: "10 IRIS-T y 10 NASAMS", why: "Lo mejor contra misiles de crucero.", ammo: { irist: 10, nasams: 10 } },
+    sovietico: { name: "16 misiles S-300 y 8 Buk", why: "Cubren lejos. Ya casi no se fabrican fuera de Rusia.", ammo: { s300: 8, buk: 8 } },
+    reparar: { name: "Cuadrillas de reparación", why: "Recupera 40 % de la central más dañada.", repair: 0.4 },
+    moviles: { name: "Otro grupo móvil", why: "Ametralladora y reflector: barato, y solo sirve contra drones.", unit: { type: "mfg", name: "Grupo móvil", x: 42, y: 60, free: true } }
+  };
+  var NIGHTS = [
+    {
+      n: 1,
+      date: "10 de octubre de 2022",
+      title: "La primera oleada",
+      tod: "dia",
+      picks: 0,
+      offer: [],
+      brief: "Hasta hoy la red eléctrica no era un blanco. Tenés baterías soviéticas, dos grupos móviles y ningún sistema occidental. Los S-300 solo ven un sector de 90°: si miran para el lado equivocado, no tiran. Y los misiles de crucero vuelan bajo: una batería lejos de su camino los ve tarde.",
+      think: "¿Juntás las baterías cerca de una central o las repartís?",
+      attack: "Crucero y algunos Shahed",
+      salvos: [
+        { type: "shahed", count: 5, interval: 40, tStart: 0, agl: 1200, pts: [[70, 20], [58, 40], [46.9, 52]], targetObj: "Central CHP-6" },
+        { type: "kh101", count: 6, interval: 14, tStart: 500, agl: 50, pts: [[70, 70], [55, 72], [40.3, 67.4]], targetObj: "Central CHP-5" },
+        { type: "kh101", count: 4, interval: 14, tStart: 560, agl: 50, pts: [[60, 0], [52, 30], [46.9, 52]], targetObj: "Central CHP-6" },
+        { type: "kalibr", count: 4, interval: 12, tStart: 620, agl: 50, pts: [[45, 111], [42, 90], [40.3, 67.4]], targetObj: "Central CHP-5" }
+      ],
+      real: { launched: 84, killed: 43, unit: "misiles de crucero en todo el país", text: "Ucrania contó 84 misiles de crucero y 24 drones en todo el país, y dijo haber derribado 43 misiles. Fue el comienzo de la campaña contra la energía. No se publicó cuántos iban a Kiev: acá son 14 misiles y 5 drones." },
+      sources: [["Ukrinform: 84 misiles, 43 derribados (Estado Mayor, 10/10/2022)", "https://www.ukrinform.net/rubric-ato/3590171-enemy-fired-84-cruise-missiles-at-ukraine-43-of-them-shot-down-general-staff.html"], ["Ukrainska Pravda: 84 misiles y 24 drones", "https://www.pravda.com.ua/eng/news/2022/10/10/7371207/"]]
+    },
+    {
+      n: 2,
+      date: "16 de mayo de 2023",
+      title: "Los Kinzhal",
+      tod: "noche",
+      picks: 1,
+      offer: ["patriot", "medio", "sovietico", "reparar"],
+      brief: "Llegaron Patriot, IRIS-T y NASAMS. Rusia lo sabe y quiere demostrar que el Kinzhal no se puede parar. Los balísticos caen casi en vertical y a varias veces la velocidad del sonido: solo el Patriot llega.",
+      think: "El Patriot mira hacia un sector y cubre poco contra balísticos. ¿A quién deja afuera?",
+      attack: "Kinzhal, balísticos y Kalibr casi a la vez",
+      salvos: [
+        { type: "shahed", count: 6, interval: 30, tStart: 0, agl: 1500, pts: [[70, 30], [58, 45], [46.9, 52]], targetObj: "Central CHP-6" },
+        { type: "kalibr", count: 9, interval: 9, sync: true, tArrive: 1100, agl: 50, pts: [[40, 111], [38, 90], [40.3, 67.4]], targetObj: "Central CHP-5" },
+        { type: "isk_m", count: 3, interval: 15, sync: true, tArrive: 1110, launchDist: 350, maneuver: true, decoys: false, pts: [[70, 0], [46.9, 52]], targetObj: "Central CHP-6" },
+        { type: "kinzhal", count: 3, interval: 12, sync: true, tArrive: 1120, launchDist: 450, pts: [[70, 20], [40.3, 67.4]], targetObj: "Central CHP-5" },
+        { type: "kinzhal", count: 3, interval: 12, sync: true, tArrive: 1125, launchDist: 450, pts: [[70, 10], [36, 60]], targetUnit: "Patriot-1" }
+      ],
+      real: { launched: 18, killed: 18, unit: "misiles", text: "La Fuerza Aérea ucraniana dijo haber derribado los 18: 6 Kinzhal, 9 Kalibr y 3 balísticos, además de 6 Shahed. Rusia afirmó haberle pegado a un Patriot; un funcionario de EE. UU. habló de daños probables, no de una destrucción. Las cantidades del juego son las publicadas." },
+      sources: [["Ukrainska Pravda: 6 Kinzhal, 9 Kalibr y 3 balísticos (16/05/2023)", "https://pravda.com.ua/eng/news/2023/05/16/7402373"], ["Kyiv Independent: 18 misiles", "https://kyivindependent.com/air-defense-downs-18-missiles/"]]
+    },
+    {
+      n: 3,
+      date: "25 de noviembre de 2023",
+      title: "La noche de los drones",
+      tod: "noche",
+      picks: 2,
+      offer: ["patriot", "medio", "sovietico", "reparar", "moviles"],
+      brief: "Vienen decenas de Shahed durante horas, casi todos hacia la capital. Cada uno cuesta decenas de miles de dólares; un misil Patriot, millones. Si gastás los caros hoy, te van a faltar mañana. Llegaron dos Gepard y dos grupos móviles.",
+      think: "Poné las ametralladoras y los Gepard en el camino de los drones, y guardá los misiles.",
+      attack: "Solo drones, muchos",
+      salvos: [
+        { type: "shahed", count: 22, interval: 32, tStart: 0, agl: 900, pts: [[70, 25], [58, 40], [46.9, 52]], targetObj: "Central CHP-6" },
+        { type: "shahed", count: 22, interval: 32, tStart: 300, agl: 1200, pts: [[45, 0], [40, 28], [36.3, 45.7]], targetObj: "Represa de Kiev" },
+        { type: "shahed", count: 22, interval: 32, tStart: 600, agl: 1e3, pts: [[70, 75], [55, 70], [40.3, 67.4]], targetObj: "Central CHP-5" }
+      ],
+      real: { launched: 75, killed: 71, unit: "drones en todo el país", text: "Fue el mayor ataque de drones hasta esa fecha: 75 lanzados y 74 derribados según el primer parte, corregido después a 71. En la zona de Kiev se contaron 66 derribos: esa es la cantidad que vuela en el juego. Unas 17.000 personas quedaron sin luz por unas horas." },
+      sources: [["Ukrainska Pravda: 75 drones, 71 derribados", "https://www.pravda.com.ua/eng/news/2023/11/25/7430307"], ["AP / PBS: 66 en Kiev y su región; 17.000 sin luz", "https://www.pbs.org/newshour/world/ukraine-says-russia-launched-its-largest-drone-attack-on-kyiv-since-the-start-of-the-invasion"]]
+    },
+    {
+      n: 4,
+      date: "2 de enero de 2024",
+      title: "Todo a la vez",
+      tod: "noche",
+      picks: 2,
+      offer: ["patriot", "medio", "sovietico", "reparar", "moviles"],
+      brief: "La oleada más pesada: crucero desde varios lados y balísticos al final, cuando las baterías están ocupadas o recargando. Recargar un Patriot lleva unos 40 minutos: lo que cuenta es lo que ya está listo.",
+      think: "Los de crucero llegan primero. Que no te vacíen lo que necesitás para los Kinzhal.",
+      attack: "Crucero en masa y Kinzhal al final",
+      salvos: [
+        { type: "kh101", count: 8, interval: 9, sync: true, tArrive: 1300, agl: 45, pts: [[0, 40], [20, 55], [40.3, 67.4]], targetObj: "Central CHP-5" },
+        { type: "kh101", count: 7, interval: 9, sync: true, tArrive: 1330, agl: 45, pts: [[70, 40], [60, 48], [46.9, 52]], targetObj: "Central CHP-6" },
+        { type: "kh101", count: 5, interval: 9, sync: true, tArrive: 1360, agl: 45, pts: [[30, 0], [34, 25], [36.3, 45.7]], targetObj: "Represa de Kiev" },
+        { type: "kinzhal", count: 2, interval: 15, sync: true, tArrive: 1420, launchDist: 450, pts: [[70, 20], [40.3, 67.4]], targetObj: "Central CHP-5" },
+        { type: "kinzhal", count: 1, interval: 15, sync: true, tArrive: 1430, launchDist: 450, pts: [[70, 20], [46.9, 52]], targetObj: "Central CHP-6" }
+      ],
+      real: { launched: 99, killed: 72, unit: "misiles en todo el país", text: "Ucrania contó 99 misiles y dijo haber derribado 72, entre ellos los 10 Kinzhal; la mayoría, sobre Kiev. En el juego vuela más o menos un tercio (20 de crucero y 3 Kinzhal), porque acá también manejás una parte de las baterías reales." },
+      sources: [["Ukrainska Pravda: 99 misiles, 72 derribados", "https://pravda.com.ua/eng/news/2024/01/2/7435501"], ["Kyiv Independent: detalle por tipo", "https://kyivindependent.com/air-force-ukraine-downs-72-russian-missiles"]]
+    },
+    {
+      n: 5,
+      date: "11 de abril de 2024",
+      title: "Trypillia",
+      tod: "noche",
+      picks: 1,
+      offer: ["medio", "sovietico", "reparar"],
+      brief: "Los envíos se frenaron: no hay misiles Patriot nuevos. Los informes hablan de un ataque a las centrales de la región, y Trypillia queda a 40 km de tus baterías. Todo lo que mandes al sur deja descubierta la ciudad.",
+      think: "¿La defendés con lo que te queda o la das por perdida?",
+      attack: "Crucero contra Trypillia y un golpe a la ciudad",
+      salvos: [
+        { type: "kh101", count: 11, interval: 11, tStart: 200, agl: 45, pts: [[70, 80], [62, 90], [53.1, 96.6]], targetObj: "Central de Trypillia" },
+        { type: "shahed", count: 8, interval: 30, tStart: 0, agl: 1200, pts: [[70, 25], [58, 40], [46.9, 52]], targetObj: "Central CHP-6" },
+        { type: "kinzhal", count: 2, interval: 15, tStart: 500, launchDist: 450, pts: [[70, 20], [40.3, 67.4]], targetObj: "Central CHP-5" }
+      ],
+      real: { launched: 11, killed: 7, unit: "misiles contra Trypillia", text: "Según Zelenski, contra Trypillia fueron 11 misiles: derribaron los primeros 7 y los otros 4 destruyeron la central, porque se habían quedado sin misiles. Es su versión: Reuters no pudo verificarla y otra fuente habla de 5 Kh-69. El juego no tiene el Kh-69 y usa el Kh-101. El golpe simultáneo a la ciudad es de diseño." },
+      sources: [["Kyiv Independent: «cero misiles» (16/04/2024)", "https://kyivindependent.com/russia-destroys-key-kyiv-oblast-power-plant-since-ukraine-ran-out-of-missiles-for-its-defense-zelensky-says"], ["Euromaidan Press: cinco Kh-69", "https://euromaidanpress.com/2024/04/16/zelenskyy-ukraine-ran-out-of-missiles-to-protect-trypilska-station/"]]
+    }
+  ];
+  var ENDINGS = (
+    /** @type {[number, string, string][]} */
+    [
+      [0.75, "La ciudad siguió con luz", "Hubo cortes, pero las centrales aguantaron."],
+      [0.45, "Cortes por turnos", "Hay luz unas horas por día. Kiev también vivió cortes programados."],
+      [0.15, "Invierno a oscuras", "Quedan pocas centrales en pie. Hospitales y bombas de agua dependen de generadores."],
+      [0, "Apagón", "No queda generación propia. La ciudad vive de lo que le mandan de afuera."]
+    ]
+  );
+
+  // src/sim/kyiv/campaign.js
+  var cap = (type) => {
+    const m = DEFENSES[type].sam;
+    return m ? m.mag + (m.reserve || 0) : 0;
+  };
+  var enlist = (u) => ({ id: u.id, type: u.type, name: u.name, x: u.x, y: u.y, az: u.az, ammo: u.ammo ?? cap(u.type), free: !!u.free });
+  var newKyiv = (seed = 1) => ({
+    v: 1,
+    n: 1,
+    phase: "plan",
+    seed,
+    /** @type {string[]} */
+    picked: [],
+    units: ROSTER.filter((u) => u.from === 1).map(enlist),
+    sites: Object.fromEntries(SITES.map((s) => [s.id, s.hp])),
+    /** @type {any[]} */
+    nights: []
+  });
+  var nightOf = (c) => NIGHTS[c.n - 1];
+  var light = (c) => SITES.reduce((s, p) => s + p.w * c.sites[p.id] / p.hp, 0);
+  var endingOf = (c) => ENDINGS.find((e) => light(c) >= e[0]) || ENDINGS[ENDINGS.length - 1];
+  function supply(c, picks4) {
+    const N = nightOf(c);
+    if (c.phase !== "plan" || picks4.length !== N.picks || new Set(picks4).size !== picks4.length || picks4.some((p) => !N.offer.includes(p))) throw Error("Elección inválida");
+    const next2 = structuredClone(c);
+    for (const p of picks4) {
+      const s = (
+        /** @type {any} */
+        SUPPLIES[p]
+      );
+      for (const u of next2.units) u.ammo += s.ammo?.[u.type] || 0;
+      if (s.repair) {
+        const worst = [...SITES].sort((a, b) => next2.sites[a.id] / a.hp - next2.sites[b.id] / b.hp)[0];
+        next2.sites[worst.id] = Math.min(worst.hp, Math.round(next2.sites[worst.id] + worst.hp * s.repair));
+      }
+      if (s.unit) {
+        const k = next2.units.filter((u) => u.type === s.unit.type).length + 1;
+        next2.units.push(enlist({ ...s.unit, id: `extra${c.n}`, name: `${s.unit.name} ${k}` }));
+      }
+    }
+    next2.picked = [...picks4];
+    next2.phase = "map";
+    return next2;
+  }
+  var sceneOf = (c) => ({
+    name: `Kiev · noche ${c.n}: ${nightOf(c).title}`,
+    map: "kyiv",
+    player: "defensa",
+    campaign: "kyiv",
+    time: nightOf(c).date,
+    description: nightOf(c).brief,
+    goals: SITES.filter((s) => c.sites[s.id] > 0).map((s) => ({ side: "defensa", primary: true, kind: "survive", target: s.name, text: `Que siga en pie: ${s.name}` }))
+  });
+  function deploy(c, withAttack = false) {
+    resetState();
+    const N = nightOf(c);
+    S.setup = { objs: [], defs: [], salvos: [], jams: [] };
+    Object.assign(S, { c2: "coordinada", weather: "despejado", tod: N.tod, wxPlan: [], wxZones: [], gateways: [], wind: { v: 0, from: 0 }, ignoreDecoys: false, multipath: false, fatigue: campaignFatigue(0) });
+    S.scen = sceneOf(c);
+    for (const s of SITES) if (c.sites[s.id] > 0) addObj(s.type, s.x, s.y, { name: s.name, short: s.short, hp: s.hp, hpNow: c.sites[s.id], desc: s.desc });
+    for (const u of c.units) {
+      const mag = Math.min(u.ammo, DEFENSES[u.type].sam?.mag || 0);
+      addDef(u.type, u.x, u.y, { name: u.name, owner: "UA", az: u.az, mag, reserve: u.ammo - mag });
+    }
+    if (withAttack) for (const v of N.salvos) addSalvo(structuredClone(v));
+  }
+  function readPositions(c) {
+    if (S.scen?.campaign !== "kyiv") return c;
+    const next2 = structuredClone(c);
+    for (const u of next2.units) {
+      const d = S.setup.defs.find((v) => v.name === u.name && v.type === u.type);
+      if (d) {
+        u.x = d.x;
+        u.y = d.y;
+        u.az = d.az;
+      }
+    }
+    return next2;
+  }
+  function closeNight(c) {
+    const next2 = structuredClone(c), before = light(c), lost = [], spent = {};
+    for (const s of SITES) {
+      const g = S.objs.find((o) => o.name === s.name);
+      if (g) next2.sites[s.id] = Math.max(0, Math.round(g.hp));
+    }
+    next2.units = next2.units.filter((u) => {
+      const r = S.units.find((v) => v.name === u.name);
+      if (!r) return true;
+      if (!r.alive) {
+        lost.push(u.name);
+        return false;
+      }
+      const left = (r.magLeft || 0) + (r.reserveLeft || 0), used = u.ammo - left;
+      if (used > 0) spent[u.name] = used;
+      u.ammo = u.free ? Math.max(left, cap(u.type)) : left;
+      return true;
+    });
+    const all = [...S.threats].filter((t) => !t.isDecoy);
+    next2.nights.push({ n: c.n, launched: all.length, killed: all.filter((t) => t.killed).length, hits: S.stats.hits, before, after: light(next2), lost, spent });
+    if (c.n === NIGHTS.length) {
+      next2.phase = "end";
+      return next2;
+    }
+    next2.phase = "report";
+    return next2;
+  }
+  function nextNight(c) {
+    if (c.phase !== "report") return c;
+    const next2 = structuredClone(c);
+    next2.n++;
+    next2.phase = "plan";
+    next2.picked = [];
+    for (const s of SITES) if (next2.sites[s.id] > 0) next2.sites[s.id] = Math.min(s.hp, Math.round(next2.sites[s.id] + s.hp * MEND));
+    for (const u of ROSTER) if (u.from === next2.n) next2.units.push(enlist(u));
+    return next2;
+  }
+  var validKyiv = (c) => !!c && c.v === 1 && c.n >= 1 && c.n <= NIGHTS.length && ["plan", "map", "report", "end"].includes(c.phase) && Array.isArray(c.nights) && SITES.every((s) => c.sites?.[s.id] >= 0 && c.sites[s.id] <= s.hp) && Array.isArray(c.units) && c.units.every((u) => DEFENSES[u.type] && Number.isFinite(u.x) && Number.isFinite(u.y) && u.ammo >= 0);
+
+  // src/ui/kyiv.js
+  var KEY = "cielo-cerrado-kiev";
+  var camp = load();
+  var battle = false;
+  var picks = (
+    /** @type {string[]} */
+    []
+  );
+  function load() {
+    try {
+      const c = JSON.parse(window.localStorage.getItem(KEY) || "null");
+      return validKyiv(c) ? c : null;
+    } catch {
+      return null;
+    }
+  }
+  function save() {
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify(camp));
+    } catch {
+    }
+  }
+  var kyivBattle = () => battle;
+  var kyivPlacing = () => !battle && !S.started && camp?.phase === "map" && /** @type {any} */
+  S.scen?.campaign === "kyiv";
+  var pct3 = (v) => Math.round(v * 100);
+  var bar = (v, label2) => `<div class="kv-bar"><span>${label2}</span><i><b style="width:${pct3(v)}%" class="${v > 0.6 ? "ok" : v > 0.25 ? "mid" : "low"}"></b></i><em>${v > 0 ? pct3(v) + " %" : "destruida"}</em></div>`;
+  var steps = () => `<ol class="kv-steps">${NIGHTS.map((n2) => `<li class="${n2.n < camp.n || camp.phase === "end" ? "done" : n2.n === camp.n ? "now" : ""}"><b>${n2.n}</b>${esc(n2.title)}</li>`).join("")}</ol>`;
+  var city = () => `<div class="kv-city"><div class="kv-light"><small>Luz en la ciudad</small><strong>${pct3(light(camp))} %</strong></div><div>${SITES.map((s) => bar(camp.sites[s.id] / s.hp, esc(s.short))).join("")}</div></div>`;
+  var ammo = () => `<table class="ctab"><tr><th>Medio</th><th>Disparos</th></tr>${camp.units.filter((u) => DEFENSES[u.type].sam).map((u) => `<tr><td>${esc(u.name)}</td><td>${u.free ? "se repone" : u.ammo}</td></tr>`).join("")}</table>`;
+  var links = (list4) => `<div class="src"><h3>Fuentes</h3><ul>${list4.map((s) => `<li><a href="${esc(s[1])}" target="_blank" rel="noopener">${esc(s[0])}</a></li>`).join("")}</ul></div>`;
+  var shell = (body) => `<header><div><span class="chip">Campaña</span><h2>Kiev: que no se corte la luz</h2></div><button class="btn x">Cerrar</button></header><div class="bd kv">${body}</div>`;
+  function openKyiv() {
+    if (battle) {
+      toast("La noche está en curso: seguila en el mapa.");
+      return;
+    }
+    if (!camp) return intro();
+    if (camp.phase === "plan") return plan();
+    if (camp.phase === "map") {
+      if (!kyivPlacing()) toMap();
+      return;
+    }
+    if (camp.phase === "report") return report();
+    return finale();
+  }
+  function intro() {
+    openModal(shell(`<p>Sos quien ubica la defensa aérea de Kiev. Son cinco noches que pasaron de verdad, entre octubre de 2022 y abril de 2024.</p>
+    <ol class="kv-how"><li><b>Elegís</b> qué te mandan: misiles, reparaciones o gente. Nunca alcanza para todo.</li><li><b>Ubicás</b> cada batería en el mapa, sin saber por dónde vienen.</li><li><b>Ves la noche</b> y después la comparás con la real.</li></ol>
+    <p>Lo que gastás hoy falta mañana. Ganás si al final la ciudad conserva la luz.</p>
+    <p class="hint">Fechas y cantidades marcadas como publicadas tienen fuente. Rutas, posiciones, munición inicial, envíos y reparaciones son diseño del juego.</p>
+    <div class="row"><button class="btn pri" id="kvNew">Empezar</button></div>`), openKyiv);
+    $("#kvNew").onclick = () => {
+      camp = newKyiv(1 + Math.floor(Math.random() * 99999));
+      picks = [];
+      save();
+      openKyiv();
+    };
+  }
+  function plan() {
+    const N = nightOf(camp);
+    picks = picks.filter((p) => N.offer.includes(p)).slice(0, N.picks);
+    const left = N.picks - picks.length;
+    openModal(shell(`${steps()}<h3>${esc(N.date)} · ${esc(N.title)}</h3><p>${esc(N.brief)}</p><p class="kv-think">${esc(N.think)}</p>
+    <p><b>Se espera:</b> ${esc(N.attack)}.</p>${city()}
+    ${N.picks ? `<h3>Elegí ${N.picks === 1 ? "un envío" : N.picks + " envíos"}</h3><div class="kv-picks">${N.offer.map((k) => `<button class="kv-pick" data-pick="${k}" aria-pressed="${picks.includes(k)}"><b>${esc(SUPPLIES[k].name)}</b><span>${esc(SUPPLIES[k].why)}</span></button>`).join("")}</div>` : ""}
+    <details class="kv-ammo"><summary>Munición que te queda</summary>${ammo()}</details>
+    <div class="row"><button class="btn pri" id="kvMap" ${left ? "disabled" : ""}>${left ? `Falta elegir ${left}` : "Ubicar la defensa"}</button><button class="btn" id="kvQuit">Empezar de nuevo</button></div>`), openKyiv);
+    document.querySelectorAll("[data-pick]").forEach((b) => {
+      b.onclick = () => {
+        const k = String(
+          /** @type {HTMLElement} */
+          b.dataset.pick
+        );
+        picks = picks.includes(k) ? picks.filter((p) => p !== k) : [...picks, k].slice(-N.picks);
+        const at = $("#sheet").scrollTop;
+        plan();
+        $("#sheet").scrollTop = at;
+        $(`[data-pick="${k}"]`).focus();
+      };
+    });
+    $("#kvMap").onclick = () => {
+      camp = supply(camp, picks);
+      picks = [];
+      save();
+      toMap();
+    };
+    $("#kvQuit").onclick = quit;
+  }
+  function quit() {
+    if (window.confirm("¿Empezar de nuevo? Se pierde el avance de esta campaña.")) {
+      camp = null;
+      try {
+        window.localStorage.removeItem(KEY);
+      } catch {
+      }
+      intro();
+    }
+  }
+  function toMap() {
+    resetSim();
+    if (MAP?.key !== "kyiv") applyMap(builtinMap("kyiv"));
+    deploy(camp);
+    $("#view").value = "def";
+    S.sel = null;
+    S.multi = [];
+    setMode("select");
+    closeModal();
+    renderAll();
+    updatePlay();
+    toast("Arrastrá las baterías y girá su sector. Cuando estés, tocá «Empezar la noche».");
+  }
+  function kyivStart() {
+    camp = readPositions(camp);
+    save();
+    deploy(camp, true);
+    S.seed = null;
+    setRandom(seeded(camp.seed * 7 + camp.n));
+    startSim();
+    battle = true;
+    S.sel = null;
+    S.multi = [];
+    S.running = true;
+    S.auto = true;
+    markLogDirty();
+    renderAll();
+    updatePlay();
+  }
+  function kyivStep() {
+    step(0.25);
+    if (!runOver()) return S.running;
+    S.running = false;
+    battle = false;
+    setRandom(null);
+    camp = closeNight(camp);
+    save();
+    updatePlay();
+    openKyiv();
+    return false;
+  }
+  function compare(r, N) {
+    const share = (a, b) => b ? Math.round(100 * a / b) : 0;
+    return `<div class="kv-vs"><div><small>Tu noche</small><strong>${r.killed} de ${r.launched}</strong><span>${share(r.killed, r.launched)} % derribado</span></div><div><small>La real, según Ucrania</small><strong>${N.real.killed} de ${N.real.launched}</strong><span>${share(N.real.killed, N.real.launched)} % · ${esc(N.real.unit)}</span></div></div><p>${esc(N.real.text)}</p>`;
+  }
+  function report() {
+    const N = nightOf(camp), r = camp.nights[camp.nights.length - 1], drop2 = pct3(r.before) - pct3(r.after);
+    const spent = Object.entries(r.spent).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${esc(k)}: ${v}`).join(" · ");
+    openModal(shell(`${steps()}<h3>Parte · ${esc(N.title)}</h3><p class="kv-think">${drop2 > 0 ? `La ciudad perdió ${drop2} puntos de luz.` : "Las centrales pasaron la noche sin daño nuevo."}${r.lost.length ? ` Perdiste ${esc(r.lost.join(", "))}.` : ""}</p>
+    ${compare(r, N)}${city()}<p><b>Lo que gastaste:</b> ${spent || "nada"}.</p>
+    <p class="hint">Hasta la próxima noche pasan meses: cada central en pie recupera un 15 % y los medios dañados se arreglan. Los misiles gastados no vuelven.</p>
+    ${links(N.sources)}<div class="row"><button class="btn pri" id="kvNext">Noche ${camp.n + 1}</button></div>`), openKyiv);
+    $("#kvNext").onclick = () => {
+      camp = nextNight(camp);
+      save();
+      openKyiv();
+    };
+  }
+  function finale() {
+    const E = endingOf(camp), N = nightOf(camp), r = camp.nights[camp.nights.length - 1];
+    openModal(shell(`${steps()}<h3>${esc(E[1])}</h3><p class="kv-think">${esc(E[2])}</p>${city()}
+    <h3>Última noche · ${esc(N.title)}</h3>${compare(r, N)}
+    <h3>Tu campaña</h3><table class="ctab"><tr><th>Noche</th><th>Derribado</th><th>Luz al terminar</th></tr>${camp.nights.map((x) => `<tr><td>${esc(NIGHTS[x.n - 1].title)}</td><td>${x.killed} de ${x.launched}</td><td>${pct3(x.after)} %</td></tr>`).join("")}</table>
+    ${links(N.sources)}<div class="row"><button class="btn pri" id="kvAgain">Jugar de nuevo</button></div>`), openKyiv);
+    $("#kvAgain").onclick = quit;
+  }
+
   // src/ui/campaign.js
   var operation = null;
   var combat = null;
@@ -9923,13 +10394,14 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
   var RESULT = { exito: "Éxito", parcial: "Éxito parcial", fracaso: "Fracaso" };
   var ES = { operational: "operativo", degraded: "degradado", disabled: "fuera de servicio", destroyed: "destruido", pending: "en curso", interrupted: "interrumpido", completed: "terminado", cancelled: "cancelado", delivery: "Entrega", transfer: "Carga", repair: "Reparación", return: "Devolución", sensor: "sensor", launcher: "lanzador", control: "control" };
   var es = (k) => ES[k] || k;
-  var campaignBattle = () => !!combat && operation?.phase === "active";
+  var campaignBattle = () => !!combat && operation?.phase === "active" || kyivBattle();
   function campaignBlocks(what = "eso") {
     if (!campaignBattle()) return false;
     toast(`Hay una guardia de campaña en curso: ${what} queda bloqueado hasta terminarla.`);
     return true;
   }
   function campaignStep() {
+    if (kyivBattle()) return kyivStep();
     if (!combat) return false;
     let more = false;
     try {
@@ -9950,7 +10422,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     }
     return more;
   }
-  var stock2 = (loc2, ammo) => operation.resources.inventory.stock.find((s) => s.locationId === loc2 && s.ammunitionId === ammo)?.quantity ?? 0;
+  var stock2 = (loc2, ammo2) => operation.resources.inventory.stock.find((s) => s.locationId === loc2 && s.ammunitionId === ammo2)?.quantity ?? 0;
   function command(kind, extra, atSeconds = operation.resources.clockSeconds) {
     operation = applyOperationResourceCommand(operation, { commandId: nextId2(kind), sideId: "ua", atSeconds, kind, ...extra });
   }
@@ -9968,6 +10440,10 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     if (!Number.isSafeInteger(n2) || n2 <= 0) throw Error("La cantidad debe ser un entero positivo; no se redondea.");
     return n2;
   }
+  var openCurrentCampaign = () => {
+    if (kyivBattle()) openKyiv();
+    else openCampaign();
+  };
   function openCampaign() {
     const head = `<header><div><span class="chip">Campaña experimental</span><h2>Odesa: sostener los puertos</h2></div><button class="btn x">Cerrar</button></header>`;
     const note2 = '<p class="hint">Campaña hipotética. Los créditos, la disponibilidad y los plazos son reglas del escenario, no precios ni contratos reales; las capacidades son las del catálogo actual. Lógica de recursos y continuidad: Codex (experimentos/catalogo-presupuesto).</p>';
@@ -10557,8 +11033,8 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
         html += `<dt>Radar</dt><dd>${esc(r.name)} · ${r.band}</dd><dt>Horizonte vs blanco a 50 m</dt><dd>${hor.toFixed(0)} km</dd>`;
       }
       if (d.sam) html += `<dt>Alcance</dt><dd>${d.sam.maxR} km${d.sam.maxRtbm ? " (TBM " + d.sam.maxRtbm + ")" : ""}</dd><dt>Guiado</dt><dd>${d.sam.guid}</dd>`;
-      const links = datalinksOf(d).map((k) => DATALINKS[k].name).join(", ");
-      if (d.sam || r) html += `<dt>Enlace técnico de pistas</dt><dd>${esc(links || "Sin enlace compatible")}</dd><dt>Coordinación C2 (general)</dt><dd>${esc(C2_LEVELS[S.c2].name)}</dd>`;
+      const links2 = datalinksOf(d).map((k) => DATALINKS[k].name).join(", ");
+      if (d.sam || r) html += `<dt>Enlace técnico de pistas</dt><dd>${esc(links2 || "Sin enlace compatible")}</dd><dt>Coordinación C2 (general)</dt><dd>${esc(C2_LEVELS[S.c2].name)}</dd>`;
       if (S.started && d.sam) html += `<dt>Munición</dt><dd>${u.magLeft}/${u.mag} · reserva ${u.reserveLeft}</dd><dt>En vuelo</dt><dd>${u.active}/${d.sam.ch}</dd>${u.reloadUntil !== null ? `<dt>Recargando</dt><dd>faltan ${Math.ceil((u.reloadUntil - Q.t) / 60)} min</dd>` : ""}`;
       if (S.started) {
         const hurt = u.alive && (u.dmgRadar || u.dmgLauncher), what = [u.dmgRadar ? "radar: menos alcance y reacción más lenta" : "", u.dmgLauncher ? "lanzador fuera de servicio" : ""].filter(Boolean).join("; ");
@@ -10576,7 +11052,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
         html += `<div class="field" title="Quién opera la unidad. El país que fabricó el equipo no decide de qué lado pelea: un Buk o un radar 36D6 puede ser ucraniano o ruso. Decide qué interferidores la afectan y su color en el mapa."><label for="sOwn">Operada por</label><select id="sOwn" class="sel"><option value="" ${!u.owner ? "selected" : ""}>Según el equipo (${d.side === "both" ? "ambos bandos" : d.side === "RU" ? "Rusia" : "Ucrania / OTAN"})</option><option value="UA" ${u.owner === "UA" ? "selected" : ""}>Ucrania / OTAN</option><option value="RU" ${u.owner === "RU" ? "selected" : ""}>Rusia</option></select></div>`;
         if (isEmitter(r)) html += `<div class="field" title="Un radar que emite puede ser ubicado por el enemigo (inteligencia de señales) y atacado. Apagarlo lo esconde, pero deja de ver: depende de las pistas de la red."><label for="sEm">Emisión del radar</label><select id="sEm" class="sel">${Object.entries(EMCON).map(([k, n2]) => `<option value="${k}" ${(u.emcon || "siempre") === k ? "selected" : ""}>${n2}</option>`).join("")}</select></div>`;
         if (d.sam || r) html += `<h3>Enlace técnico de pistas</h3>`;
-        if (datalinksOf(d).length) html += `<label class="check"><input type="checkbox" id="sLink" ${u.link !== false ? "checked" : ""}> Datalink activo (${esc(links)})</label><p class="hint">Al apagarlo, esta unidad deja de publicar y recibir pistas de tiro por enlaces compatibles. Conserva su sensor propio y puede recibir alertas C2 si la coordinación general lo permite.</p>`;
+        if (datalinksOf(d).length) html += `<label class="check"><input type="checkbox" id="sLink" ${u.link !== false ? "checked" : ""}> Datalink activo (${esc(links2)})</label><p class="hint">Al apagarlo, esta unidad deja de publicar y recibir pistas de tiro por enlaces compatibles. Conserva su sensor propio y puede recibir alertas C2 si la coordinación general lo permite.</p>`;
         else if (d.sam || r) html += `<p class="hint">Sin enlace técnico compatible: las alertas C2 no son una pista de tiro ni permiten guiar un misil con un sensor ajeno.</p>`;
         if (d.sam || r) html += `<h3>Coordinación C2</h3><p class="hint">Red: ${esc(C2_LEVELS[S.c2].name)} (se cambia en Defensa). En Desconectada no hay alertas compartidas, pistas de red ni reparto de blancos; las unidades conservan sus sensores y disparos propios.</p><div class="field"><label for="sC2">Esta unidad</label><select id="sC2" class="sel">${["", ...C2_ORDER.slice(0, C2_ORDER.indexOf(S.c2))].map((k) => `<option value="${k}" ${(u.c2 || "") === k ? "selected" : ""}>${k ? esc(C2_LEVELS[k].name) : "Igual que la red"}</option>`).join("")}</select></div><p class="hint">Una unidad puede quedar con menos coordinación que la red (por ejemplo, una batería aislada). Desconectada: ni avisa ni recibe.</p><div class="field"><label for="sCp">Puesto de mando</label><select id="sCp" class="sel">${CPS.map(([k, n2]) => `<option value="${k}" ${(u.cp || "") === k ? "selected" : ""}>${n2}</option>`).join("")}</select></div><p class="hint">Las pistas, alertas, el reparto de blancos y la triangulación de jammers solo circulan entre unidades del mismo puesto.</p>`;
         if (d.sam) html += `<div class="field" title="Los radares de tiro aprenden a distinguir señuelos con el tiempo de seguimiento; la decisión usa esa clasificación, que a veces se equivoca."><label for="sDec">Pistas clasificadas como señuelo</label><select id="sDec" class="sel"><option value="" ${!u.decoyDoc ? "selected" : ""}>Como la regla general (${S.ignoreDecoys ? "no tirarles" : "tirarles"})</option><option value="ignorar" ${u.decoyDoc === "ignorar" ? "selected" : ""}>No tirarles</option><option value="tirar" ${u.decoyDoc === "tirar" ? "selected" : ""}>Tirarles igual</option></select></div>`;
@@ -10940,6 +11416,10 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
       updatePlay();
       return;
     }
+    if (kyivPlacing()) {
+      kyivStart();
+      return;
+    }
     if (!S.started) {
       if (!S.setup.salvos.length) {
         toast("Agregá al menos un ataque en la pestaña Ataque.");
@@ -10973,8 +11453,9 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     if (S.started) S.script = orders;
   }
   function updatePlay() {
+    document.body.classList.toggle("kyiv", kyivPlacing() || kyivBattle());
     document.body.classList.toggle("started", S.started);
-    $("#play").textContent = S.running ? "❚❚ Pausa" : S.started ? campaignBattle() || !runOver() ? "▶ Seguir" : "↺ Nueva corrida" : "▶ Iniciar";
+    $("#play").textContent = S.running ? "❚❚ Pausa" : S.started ? campaignBattle() || !runOver() ? "▶ Seguir" : "↺ Nueva corrida" : kyivPlacing() ? "▶ Empezar la noche" : "▶ Iniciar";
     for (const b of $("#speeds").children) b.classList.toggle("act", S.auto ? b.dataset.s === "auto" : +b.dataset.s === S.speed);
     $("#clock").textContent = fmtT(S.t);
     renderTimeScale();
@@ -11184,7 +11665,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     const el = $("#tab-def");
     const grp = (title2, filter) => {
       const ks = Object.keys(DEFENSES).filter((k) => filter(DEFENSES[k]));
-      return `<div class="grp"><h3>${title2}</h3><div class="unitgrid">${ks.map((k) => unitBtn(k, DEFENSES[k], S.mode === "placeDef" && S.placeType === k, DEFENSES[k].side === "RU" ? "ru" : "")).join("")}</div></div>`;
+      return `<div class="grp palette"><h3>${title2}</h3><div class="unitgrid">${ks.map((k) => unitBtn(k, DEFENSES[k], S.mode === "placeDef" && S.placeType === k, DEFENSES[k].side === "RU" ? "ru" : "")).join("")}</div></div>`;
     };
     el.innerHTML = `
     ${grp("Ucrania / OTAN", (d) => (d.side === "UA" || d.side === "both") && d.kind !== "sensor" && d.kind !== "aew" && d.kind !== "acoustic")}
@@ -11201,6 +11682,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
       <div class="field" title="Alcance efectivo = alcance máximo × geometría (menos contra un blanco que se aleja). Esperar a que el blanco se acerque deja menos tiempo para un segundo tiro, pero el misil llega con más energía y la Pk sube."><label for="optFR">Disparar dentro del ${'<span id="frVal">' + Math.round(S.fireRange * 100) + "%</span>"} del alcance ${infoBtn("energia")}</label><input type="range" id="optFR" min="50" max="100" step="5" value="${Math.round(S.fireRange * 100)}"></div>
     </div>
     <div class="grp"><h3>Clima ${infoBtn("clima")}</h3>
+      <label class="check" title="Un blanco que vuela bajo sobre el mar se ve dos veces: directo y reflejado en el agua. Según la distancia los dos ecos se suman o se anulan, y aparecen franjas donde el radar no lo ve. Con mar agitado el efecto se borra. Solo cambia la detección sobre el mar; el mapa de cobertura no lo muestra."><input type="checkbox" id="optMp" ${S.multipath ? "checked" : ""} ${S.started ? "disabled" : ""}> Reflejo en el mar (multitrayecto)</label>
       <div class="field"><label for="optWx">Tiempo</label><select id="optWx" class="sel">${Object.entries(WEATHER).map(([k, W4]) => `<option value="${k}" ${S.weather === k ? "selected" : ""}>${esc(W4.name)}</option>`).join("")}</select></div>
       <p class="hint" id="wxInfo">${esc(WEATHER[S.weather].desc)}</p>
       <div class="field"><label for="optTod">Momento</label><select id="optTod" class="sel">${Object.entries(TIMES_OF_DAY).map(([k, D2]) => `<option value="${k}" ${S.tod === k ? "selected" : ""}>${esc(D2.name)}</option>`).join("")}</select></div>
@@ -11258,6 +11740,9 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     };
     $("#optDoc").onchange = (e) => {
       giveOrder("doctrine", e.target.value);
+    };
+    $("#optMp").onchange = (e) => {
+      S.multipath = e.target.checked;
     };
     $("#optDecoy").onchange = (e) => {
       giveOrder("ignoreDecoys", e.target.checked);
@@ -11946,7 +12431,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
       version: VERSION,
       saved: now.toISOString(),
       map: mapRef(),
-      rules: { c2: S.c2, doctrine: S.doctrine, weather: S.weather, tod: S.tod, fatigue: S.fatigue, wxPlan: S.wxPlan.map((c) => ({ ...c })), wxZones: (S.wxZones || []).map((z) => ({ ...z })), gateways: [...S.gateways], wind: { ...S.wind }, ignoreDecoys: S.ignoreDecoys, fireRange: S.fireRange },
+      rules: { c2: S.c2, doctrine: S.doctrine, weather: S.weather, tod: S.tod, fatigue: S.fatigue, wxPlan: S.wxPlan.map((c) => ({ ...c })), wxZones: (S.wxZones || []).map((z) => ({ ...z })), gateways: [...S.gateways], wind: { ...S.wind }, ignoreDecoys: S.ignoreDecoys, ...S.multipath ? { multipath: true } : {}, fireRange: S.fireRange },
       scenario: S.scen ? { base: baseKey(S.scen), ...pick(S.scen, META_KEYS) } : null,
       setup: {
         objs: s.objs.map((g) => pick(g, OBJ_KEYS)),
@@ -12168,7 +12653,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     });
     const r = raw.rules || {};
     const net = bool("rules.net", r.net);
-    const rules = { c2: r.c2 ?? (net === void 0 ? void 0 : c2FromNet(net)), doctrine: r.doctrine, weather: r.weather, ignoreDecoys: bool("rules.ignoreDecoys", r.ignoreDecoys), fireRange: num2("rules.fireRange", r.fireRange, 0.3, 1, { opt: true }) };
+    const rules = { c2: r.c2 ?? (net === void 0 ? void 0 : c2FromNet(net)), doctrine: r.doctrine, weather: r.weather, ignoreDecoys: bool("rules.ignoreDecoys", r.ignoreDecoys), multipath: bool("rules.multipath", r.multipath), fireRange: num2("rules.fireRange", r.fireRange, 0.3, 1, { opt: true }) };
     if (r.wind !== void 0) {
       if (r.wind === null || typeof r.wind !== "object") err("rules.wind: tiene que ser { v, from } (m/s y grados de donde sopla).");
       else rules.wind = { v: num2("rules.wind.v", r.wind.v, 0, 40), from: num2("rules.wind.from", r.wind.from, 0, 360) };
@@ -12290,6 +12775,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     S.wxPlan = data.rules.wxPlan || [];
     S.wxZones = data.rules.wxZones || [];
     S.ignoreDecoys = !!data.rules.ignoreDecoys;
+    S.multipath = !!data.rules.multipath;
     S.fireRange = data.rules.fireRange ?? 1;
     if (data.rules.doctrine) S.doctrine = data.rules.doctrine;
     S.scen = data.scenario ? {
@@ -12524,7 +13010,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     /** @type {WebGLBuffer | null} */
     null
   );
-  var picks = (
+  var picks2 = (
     /** @type {{ sx: number, sy: number, kind: string, id: any }[]} */
     []
   );
@@ -12584,10 +13070,10 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
         g2 = 0.2 + 0.3 * t;
         b = 0.16 + 0.34 * t;
         const gx = (at(i, Math.min(nx - 1, j + 1)) - at(i, Math.max(0, j - 1))) / (2e3 * c * step2), gy = (at(Math.min(ny - 1, i + 1), j) - at(Math.max(0, i - 1), j)) / (2e3 * c * step2);
-        const light = clamp(0.85 + (gx + gy) * 2.2, 0.45, 1.35);
-        r *= light;
-        g2 *= light;
-        b *= light;
+        const light2 = clamp(0.85 + (gx + gy) * 2.2, 0.45, 1.35);
+        r *= light2;
+        g2 *= light2;
+        b *= light2;
       }
       verts[o + 3] = r;
       verts[o + 4] = g2;
@@ -12767,7 +13253,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     );
     x2.setTransform(dpr2, 0, 0, dpr2, 0, 0);
     x2.clearRect(0, 0, w, h);
-    picks = [];
+    picks2 = [];
     const placed2 = (
       /** @type {number[][]} */
       []
@@ -12793,7 +13279,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
         x2.lineWidth = 1.5;
         x2.strokeRect(sx - 6, sy - 6, 12, 12);
       }
-      picks.push({ sx, sy, kind: k.kind, id: k.id });
+      picks2.push({ sx, sy, kind: k.kind, id: k.id });
       placed2.push([sx - 9, sy - 8, 18, 16]);
       named.push([sx, sy, k]);
     }
@@ -12898,7 +13384,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       if (!pts.delete(e.pointerId)) return;
       if (!moved && e.type === "pointerup") {
         const r = cv2.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-        const hit = picks.map((p) => ({ p, d: Math.hypot(p.sx - x, p.sy - y) })).filter((h) => h.d < 14).sort((a, b) => a.d - b.d)[0];
+        const hit = picks2.map((p) => ({ p, d: Math.hypot(p.sx - x, p.sy - y) })).filter((h) => h.d < 14).sort((a, b) => a.d - b.d)[0];
         if (hit) {
           S.sel = { kind: hit.p.kind, id: hit.p.id };
           renderSel();
@@ -13193,7 +13679,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     { id: "shantou", side: "cn", name: "Base de Shantou", lon: 116.76, lat: 23.43, air: { j16: 24, h6: 8, y8: 6, kj500: 4 }, fuel: 500, turn: 60 },
     { id: "ningbo", side: "cn", name: "Puerto de Ningbo", lon: 121.9, lat: 29.9, air: {}, fuel: 200, turn: 300, port: true }
   ];
-  var SITES = [
+  var SITES2 = [
     { side: "tw", type: "radarTW", name: "Radar de Leshan", lon: 121.07, lat: 24.51 },
     { side: "tw", type: "radarTW", name: "Radar del sur", lon: 120.85, lat: 22.3 },
     { side: "cn", type: "radarCN", name: "Radar de Pingtan", lon: 119.79, lat: 25.5 },
@@ -13575,7 +14061,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       us: { intent: ["entra", "duda", "no"][Math.floor(rng() * 3)], sharing: 1, asked: 0, nextSignal: 40 * 60, seen: 0 },
       stats: { subsSunk: {}, intrusions: 0, intrudersId: 0, crashed: 0, identified: 0, sorties: 0, reportsTrue: 0, reportsFalse: 0 }
     };
-    for (const s of SITES) addUnit(w, s.type, s.side, s, { name: s.name });
+    for (const s of SITES2) addUnit(w, s.type, s.side, s, { name: s.name });
     for (const s of SHIPS.filter((s2) => s2.side === "tw" || def.surface !== false && !def.landing)) addUnit(w, s.type, s.side, s, { name: s.name, home: s.home, hdg: Math.floor(rng() * 360), order: { kind: "patrulla", lon: s.lon, lat: s.lat, radius: 15 } });
     return w;
   }
@@ -13651,16 +14137,16 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   function launch(w, baseId, type, n2 = 2, role) {
     const b = baseById(w, baseId);
     if (!b || available(w, b, type) < n2 || b.fuel < n2 || closedFor(b, type) > w.t) return null;
-    const loads = LOADS[type] || {}, load = loads[role || "aire"] || Object.values(loads)[0] || {};
-    if (w.war && b.side === "tw" && !b.ally && load.harpoon) {
-      if (w.depot.harpoon < load.harpoon * n2) return null;
-      w.depot.harpoon -= load.harpoon * n2;
+    const loads = LOADS[type] || {}, load2 = loads[role || "aire"] || Object.values(loads)[0] || {};
+    if (w.war && b.side === "tw" && !b.ally && load2.harpoon) {
+      if (w.depot.harpoon < load2.harpoon * n2) return null;
+      w.depot.harpoon -= load2.harpoon * n2;
     }
-    for (const [k, v] of Object.entries(b.arms && load || {})) if (k in b.arms && b.arms[k] < v * n2) return null;
-    for (const [k, v] of Object.entries(b.arms && load || {})) if (k in b.arms) b.arms[k] -= v * n2;
+    for (const [k, v] of Object.entries(b.arms && load2 || {})) if (k in b.arms && b.arms[k] < v * n2) return null;
+    for (const [k, v] of Object.entries(b.arms && load2 || {})) if (k in b.arms) b.arms[k] -= v * n2;
     b.air[type] -= n2;
     b.fuel -= n2;
-    const u = addUnit(w, type, b.side, b, { n: n2, home: b.id, ally: !!b.ally, hdg: b.side === "tw" ? 270 : 110, ammo: Object.fromEntries(Object.entries(load).map(([k, v]) => [k, v * n2])), role: role || Object.keys(loads)[0] || "aire", ...platform({ type }).jam && w.war ? { jam: true } : {} });
+    const u = addUnit(w, type, b.side, b, { n: n2, home: b.id, ally: !!b.ally, hdg: b.side === "tw" ? 270 : 110, ammo: Object.fromEntries(Object.entries(load2).map(([k, v]) => [k, v * n2])), role: role || Object.keys(loads)[0] || "aire", ...platform({ type }).jam && w.war ? { jam: true } : {} });
     u.name = `${platform(u).name} ×${n2} (${b.name})`;
     if (b.side === "tw") w.stats.sorties += n2;
     return u;
@@ -14874,7 +15360,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     escorts.forEach((t, i) => addUnit(w, t, side, { lon: lon + [0.12, -0.12, 0, 0][i], lat: lat + [0, 0, 0.12, -0.12][i] }, { home, ally, order: { kind: "escoltar", target: cv2.id }, ...t === "burke" ? { name: `DDG de EE. UU. ${i + 1}` } : t === "maya" ? { name: "DDG Maya (Japón)" } : {} }));
     return cv2;
   }
-  function setupScenario(w, camp) {
+  function setupScenario(w, camp2) {
     const m = w.mission;
     if (m === "m6") {
       put(w, "ccg", "cn", 117.2, 20.9);
@@ -14894,7 +15380,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       for (const u of w.units) if (u.type === "samTW") u.ammo = { ...u.ammo, pac3: 16 };
     }
     if (m === "m10" || m === "m11" || m === "m12" || m === "c2") {
-      setupLanding(w, m === "m12" ? "puerto" : "norte", camp?.reserve || 0);
+      setupLanding(w, m === "m12" ? "puerto" : "norte", camp2?.reserve || 0);
       for (
         const [type, lon, lat] of
         /** @type {[string,number,number][]} */
@@ -14906,9 +15392,9 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       put(w, "kidd", "tw", 123.2, 19.8, 8, { name: "DDG aliado" });
       put(w, "kang", "tw", 123.5, 19.4, 8, { name: "FFG aliada" });
       put(w, "yuan", "cn", 121.9, 20.3, 30);
-      if (!camp?.usIn) put(w, "yuan", "cn", 121.3, 21.2, 25);
+      if (!camp2?.usIn) put(w, "yuan", "cn", 121.3, 21.2, 25);
       put(w, "virginia", "tw", 122.4, 20, 30, { name: "SSN aliado" });
-      if (camp?.usIn) {
+      if (camp2?.usIn) {
         w.stock.df21d = 16;
         group(w, "shandong", "cn", 124.6, 21.9, ["t052d", "t054a"]);
         group(w, "cvn", "tw", 128.4, 20.2, ["burke", "burke", "burke"], "Portaaviones de EE. UU.");
@@ -14962,16 +15448,16 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       w.stock.df21d = m === "c6" ? 24 : 8;
     }
     if (m === "c3") w.units = w.units.filter((u) => u.type !== "milicia" && u.type !== "ccg");
-    if (camp?.usIn && w.n >= 8 && m !== "m14") {
+    if (camp2?.usIn && w.n >= 8 && m !== "m14") {
       w.allies = { next: 2 * 3600, every: 6 * 3600, n: 5 };
-      if (camp.japan) {
+      if (camp2.japan) {
         for (const b of ALLIED_BASES) w.bases.push({ ...b, air: { ...b.air }, ready: [], closedUntil: 0, hits: 0 });
         for (const s of JAPAN_FLEET) put(w, s.type, "tw", s.lon, s.lat, 15, { name: s.name, home: "suao", ally: true });
         for (const s of ALLIED_SITES) addUnit(w, s.type, "tw", s, { name: s.name, ally: true, ...s.alt ? { alt: s.alt } : {} });
       }
       if (w.landing) put(w, "virginia", "tw", 120.2, 24.9, 20, { name: "SSN de EE. UU." });
     }
-    if (camp?.dispersed && w.n >= 8) {
+    if (camp2?.dispersed && w.n >= 8) {
       const h = w.bases.find((b) => b.id === "hualien");
       for (const id2 of ["chiayi", "cck"]) {
         const b = w.bases.find((x) => x.id === id2);
@@ -14993,16 +15479,16 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     m4: { n: 5, every: 2 * 3600, from: [[123.8, 24], [119, 20.8]], to: [[121.9, 24.6], [120.24, 22.55]] },
     m5: { n: 4, every: 3600, first: 3 * 3600, from: [[119.3, 21.6]], to: [[120.26, 22.58]] }
   };
-  function setupMission(w, camp) {
-    if (camp) {
-      for (const [key3, n2] of Object.entries(camp.lostAir)) {
+  function setupMission(w, camp2) {
+    if (camp2) {
+      for (const [key3, n2] of Object.entries(camp2.lostAir)) {
         const [base, type] = key3.split(":");
         const b = w.bases.find((x) => x.id === base);
         if (b) b.air[type] = Math.max(0, (b.air[type] || 0) - Number(n2));
       }
-      w.units = w.units.filter((u) => !(u.side === "tw" && camp.lostShips.includes(u.name)));
-      w.us.sharing = camp.sharing;
-      if (camp.depot) w.depot = { ...camp.depot };
+      w.units = w.units.filter((u) => !(u.side === "tw" && camp2.lostShips.includes(u.name)));
+      w.us.sharing = camp2.sharing;
+      if (camp2.depot) w.depot = { ...camp2.depot };
     }
     w.startAir = w.bases.filter((b) => b.side === "tw").flatMap((b) => Object.entries(b.air).map(([t, n2]) => ({ key: `${b.id}:${t}`, n: n2 })));
     if (w.mission === "m2") for (
@@ -15031,7 +15517,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       addUnit(w, "yuan", "cn", { lon: 119.6, lat: 22.1 }, { home: "ningbo", order: { kind: "patrulla", lon: 119.75, lat: 22.2, radius: 15 } });
       addUnit(w, "hailung", "tw", { lon: 120.2, lat: 22 }, { name: "SS Hai Lung", home: "zuoying" });
     }
-    setupScenario(w, camp);
+    setupScenario(w, camp2);
     if (w.player === "cn" && w.war) w.known = knownSites(w);
     if (w.player === "cn") Object.assign(w.auto, { qra: true, escort: true, asw: true, strike: true, reserve: true });
     const route = CONVOY[w.mission] || EXTRA_CONVOY[w.mission];
@@ -15332,9 +15818,9 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
 
   // src/sim/theater/engine.js
   var STEP = 10;
-  function newGame(seed, mode = "gris", camp = null) {
+  function newGame(seed, mode = "gris", camp2 = null) {
     const w = createWorld(seed, mode);
-    setupMission(w, camp);
+    setupMission(w, camp2);
     createRed(w);
     updateTracks(w, "tw");
     updateTracks(w, "cn");
@@ -15509,7 +15995,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       ]
     }
   };
-  var ENDINGS = {
+  var ENDINGS2 = {
     bloqueo: ["El bloqueo quiebra", "Se acabó el gas. Sin electricidad no hay defensa que aguante."],
     nuclear: ["Escalada nuclear", "La guerra se fue de las manos. No hay nada más que jugar."],
     rendicion: ["El gobierno acepta condiciones", "El ánimo se quebró antes que el ejército."],
@@ -15539,7 +16025,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     decided: [],
     ending: null
   });
-  var pendingDecision = (camp) => !camp.ending && DECISIONS[camp.next] && !camp.decided.includes(camp.next) ? DECISIONS[camp.next] : null;
+  var pendingDecision = (camp2) => !camp2.ending && DECISIONS[camp2.next] && !camp2.decided.includes(camp2.next) ? DECISIONS[camp2.next] : null;
   var clamp2 = (v) => Math.max(0, Math.min(100, v));
   function settle(c) {
     if (c.us >= 60 && !c.usIn && c.next >= 8) {
@@ -15549,13 +16035,13 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     if (!c.ending) c.ending = c.tension >= 100 ? "nuclear" : c.gas <= 0 ? "bloqueo" : c.morale <= 0 ? "rendicion" : null;
     return c;
   }
-  function decide(camp, i) {
-    const d = pendingDecision(camp);
-    if (!d || !d.options[i]) return camp;
+  function decide(camp2, i) {
+    const d = pendingDecision(camp2);
+    if (!d || !d.options[i]) return camp2;
     const fx = (
       /** @type {any} */
       d.options[i].fx
-    ), c = { ...camp, decided: [...camp.decided, camp.next] };
+    ), c = { ...camp2, decided: [...camp2.decided, camp2.next] };
     c.morale = clamp2(c.morale + (fx.morale || 0));
     c.tension = clamp2(c.tension + (fx.tension || 0));
     c.us = clamp2(c.us + (fx.us || 0));
@@ -15566,11 +16052,11 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     if (fx.ceasefire) c.ending = "altoElFuego";
     return settle(c);
   }
-  function carryOver(camp, w, accept = false) {
-    if (w.n !== camp.next || camp.ending) return camp;
-    const next2 = { ...camp, lostAir: { ...camp.lostAir }, lostShips: [...camp.lostShips], done: [...camp.done] };
+  function carryOver(camp2, w, accept = false) {
+    if (w.n !== camp2.next || camp2.ending) return camp2;
+    const next2 = { ...camp2, lostAir: { ...camp2.lostAir }, lostShips: [...camp2.lostShips], done: [...camp2.done] };
     const { passed } = evaluate(w), arc = w.n >= 6 || accept;
-    if (!passed && !arc) return camp;
+    if (!passed && !arc) return camp2;
     const have = {};
     for (const b of w.bases) if (b.side === "tw") for (const [t, n2] of Object.entries(b.air)) have[t] = (have[t] || 0) + n2;
     for (const u of w.units) if (u.side === "tw" && !u.dead && u.n && u.home && u.alt > 100) have[u.type] = (have[u.type] || 0) + u.n;
@@ -15595,14 +16081,14 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     }
     for (const name of w.sunk) if (!next2.lostShips.includes(name)) next2.lostShips.push(name);
     next2.depot = depotAfter(w);
-    for (const k of Object.keys(DEPOT)) next2.depot[k] = Math.min(DEPOT[k], Math.round((next2.depot[k] || 0) + DEPOT[k] * HOME_SUPPLY + (camp.usIn ? ALLIED_SUPPLY[k] || 0 : 0)));
+    for (const k of Object.keys(DEPOT)) next2.depot[k] = Math.min(DEPOT[k], Math.round((next2.depot[k] || 0) + DEPOT[k] * HOME_SUPPLY + (camp2.usIn ? ALLIED_SUPPLY[k] || 0 : 0)));
     next2.next = w.n + 1;
-    next2.sharing = Math.max(w.us.sharing, camp.usIn ? 3 : 0);
+    next2.sharing = Math.max(w.us.sharing, camp2.usIn ? 3 : 0);
     if (!next2.done.includes(w.mission)) next2.done.push(w.mission);
-    next2.failed = passed ? camp.failed || [] : [...camp.failed || [], w.mission];
-    next2.gas = Math.max(0, camp.gas - w.hours / 24 - DAYS_BETWEEN + (w.convoy?.name ? 0 : w.convoy?.arrived || 0) * GAS_PER_SHIP + (w.n >= 6 && passed ? 2 : 0));
-    next2.morale = clamp2(camp.morale + (passed ? 8 : -10));
-    next2.us = clamp2(camp.us + (passed ? 6 : 0) - 10 * w.losses.civil);
+    next2.failed = passed ? camp2.failed || [] : [...camp2.failed || [], w.mission];
+    next2.gas = Math.max(0, camp2.gas - w.hours / 24 - DAYS_BETWEEN + (w.convoy?.name ? 0 : w.convoy?.arrived || 0) * GAS_PER_SHIP + (w.n >= 6 && passed ? 2 : 0));
+    next2.morale = clamp2(camp2.morale + (passed ? 8 : -10));
+    next2.us = clamp2(camp2.us + (passed ? 6 : 0) - 10 * w.losses.civil);
     if (w.n === 12 && !passed) next2.ending = "cabecera";
     else if (w.n === 12 && !next2.usIn && next2.us < 60) next2.ending = "sola";
     else if (w.n === Object.keys(MISSIONS).length) next2.ending = "disuasion";
@@ -15749,18 +16235,18 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   }
 
   // src/ui/theater/sound.js
-  var KEY = "cc.estrecho.sonido";
+  var KEY2 = "cc.estrecho.sonido";
   var ctx2 = null;
   var on = true;
   try {
-    on = window.localStorage.getItem(KEY) !== "no";
+    on = window.localStorage.getItem(KEY2) !== "no";
   } catch {
   }
   var soundOn = () => on;
   function toggleSound() {
     on = !on;
     try {
-      window.localStorage.setItem(KEY, on ? "si" : "no");
+      window.localStorage.setItem(KEY2, on ? "si" : "no");
     } catch {
     }
     if (on) play("contacto");
@@ -16430,10 +16916,10 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     /** @type {any} */
     root.querySelector(s)
   );
-  var KEY2 = "cc.estrecho.v1";
+  var KEY3 = "cc.estrecho.v1";
   function loadCamp() {
     try {
-      const c = JSON.parse(window.localStorage.getItem(KEY2) || "null");
+      const c = JSON.parse(window.localStorage.getItem(KEY3) || "null");
       return c && c.next >= 1 && Array.isArray(c.done) ? { ...newCampaign(), ...c } : newCampaign();
     } catch {
       return newCampaign();
@@ -16441,7 +16927,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   }
   function saveCamp() {
     try {
-      window.localStorage.setItem(KEY2, JSON.stringify(T.camp));
+      window.localStorage.setItem(KEY3, JSON.stringify(T.camp));
     } catch {
     }
   }
@@ -16518,7 +17004,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     return `<p class="th-dim">Ánimo ${c.morale} · Tensión ${c.tension}/100 · Gas ${c.gas.toFixed(1)} días · EE. UU. ${c.usIn ? '<b class="ok">en la guerra</b>' : "sin entrar"}${c.japan ? " · con bases en Japón y Filipinas" : ""}</p>`;
   };
   var ending = () => {
-    const [title2, text3] = ENDINGS[T.camp.ending];
+    const [title2, text3] = ENDINGS2[T.camp.ending];
     return `<h5>Final: ${title2}</h5><p>${text3}</p>`;
   };
   function build() {
@@ -16596,7 +17082,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   function contextOrder(x, y, width, height) {
     const us = chosen();
     if (!us.length) return;
-    const P = projector(T.view, width, height), hit = picks2(P, x, y).find((h) => h.type === "track" || h.type === "unit" && !us.some((u) => u.id === h.id));
+    const P = projector(T.view, width, height), hit = picks3(P, x, y).find((h) => h.type === "track" || h.type === "unit" && !us.some((u) => u.id === h.id));
     const tr = hit?.type === "track" ? tracks().get(hit.id) : null, ally = hit?.type === "unit" ? unitById(T.w, hit.id) : null;
     if (tr) {
       const hostile2 = T.w.war && tr.kind === "sea" && tr.side && tr.side !== "nt" && tr.side !== me();
@@ -16608,7 +17094,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     T.html = {};
   }
   var frac2 = () => Math.min(1, T.carry / STEP);
-  var picks2 = (P, x, y) => between2(T.w, frac2(), () => pickables(T.w, P)).map((h) => ({ ...h, d: Math.hypot(h.x - x, h.y - y) })).filter((h) => h.d < 16).sort((a, b) => a.d - b.d || (a.type === "unit" ? -1 : 1));
+  var picks3 = (P, x, y) => between2(T.w, frac2(), () => pickables(T.w, P)).map((h) => ({ ...h, d: Math.hypot(h.x - x, h.y - y) })).filter((h) => h.d < 16).sort((a, b) => a.d - b.d || (a.type === "unit" ? -1 : 1));
   function select(sel, center = false) {
     T.group = [];
     T.sel = sel;
@@ -16831,7 +17317,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   }
   function mapClick(x, y, width, height, add = false) {
     const P = projector(T.view, width, height);
-    const hit = picks2(P, x, y);
+    const hit = picks3(P, x, y);
     const p = T.pending;
     if (!p && add) {
       const u = hit.find((h) => h.type === "unit");
@@ -16878,7 +17364,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       from = at(e);
       mode = "pan";
       if (e.pointerType === "mouse" && e.button === 0 && !T.pending) {
-        const own2 = picks2(projector(T.view, from[2], from[3]), from[0], from[1])[0], u = own2?.type === "unit" ? unitById(T.w, own2.id) : null;
+        const own2 = picks3(projector(T.view, from[2], from[3]), from[0], from[1])[0], u = own2?.type === "unit" ? unitById(T.w, own2.id) : null;
         mode = u && canOrder(u) && !e.shiftKey ? "orden" : "recuadro";
         if (mode === "orden" && !T.group.includes(u.id) && T.sel?.id !== u.id) select({ type: "unit", id: u.id });
       }
@@ -17145,7 +17631,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     const l = lessons(w), g = causes(w);
     return (g.length ? `<h5>Qué lo causó</h5>${g.map((x) => `<div class="th-row"><span class="${x.side}">${x.title}</span><span>${x.rows.slice(0, 3).map(([k, n2]) => `${esc(k)} ${n2}`).join(" · ")}</span></div>`).join("")}` : "") + (l.length ? `<h5>Para la próxima</h5>${l.map((t) => `<p>${esc(t)}</p>`).join("")}` : "");
   }
-  function report() {
+  function report2() {
     const w = T.w, L = w.losses, def = MISSIONS[w.mission], cnDef = CHINA[w.mission] || (FREE[w.mission]?.goals.length ? FREE[w.mission] : null);
     const line2 = (k, a, b) => `<div class="th-row"><span>${k}</span><span><b class="tw">${a}</b> · <b class="cn">${b}</b></span></div>`;
     const again = '<button class="th-btn" id="thOk">Ver el mapa</button><button class="th-btn" id="thMenu">Menú</button>';
@@ -17263,7 +17749,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
           T.reported = true;
           setRate(0);
           saveGame();
-          report();
+          report2();
         }
         T.w.events.length = 0;
       }
@@ -17321,7 +17807,10 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   var go = {
     ucrania: () => {
     },
-    odesa: openCampaign,
+    odesa: openCurrentCampaign,
+    kiev: () => {
+      if (kyivBattle() || !campaignBlocks("abrir otra campaña")) openKyiv();
+    },
     estrecho: () => openTheater(),
     academia: () => {
       document.querySelector('.tabs [data-tab="edu"]').click();
@@ -17396,7 +17885,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   sc.onchange = (e) => {
     if (campaignBattle()) {
       e.target.value = "";
-      openCampaign();
+      openCurrentCampaign();
       return;
     }
     if (SCENARIOS[e.target.value]) {

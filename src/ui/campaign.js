@@ -22,6 +22,7 @@ import { renderAll } from './panels/index.js';
 import { markLogDirty } from './panels/results.js';
 import { updatePlay } from './controls.js';
 import { toast } from './modes.js';
+import { kyivBattle, kyivStep, openKyiv } from './kyiv.js';
 
 /** @type {any} */ let operation = null;
 /** @type {any} */ let combat = null;
@@ -38,7 +39,7 @@ const ES = { operational: 'operativo', degraded: 'degradado', disabled: 'fuera d
 const es = k => ES[k] || k;
 
 /** ¿Hay una guardia de campaña corriendo en el mapa? (el bucle la avanza con campaignStep). */
-export const campaignBattle = () => !!combat && operation?.phase === 'active';
+export const campaignBattle = () => (!!combat && operation?.phase === 'active') || kyivBattle();
 
 /**
  * Freno para las acciones que cambiarían el mapa, la vista o la corrida en medio de una guardia
@@ -55,6 +56,7 @@ export function campaignBlocks(what = 'eso') {
  * guardia, para el reloj y abre el parte de cierre. → true mientras siga.
  */
 export function campaignStep() {
+  if (kyivBattle()) return kyivStep();
   if (!combat) return false;
   let more = false;
   try { more = combat.step(); operation = combat.getOperation(); } catch (e) {
@@ -76,6 +78,9 @@ function positiveInt(v) {
   if (!Number.isSafeInteger(n) || n <= 0) throw Error('La cantidad debe ser un entero positivo; no se redondea.');
   return n;
 }
+
+/** Abre la campaña que se está jugando en el mapa. */
+export const openCurrentCampaign = () => { if (kyivBattle()) openKyiv(); else openCampaign(); };
 
 /** Abre la ventana de campaña en la fase que corresponda. */
 export function openCampaign() {

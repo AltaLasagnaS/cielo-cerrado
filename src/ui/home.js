@@ -1,14 +1,16 @@
 // @ts-check
-// Menú de entrada: reúne el simulador, las campañas y la ayuda. Se puede entrar directo con #ucrania, #odesa o #estrecho.
+// Menú de entrada: reúne el simulador, las campañas y la ayuda. Se puede entrar directo con #ucrania, #kiev, #odesa o #estrecho.
 import { S } from '../sim/state.js';
 import { $ } from './dom.js';
 import { updatePlay } from './controls.js';
-import { openCampaign } from './campaign.js';
+import { openCurrentCampaign, campaignBlocks } from './campaign.js';
+import { openKyiv, kyivBattle } from './kyiv.js';
 import { openTheater, setTheaterClosed } from './theater/index.js';
 
 const go = {
   ucrania: () => { },
-  odesa: openCampaign,
+  odesa: openCurrentCampaign,
+  kiev: () => { if (kyivBattle() || !campaignBlocks('abrir otra campaña')) openKyiv(); },
   estrecho: () => openTheater(),
   academia: () => { /** @type {HTMLElement} */ (document.querySelector('.tabs [data-tab="edu"]')).click(); },
   ayuda: () => $('#helpBtn').click(),

@@ -13,7 +13,7 @@ Primeros pasos:
 2. Tocá **▶ Iniciar**. La velocidad **Auto** acelera cuando no pasa nada y frena cuando hay combate.
 3. Al terminar se abre el **debrief**, con un botón para **ver la repetición** de la corrida sobre el mapa con una línea de tiempo. ¿Fue suerte? El botón **Monte Carlo** corre la misma situación muchas veces y muestra la probabilidad de que cada objetivo sobreviva.
 4. Probá cambiar cosas: mové defensas (antes de iniciar), agregá ataques en la pestaña **Ataque** o activá la capa **Capas → Relieve → Puntos altos** para ubicar radares en cotas dominantes.
-5. **Campaña** (experimental): varias guardias seguidas en Odesa, con presupuesto, munición que hay que pedir y cargar, y daño que se arrastra de una noche a la otra.
+5. **Campaña de Kiev:** cinco noches reales, de octubre de 2022 a abril de 2024. Elegís qué te mandan, ubicás las baterías sin ver el ataque y después comparás tu noche con la que pasó. **Campaña de Odesa** (experimental): varias guardias seguidas en Odesa, con presupuesto, munición que hay que pedir y cargar, y daño que se arrastra de una noche a la otra.
 6. **Guardar** descarga lo que armaste como archivo `.json`; **Cargar** lo vuelve a abrir (también en otra computadora).
 7. ¿No sabés qué es la RCS o por qué un radar VHF ve misiles furtivos? Pestaña **Academia** o los botones **ⓘ**.
 

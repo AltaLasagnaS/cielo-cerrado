@@ -33,7 +33,7 @@ import { initChrome } from './ui/chrome.js';
 import { init3dUI } from './ui/view3d.js';
 import { openBriefing } from './ui/panels/scenario.js';
 import { startLoop } from './ui/loop.js';
-import { openCampaign, campaignBattle, campaignStep } from './ui/campaign.js';
+import { openCampaign, openCurrentCampaign, campaignBattle, campaignStep } from './ui/campaign.js';
 import { initHome } from './ui/home.js';
 import { openTheater, theaterDebug } from './ui/theater/index.js';
 
@@ -65,7 +65,7 @@ init3dUI();
 
 const sc = $('#scenario');
 sc.innerHTML = Object.entries(SCENARIOS).map(([k, s]) => `<option value="${k}">${esc(s.name)}</option>`).join('');
-sc.onchange = e => { if (campaignBattle()) { e.target.value = ''; openCampaign(); return; } if (SCENARIOS[e.target.value]) { loadScenario(e.target.value); openBriefing(); } };
+sc.onchange = e => { if (campaignBattle()) { e.target.value = ''; openCurrentCampaign(); return; } if (SCENARIOS[e.target.value]) { loadScenario(e.target.value); openBriefing(); } };
 let fitted = false;
 new ResizeObserver(() => { resize(); if (!fitted) { fitView(); fitted = true; } }).observe($('#mapwrap'));
 // si cambia la densidad de píxeles (zoom del navegador, otro monitor) se rehace el canvas

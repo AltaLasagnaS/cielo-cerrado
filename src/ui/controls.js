@@ -13,6 +13,7 @@ import { schedCov } from './coverage.js';
 import { setMode, toast } from './modes.js';
 import { renderAll } from './panels/index.js';
 import { campaignBattle, campaignBlocks } from './campaign.js';
+import { kyivPlacing, kyivBattle, kyivStart } from './kyiv.js';
 import { renderStats, renderLog } from './panels/results.js';
 import { renderScenario } from './panels/scenario.js';
 import { AUTO_PHASES } from '../sim/pace.js';
@@ -36,6 +37,7 @@ export function togglePlay() {
   if (isMonteCarloRunning()) return;
   // en una guardia, el botón solo pausa y sigue: la corrida la arma y la cierra la campaña
   if (campaignBattle()) { S.running = !S.running; updatePlay(); return; }
+  if (kyivPlacing()) { kyivStart(); return; }
   if (!S.started) { if (!S.setup.salvos.length) { toast('Agregá al menos un ataque en la pestaña Ataque.'); return; } setMode('select'); startRun(); S.running = true; schedCov(); }
   else if (runOver()) { resetSim(); return; }
   else S.running = !S.running;
@@ -62,8 +64,9 @@ export function replaySeed() {
 
 /** Refresca el botón principal, la velocidad marcada y el reloj. */
 export function updatePlay() {
+  document.body.classList.toggle('kyiv', kyivPlacing() || kyivBattle());   // en la campaña no se agregan medios ni ataques
   document.body.classList.toggle('started', S.started);   // antes de iniciar, sin resultados ni registro
-  $('#play').textContent = S.running ? '❚❚ Pausa' : (S.started ? (campaignBattle() || !runOver() ? '▶ Seguir' : '↺ Nueva corrida') : '▶ Iniciar');
+  $('#play').textContent = S.running ? '❚❚ Pausa' : (S.started ? (campaignBattle() || !runOver() ? '▶ Seguir' : '↺ Nueva corrida') : kyivPlacing() ? '▶ Empezar la noche' : '▶ Iniciar');
   for (const b of $('#speeds').children) b.classList.toggle('act', S.auto ? b.dataset.s === 'auto' : +b.dataset.s === S.speed);
   $('#clock').textContent = fmtT(S.t);
   renderTimeScale();
