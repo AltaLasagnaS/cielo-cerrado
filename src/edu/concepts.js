@@ -7,6 +7,7 @@
 // Cada concepto: { id, group, title, body() → HTML, engine() → HTML, widget? { html(), mount(el) } }
 import { FATIGUE, BANDS, THREATS, DEFENSES, JAMMERS, UNC, CLS_NAME, TARGET_TYPES, DAMAGE, C2_LEVELS, DATALINKS, GATEWAYS, WEATHER, UNIT_TARGET, UNIT_DAMAGE, UNIT_COMP_AT } from '../data/index.js';
 import { esc, kmh } from '../util/format.js';
+import { F_MIN, F_MAX, AIM_LOSS } from '../physics/multipath.js';
 import { KR, HORIZON_K, LOS_MARGIN } from '../physics/constants.js';
 import { rcsAt, horizon, pdRel } from '../physics/radar.js';
 import { directDamage, radius50, warheadKg } from '../physics/damage.js';
@@ -227,6 +228,11 @@ export const CONCEPTS = [
     engine: () => `<p>El clima se elige en la pestaña Defensa (${code('S.weather')}); puede cambiar a una hora (${code('S.wxPlan')}) y tener zonas distintas, como una celda de tormenta o un banco de niebla (${code('S.wxZones')}): una celda de lluvia atenúa solo el tramo del camino del radar que la cruza. La atenuación del radar sale de la Rec. ITU-R P.838-3: ${code('γ = k · R^α')} dB/km, con k y α según la frecuencia de cada banda (${code('BANDS[b].ghz')}), sobre un camino de lluvia de hasta ${code('rainKm')}. El alcance resuelve ${code('R = R0 · 10^(−γ·min(R, L)/20)')}. Con lluvia de 4 mm/h, γ por banda: ${['S', 'C', 'X', 'Ku'].map(b => b + ' ' + rainGamma(b, 4).toFixed(3)).join(' · ')} dB/km.</p>
       <div class="tblwrap"><table class="t"><thead><tr><th>Clima</th><th>Lluvia</th><th>Óptico/IR</th><th>Techo para ópticos</th><th>Acústico</th></tr></thead><tbody>${Object.values(WEATHER).map(W => `<tr><td>${esc(W.name)}</td><td>${W.rain ? W.rain + ' mm/h en ' + W.rainKm + ' km' : '—'}</td><td>×${W.opt}</td><td>${W.ceiling != null ? W.ceiling + ' m' : '—'}</td><td>×${W.acu}</td></tr>`).join('')}</tbody></table></div>
       <p>Los factores ópticos y acústicos son estimaciones de juego (el manual de CMO dice que la lluvia deja lo visual en 1–5% y degrada mucho el IR). El <b>viento</b> (${code('S.wind')}) cambia la velocidad sobre el suelo de drones y misiles de crucero en cada tramo de su ruta: ${code('Vg = W·u + √(v² − (W×u)²)')} (corrigen la deriva). Con 10 m/s de frente, un Shahed tarda un 24% más y un Kalibr un 4%. No se modela el día y la noche. La lluvia y el mar también devuelven eco (clutter): ver Detección.</p>`
+  },
+  {
+    id: 'multitrayecto', group: 'Radar y bandas', title: 'Multitrayecto: el reflejo en el mar',
+    body: () => `<p>El mar funciona como un espejo para el radar. A un misil que vuela a 10 metros del agua, el radar lo ve dos veces: directo y reflejado. Eso trae dos problemas.</p><p><b>Aparece y desaparece.</b> Según la distancia, los dos ecos se suman o se anulan. El misil entra y sale de franjas donde casi no se lo ve.</p><p><b>El radar apunta mal.</b> Si el blanco y su reflejo entran en el mismo haz, el radar puede apuntar a un punto entre los dos. Le pasa sobre todo a los misiles que se guían desde tierra. Un haz angosto o un mar agitado achican el problema.</p>`,
+    engine: () => `<p>Opcional y apagado: Defensa → Clima → «Reflejo en el mar». El eco se multiplica por ${code('F⁴')} (${code('physics/multipath.js')}), con F entre ${n(F_MIN, 1)} y ${n(F_MAX, 1)}; el mapa de cobertura muestra las franjas. La Pk de los misiles guiados desde tierra baja hasta un ${Math.round(AIM_LOSS * 100)}% con el blanco pegado a un mar liso. Los topes de F y ese ${Math.round(AIM_LOSS * 100)}% son <b>estimaciones del juego</b>: no hay medición pública. No se calcula sobre tierra.</p>`
   },
   {
     id: 'fatiga', group: 'Enfrentamiento', title: 'Fatiga de los operadores',

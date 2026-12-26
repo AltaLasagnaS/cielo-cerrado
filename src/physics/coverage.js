@@ -3,10 +3,11 @@
 // Mapa de cobertura: en qué celdas al menos un sensor ve a un blanco de referencia volando a una
 // altura fija sobre el terreno. Considera relieve, curvatura 4/3, RCS por banda, sectores e
 // interferencia. Ver docs/FISICA.md §8.
-import { D } from '../data/index.js';
+import { D, BANDS } from '../data/index.js';
 import { clamp } from '../util/math.js';
 import { KR, LOS_MARGIN } from './constants.js';
 import { MAP } from './terrain.js';
+import { multipathGain, F_MAX } from './multipath.js';
 import { antZ, belowCeiling, detR, inSector, jamJ } from './radar.js';
 
 /**
@@ -16,6 +17,7 @@ import { antZ, belowCeiling, detR, inSector, jamJ } from './radar.js';
  * @param ref    ficha de la amenaza de referencia (THREATS[k])
  * @param agl    altura del blanco sobre el terreno (m)
  * @param wx     clima (data/weather.js), opcional
+ * @param multipath  sumar el reflejo en el mar (el alcance se multiplica por F)
  * @returns Uint8Array W×H con la cantidad de sensores que ven cada celda.
  *
  * Método: para cada sensor se lanzan N rayos radiales (N ≥ 360, según el alcance) y se recorre cada
@@ -23,7 +25,7 @@ import { antZ, belowCeiling, detR, inSector, jamJ } from './radar.js';
  * una celda es visible si el ángulo hacia el blanco supera a ese máximo. Es el algoritmo clásico de
  * viewshed radial, O(rayos × pasos) en vez de O(celdas × pasos).
  */
-export function coverageGrid(units, jams, ref, agl, wx = null) {
+export function coverageGrid(units, jams, ref, agl, wx = null, multipath = false) {
   // wx: un clima para todo el mapa, o una función (ax, ay, bx, by) → clima del camino (zonas de clima)
   const zoned = typeof wx === 'function', flat = zoned ? null : wx;
   const path = /** @type {(ax: number, ay: number, bx: number, by: number) => any} */ (/** @type {unknown} */ (wx));
@@ -42,7 +44,8 @@ export function coverageGrid(units, jams, ref, agl, wx = null) {
     }
     const hr = antZ(u), st = c * 0.6;
     if (!zoned && !belowCeiling(r, flat, agl)) continue;
-    const Rmax = detR(u, ref, 0, 1, flat);
+    const far = multipath && BANDS[r.band]?.ghz ? F_MAX : 1;   // con el reflejo a favor se ve más lejos
+    const Rmax = detR(u, ref, 0, 1, flat) * far;
     const N = clamp(Math.ceil(2 * Math.PI * Math.min(Rmax, MAP.wKm + MAP.hKm) / (c * 0.7)), 360, 6000);
     for (let a = 0; a < N; a++) {
       const az = a * 360 / N; if (!inSector(u, az)) continue;
@@ -50,7 +53,7 @@ export function coverageGrid(units, jams, ref, agl, wx = null) {
       let bucket = -1, reach = R;   // con zonas, el alcance se recalcula cada 2 km de rayo
       const dx = Math.sin(az * Math.PI / 180), dy = -Math.cos(az * Math.PI / 180);
       // intersección rayo-caja
-      let tmin = 0, tmax = R;
+      let tmin = 0, tmax = R * far;
       for (const [o, dd, lo, hi] of [[u.x, dx, 0, MAP.wKm], [u.y, dy, 0, MAP.hKm]]) {
         if (Math.abs(dd) < 1e-9) { if (o < lo || o > hi) { tmax = -1; } continue; }
         let t1 = (lo - o) / dd, t2 = (hi - o) / dd; if (t1 > t2) [t1, t2] = [t2, t1]; tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
@@ -67,7 +70,7 @@ export function coverageGrid(units, jams, ref, agl, wx = null) {
           bucket = Math.floor(dist / 2); const w = path(u.x, u.y, x, y);
           reach = belowCeiling(r, w, agl) ? detR(u, ref, J, 1, w) : 0;
         }
-        if (k >= 0 && gS >= maxS && dist <= reach && stamp[k] !== ri) { stamp[k] = ri; cov[k]++; }
+        if (k >= 0 && gS >= maxS && dist <= reach * far && stamp[k] !== ri && (far === 1 || dist <= reach * multipathGain(r, u.x, u.y, hr, dist, agl, x, y, zoned ? path(u.x, u.y, x, y) : flat) ** 0.25)) { stamp[k] = ri; cov[k]++; }
         if (tS > maxS) maxS = tS;
       }
     }

@@ -4,7 +4,8 @@
 import { D, C2_LEVELS, C2_ORDER, C2_NODES, datalinksOf, gatewaysInto } from '../data/index.js';
 import { azOf, clamp } from '../util/math.js';
 import { surf } from './terrain.js';
-import { jamJ } from './radar.js';
+import { antZ, jamJ } from './radar.js';
+import { multipathAim } from './multipath.js';
 import { posAt, speedAt, termZone } from './kinematics.js';
 import { profileOf, hasProfile, timeTo, energyAt } from './interceptor.js';
 import { isaSigma } from './atmosphere.js';
@@ -292,12 +293,14 @@ export function arrivalReach(u, th, t, kinPlan = null) {
  * radar de la batería (×1/(1+0,08·J), mín. ×0,5), blanco a más del 80% de vmaxT (×0,8) y energía
  * del misil en el punto de encuentro (×energyPk, solo si se pasa f = r / alcance cinemático de solve) y
  * maniobra en el aire fino de la altura (×altitudePk, misma condición).
+ * mp = clima si el multitrayecto está prendido (null = apagado): error de puntería sobre el mar, solo guiado desde
+ * tierra (physics/multipath.js#multipathAim). Los cañones no lo cuentan: ya es parte de su Pk a corta distancia.
  * jams = interferidores activos de la corrida. est = estimación de la defensa antes de disparar (reparto de
  * blancos): usa la última posición vista y la velocidad medida, y no sabe si el blanco va a estar en su
  * maniobra terminal (depende de la distancia a su blanco, que no conoce).
  */
-/** @param {number | null} [f] @param {boolean} [est] */
-export function calcPk(u, th, t, jams, f = null, est = false) {
+/** @param {number | null} [f] @param {boolean} [est] @param {any} [mp] */
+export function calcPk(u, th, t, jams, f = null, est = false, mp = null) {
   const sm = D(u).sam; let pk = sm.pk[th.cls] || 0;
   const p = est ? (th.seen ?? th.p) : th.p; if (!p) return 0;
   const man = !est && !!th.maneuver && th.p.rem < termZone(th);
@@ -306,6 +309,7 @@ export function calcPk(u, th, t, jams, f = null, est = false) {
   if (th.T.cold && sm.guid === 'IR') pk *= 0.3;   // sin motor (planeadora): casi no hay calor para el buscador IR
   if (th.T.lo && sm.guid !== 'IR' && sm.guid !== 'cañón') pk *= sm.guid === 'activo' ? 0.85 : 0.75;
   if (RADAR_GUID.includes(sm.guid) || sm.guid === 'activo') { const J = jamJ(u, azOf(p.x - u.x, p.y - u.y), jams); if (J > 1) pk *= Math.max(0.5, 1 / (1 + 0.08 * J)); }
+  if (mp && RADAR_GUID.includes(sm.guid) && sm.guid !== 'cañón') { const uz = antZ(u); pk *= multipathAim(D(u).radar, u.x, u.y, uz, Math.hypot(p.x - u.x, p.y - u.y, (p.z - uz) / 1000), p.z - surf(p.x, p.y), p.x, p.y, mp); }
   const v = est ? (trackVel(th)?.v ?? speedAt(th, t)) : speedAt(th, t); if (v > 0.8 * sm.vmaxT) pk *= 0.8;
   if (f !== null && usesEnergy(sm.guid)) pk *= energyPk(sm, f, isTBM(th)) * altitudePk(sm, f, isTBM(th), p.z, man);
   return clamp(pk, 0, 0.98);

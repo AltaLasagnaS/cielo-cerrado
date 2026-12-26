@@ -136,8 +136,17 @@ F² = 1 + ρ² − 2ρ·cos(4π·h1·h2 / (λ·R))      ρ = exp(−2·(2π·σh
 - h1 y h2 son las alturas de antena y blanco descontando la curvatura (Tierra 4/3); σh es un cuarto de la altura significativa de ola (punto medio de cada grado Douglas).
 - Se aplica solo si el blanco y el punto de rebote están sobre el mar, y solo al eco del blanco: el clutter ya incluye la propagación.
 - F se limita entre 0,3 y 1,7, y un radar ágil promedia cinco frecuencias dentro de ±5 % (**estimado**).
-- No incluye el error de puntería en altura, la polarización ni el reflejo difuso. El mapa de cobertura no lo muestra.
-- **Efecto medido** (20 corridas por escenario): en Odesa, la noche de los puertos pasa de 78,7 % a 78,5 % de derribos. En el corredor de granos y en Monterey no cambia.
+- El mapa de cobertura muestra las franjas. El error de puntería está en §7. No incluye la polarización ni el reflejo difuso.
+- **Efecto medido**, detección y puntería juntas (20 corridas por escenario):
+
+  | Escenario | Derribos | Impactos por noche |
+  |---|---|---|
+  | Gotemburgo, defensa rusa | 85,1 % → 81,6 % | 3,05 → 4,35 |
+  | Monterey, puente | 89,9 % → 87,5 % | 4,80 → 6,00 |
+  | Odesa, puertos | 78,7 % → 78,5 % | 2,85 → 3,10 |
+  | Odesa, corredor · Monterey, noche | sin cambio | sin cambio |
+
+  Pesa más donde defienden baterías guiadas desde tierra.
 - Fuentes: la reflexión rugosa es la teoría de Ament (1953), descripta en [IDA NS D-3957](https://ida.org/-/media/feature/publications/c/co/comparison-of-predicted-and-measured-multipath-impulse-responses/ida-document-ns-d-3957-final-s.ashx) y [NRL 814](https://apps.dtic.mil/sti/pdfs/ADA134774.pdf). Se consultaron por resumen de buscador; la fórmula es de libro y **falta cotejarla con el texto**.
 
 ### Sensores no radar
@@ -431,8 +440,17 @@ Pk = sam.pk[clase] × modificadores, acotada a [0; 0,98]           (physics/enga
 | Baja firma contra mando, TVM o semiactivo | 0,75 |
 | Interferencia sobre el radar de la batería (J > 1) | 1/(1 + 0,08·J), mínimo 0,5 |
 | Blanco a más del 80% de `vmaxT` | 0,8 |
+| Reflejo en el mar, si está prendido (guiado desde tierra) | 0,7 a 1 (abajo) |
 | Energía del misil en el encuentro (no cañones ni drones interceptores) | `energyPk(f)`, hasta 1,25 |
 | Maniobra en el aire fino de la altura (misma condición) | `altitudePk`, hasta 1 (abajo) |
+
+**Reflejo en el mar** (`physics/multipath.js#multipathAim`, opcional y apagado). Si el blanco y su imagen en el agua entran en el mismo haz, el radar puede apuntar entre los dos:
+
+```
+factor = 1 − 0,3 · ρ · exp(−4·ln2·(s/θ)²)      s = ángulo entre el blanco y su imagen; θ = ancho del haz en elevación
+```
+
+Solo vale para mando, TVM y semiactivo, sobre el mar. La forma sale de dos ideas publicadas: el error es mayor a baja elevación, cuando el reflejo entra por el haz principal, y baja al subir ([DTIC, monopulso](https://apps.dtic.mil/sti/pdfs/AD0781100.pdf)); la zona problemática empieza a cerca de un ancho de haz ([patente US 4005421](https://patents.justia.com/patent/4005421)). Las dos se vieron por resumen de buscador. **El 0,3 es una estimación**: no hay medición pública. `sam.altMin` ya cuenta en parte esta dificultad.
 
 **Energía** (`energyPk`): con `f = r / (maxR × rangeFactor)` (fracción del alcance cinemático, **sin** la doctrina: la energía depende de la física, no de la regla de tiro).
 

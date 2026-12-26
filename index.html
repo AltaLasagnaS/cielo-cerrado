@@ -4703,22 +4703,38 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
   var F_MIN = 0.3;
   var F_MAX = 1.7;
   var AGILE = 0.05;
+  var AIM_LOSS = 0.3;
   var drop = (d) => (d / HORIZON_K) ** 2;
   var roughness = (sigma, sinPsi, lambda) => Math.exp(-2 * (2 * Math.PI * sigma * sinPsi / lambda) ** 2);
-  function twoRay(h1, h2, R, ghz, sea = 0) {
+  function bounce(h1, h2, R, ghz, sea) {
     const d1 = R * h1 / (h1 + h2), a = h1 - drop(d1), b = h2 - drop(R - d1);
-    if (!(a > 0 && b > 0)) return 1;
-    const lambda = 0.3 / ghz, D2 = R * 1e3, sinPsi = Math.min(1, (a + b) / D2);
-    const rho = roughness(WAVE_M[Math.min(6, Math.max(0, Math.round(sea)))] / 4, sinPsi, lambda);
-    return Math.sqrt(Math.max(0, 1 + rho * rho - 2 * rho * Math.cos(4 * Math.PI * a * b / (lambda * D2))));
+    if (!(a > 0 && b > 0)) return null;
+    const lambda = 0.3 / ghz, D2 = R * 1e3, sigma = WAVE_M[Math.min(6, Math.max(0, Math.round(sea)))] / 4;
+    return { a, b, lambda, D: D2, rho: roughness(sigma, Math.min(1, (a + b) / D2), lambda) };
+  }
+  function overSea(ux, uy, uz, rr, agl, x, y) {
+    if (!(uz > 0 && agl > 0 && rr > 0) || surf(x, y) > 0) return false;
+    const k = uz / (uz + agl);
+    return surf(ux + (x - ux) * k, uy + (y - uy) * k) <= 0;
+  }
+  function twoRay(h1, h2, R, ghz, sea = 0) {
+    const m = bounce(h1, h2, R, ghz, sea);
+    if (!m) return 1;
+    return Math.sqrt(Math.max(0, 1 + m.rho * m.rho - 2 * m.rho * Math.cos(4 * Math.PI * m.a * m.b / (m.lambda * m.D))));
   }
   function multipathGain(r, ux, uy, uz, rr, agl, x, y, wx) {
     const ghz = BANDS[r.band]?.ghz;
-    if (!ghz || !(uz > 0 && agl > 0 && rr > 0) || surf(x, y) > 0) return 1;
-    const k = uz / (uz + agl);
-    if (surf(ux + (x - ux) * k, uy + (y - uy) * k) > 0) return 1;
+    if (!ghz || !overSea(ux, uy, uz, rr, agl, x, y)) return 1;
     const sea = wx?.sea ?? 2, list4 = r.agile ? [-1, -0.5, 0, 0.5, 1].map((s) => ghz * (1 + s * AGILE)) : [ghz];
     return list4.reduce((s, f) => s + Math.min(F_MAX, Math.max(F_MIN, twoRay(uz, agl, rr, f, sea))) ** 4, 0) / list4.length;
+  }
+  function multipathAim(r, ux, uy, uz, rr, agl, x, y, wx) {
+    const B = BANDS[r?.band];
+    if (!B?.ghz || !overSea(ux, uy, uz, rr, agl, x, y)) return 1;
+    const m = bounce(uz, agl, rr, B.ghz, wx?.sea ?? 2);
+    if (!m) return 1;
+    const sep = 2 * m.b / m.D, bw = (r.bwEl || B.bw) * Math.PI / 180;
+    return 1 - AIM_LOSS * m.rho * Math.exp(-4 * Math.LN2 * (sep / bw) ** 2);
   }
 
   // src/physics/radar.js
@@ -5169,7 +5185,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     const ok = inRange && p.z - surf(p.x, p.y) >= sm.altMin && p.z - lz <= sm.altMax && speedAt(th, t) <= sm.vmaxT;
     return { ok, f: r / kin };
   }
-  function calcPk(u, th, t, jams, f = null, est = false) {
+  function calcPk(u, th, t, jams, f = null, est = false, mp = null) {
     const sm = D(u).sam;
     let pk = sm.pk[th.cls] || 0;
     const p = est ? th.seen ?? th.p : th.p;
@@ -5182,6 +5198,10 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     if (RADAR_GUID.includes(sm.guid) || sm.guid === "activo") {
       const J = jamJ(u, azOf(p.x - u.x, p.y - u.y), jams);
       if (J > 1) pk *= Math.max(0.5, 1 / (1 + 0.08 * J));
+    }
+    if (mp && RADAR_GUID.includes(sm.guid) && sm.guid !== "cañón") {
+      const uz = antZ(u);
+      pk *= multipathAim(D(u).radar, u.x, u.y, uz, Math.hypot(p.x - u.x, p.y - u.y, (p.z - uz) / 1e3), p.z - surf(p.x, p.y), p.x, p.y, mp);
     }
     const v = est ? trackVel(th)?.v ?? speedAt(th, t) : speedAt(th, t);
     if (v > 0.8 * sm.vmaxT) pk *= 0.8;
@@ -5778,7 +5798,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
         S.fx.push({ x: it.px, y: it.py, rt: performance.now(), c: "#8a9aac" });
         continue;
       }
-      const pk = calcPk(u, th, t, S.jamsLive, it.f == null ? null : reach.f) * (it.remote ? C2_LEVELS[it.c2].remotePk * (it.gw ?? 1) : 1);
+      const pk = calcPk(u, th, t, S.jamsLive, it.f == null ? null : reach.f, false, mpWx(u, th.p)) * (it.remote ? C2_LEVELS[it.c2].remotePk * (it.gw ?? 1) : 1);
       if (rnd() < pk) {
         th.alive = false;
         th.killed = true;
@@ -5857,8 +5877,9 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     }
     return { sol, remote };
   }
+  var mpWx = (u, p) => S.multipath && p ? wxPath(u.x, u.y, p.x, p.y) : null;
   function shooterScore(u, th, t, f = null) {
-    const pk = Math.max(0.01, calcPk(u, th, t, S.jamsLive, f, true));
+    const pk = Math.max(0.01, calcPk(u, th, t, S.jamsLive, f, true, mpWx(u, th.seen ?? th.p)));
     return th.cls === "dron" ? -D(u).sam.cost / pk : pk;
   }
   var RESUPPLY_KM = 30;
@@ -5867,7 +5888,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     if (!dumps.length) return true;
     return dumps.some((g) => g.status !== "destroyed" && Math.hypot(g.x - u.x, g.y - u.y) <= RESUPPLY_KM);
   }
-  var costPerKill = (u, th, t) => D(u).sam.cost / Math.max(0.01, calcPk(u, th, t, S.jamsLive, null, true));
+  var costPerKill = (u, th, t) => D(u).sam.cost / Math.max(0.01, calcPk(u, th, t, S.jamsLive, null, true, mpWx(u, th.seen ?? th.p)));
   function canTakeOver(v, th, t, c2net) {
     const sm = D(v).sam;
     if (!v.alive || !sm || v.mob || v.dmgLauncher || v.magLeft <= 0 || v.noDrones && th.cls === "dron") return false;
@@ -7110,7 +7131,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
   var viewNow = () => S.replay ? "all" : isDefenderView() ? "def" : isAttackerView() ? "atk" : "all";
 
   // src/physics/coverage.js
-  function coverageGrid(units, jams, ref, agl, wx = null) {
+  function coverageGrid(units, jams, ref, agl, wx = null, multipath = false) {
     const zoned = typeof wx === "function", flat = zoned ? null : wx;
     const path = (
       /** @type {(ax: number, ay: number, bx: number, by: number) => any} */
@@ -7139,7 +7160,8 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
       }
       const hr = antZ(u), st = c * 0.6;
       if (!zoned && !belowCeiling(r, flat, agl)) continue;
-      const Rmax = detR(u, ref, 0, 1, flat);
+      const far = multipath && BANDS[r.band]?.ghz ? F_MAX : 1;
+      const Rmax = detR(u, ref, 0, 1, flat) * far;
       const N = clamp(Math.ceil(2 * Math.PI * Math.min(Rmax, MAP.wKm + MAP.hKm) / (c * 0.7)), 360, 6e3);
       for (let a = 0; a < N; a++) {
         const az = a * 360 / N;
@@ -7148,7 +7170,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
         const R = detR(u, ref, J, 1, flat);
         let bucket = -1, reach = R;
         const dx = Math.sin(az * Math.PI / 180), dy = -Math.cos(az * Math.PI / 180);
-        let tmin = 0, tmax = R;
+        let tmin = 0, tmax = R * far;
         for (const [o, dd, lo, hi] of [[u.x, dx, 0, MAP.wKm], [u.y, dy, 0, MAP.hKm]]) {
           if (Math.abs(dd) < 1e-9) {
             if (o < lo || o > hi) {
@@ -7179,7 +7201,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
             const w = path(u.x, u.y, x, y);
             reach = belowCeiling(r, w, agl) ? detR(u, ref, J, 1, w) : 0;
           }
-          if (k >= 0 && gS >= maxS && dist <= reach && stamp[k] !== ri) {
+          if (k >= 0 && gS >= maxS && dist <= reach * far && stamp[k] !== ri && (far === 1 || dist <= reach * multipathGain(r, u.x, u.y, hr, dist, agl, x, y, zoned ? path(u.x, u.y, x, y) : flat) ** 0.25)) {
             stamp[k] = ri;
             cov[k]++;
           }
@@ -9329,6 +9351,13 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
       engine: () => `<p>El clima se elige en la pestaña Defensa (${code("S.weather")}); puede cambiar a una hora (${code("S.wxPlan")}) y tener zonas distintas, como una celda de tormenta o un banco de niebla (${code("S.wxZones")}): una celda de lluvia atenúa solo el tramo del camino del radar que la cruza. La atenuación del radar sale de la Rec. ITU-R P.838-3: ${code("γ = k · R^α")} dB/km, con k y α según la frecuencia de cada banda (${code("BANDS[b].ghz")}), sobre un camino de lluvia de hasta ${code("rainKm")}. El alcance resuelve ${code("R = R0 · 10^(−γ·min(R, L)/20)")}. Con lluvia de 4 mm/h, γ por banda: ${["S", "C", "X", "Ku"].map((b) => b + " " + rainGamma(b, 4).toFixed(3)).join(" · ")} dB/km.</p>
       <div class="tblwrap"><table class="t"><thead><tr><th>Clima</th><th>Lluvia</th><th>Óptico/IR</th><th>Techo para ópticos</th><th>Acústico</th></tr></thead><tbody>${Object.values(WEATHER).map((W4) => `<tr><td>${esc(W4.name)}</td><td>${W4.rain ? W4.rain + " mm/h en " + W4.rainKm + " km" : "—"}</td><td>×${W4.opt}</td><td>${W4.ceiling != null ? W4.ceiling + " m" : "—"}</td><td>×${W4.acu}</td></tr>`).join("")}</tbody></table></div>
       <p>Los factores ópticos y acústicos son estimaciones de juego (el manual de CMO dice que la lluvia deja lo visual en 1–5% y degrada mucho el IR). El <b>viento</b> (${code("S.wind")}) cambia la velocidad sobre el suelo de drones y misiles de crucero en cada tramo de su ruta: ${code("Vg = W·u + √(v² − (W×u)²)")} (corrigen la deriva). Con 10 m/s de frente, un Shahed tarda un 24% más y un Kalibr un 4%. No se modela el día y la noche. La lluvia y el mar también devuelven eco (clutter): ver Detección.</p>`
+    },
+    {
+      id: "multitrayecto",
+      group: "Radar y bandas",
+      title: "Multitrayecto: el reflejo en el mar",
+      body: () => `<p>El mar funciona como un espejo para el radar. A un misil que vuela a 10 metros del agua, el radar lo ve dos veces: directo y reflejado. Eso trae dos problemas.</p><p><b>Aparece y desaparece.</b> Según la distancia, los dos ecos se suman o se anulan. El misil entra y sale de franjas donde casi no se lo ve.</p><p><b>El radar apunta mal.</b> Si el blanco y su reflejo entran en el mismo haz, el radar puede apuntar a un punto entre los dos. Le pasa sobre todo a los misiles que se guían desde tierra. Un haz angosto o un mar agitado achican el problema.</p>`,
+      engine: () => `<p>Opcional y apagado: Defensa → Clima → «Reflejo en el mar». El eco se multiplica por ${code("F⁴")} (${code("physics/multipath.js")}), con F entre ${n(F_MIN, 1)} y ${n(F_MAX, 1)}; el mapa de cobertura muestra las franjas. La Pk de los misiles guiados desde tierra baja hasta un ${Math.round(AIM_LOSS * 100)}% con el blanco pegado a un mar liso. Los topes de F y ese ${Math.round(AIM_LOSS * 100)}% son <b>estimaciones del juego</b>: no hay medición pública. No se calcula sobre tierra.</p>`
     },
     {
       id: "fatiga",
@@ -11682,7 +11711,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
       <div class="field" title="Alcance efectivo = alcance máximo × geometría (menos contra un blanco que se aleja). Esperar a que el blanco se acerque deja menos tiempo para un segundo tiro, pero el misil llega con más energía y la Pk sube."><label for="optFR">Disparar dentro del ${'<span id="frVal">' + Math.round(S.fireRange * 100) + "%</span>"} del alcance ${infoBtn("energia")}</label><input type="range" id="optFR" min="50" max="100" step="5" value="${Math.round(S.fireRange * 100)}"></div>
     </div>
     <div class="grp"><h3>Clima ${infoBtn("clima")}</h3>
-      <label class="check" title="Un blanco que vuela bajo sobre el mar se ve dos veces: directo y reflejado en el agua. Según la distancia los dos ecos se suman o se anulan, y aparecen franjas donde el radar no lo ve. Con mar agitado el efecto se borra. Solo cambia la detección sobre el mar; el mapa de cobertura no lo muestra."><input type="checkbox" id="optMp" ${S.multipath ? "checked" : ""} ${S.started ? "disabled" : ""}> Reflejo en el mar (multitrayecto)</label>
+      <label class="check" title="Un blanco que vuela bajo sobre el mar se ve dos veces: directo y reflejado en el agua. Según la distancia los dos ecos se suman o se anulan, y aparecen franjas donde el radar no lo ve. Con mar agitado el efecto se borra. Además, las baterías que guían el misil desde tierra apuntan peor a lo que vuela pegado al agua. Solo sobre el mar."><input type="checkbox" id="optMp" ${S.multipath ? "checked" : ""} ${S.started ? "disabled" : ""}> Reflejo en el mar (multitrayecto) ${infoBtn("multitrayecto")}</label>
       <div class="field"><label for="optWx">Tiempo</label><select id="optWx" class="sel">${Object.entries(WEATHER).map(([k, W4]) => `<option value="${k}" ${S.weather === k ? "selected" : ""}>${esc(W4.name)}</option>`).join("")}</select></div>
       <p class="hint" id="wxInfo">${esc(WEATHER[S.weather].desc)}</p>
       <div class="field"><label for="optTod">Momento</label><select id="optTod" class="sel">${Object.entries(TIMES_OF_DAY).map(([k, D2]) => `<option value="${k}" ${S.tod === k ? "selected" : ""}>${esc(D2.name)}</option>`).join("")}</select></div>
@@ -11743,6 +11772,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     };
     $("#optMp").onchange = (e) => {
       S.multipath = e.target.checked;
+      schedCov();
     };
     $("#optDecoy").onchange = (e) => {
       giveOrder("ignoreDecoys", e.target.checked);
@@ -11892,7 +11922,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
     const v = viewState(), live = S.wxLive;
     if (v.replay) S.wxLive = (S.wxPlan || []).filter((c) => c.t <= v.t).at(-1)?.weather ?? S.weather;
     const wx = S.wxZones?.length ? wxPath : wxNow();
-    const cov = coverageGrid(coveringUnits(v), v.jams, THREATS[S.covRef], S.covAgl, wx);
+    const cov = coverageGrid(coveringUnits(v), v.jams, THREATS[S.covRef], S.covAgl, wx, S.multipath);
     S.wxLive = live;
     paintCoverage(cov, MAP.W, MAP.H);
     S._cov = cov;
@@ -12362,7 +12392,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
   <p>Línea de vista radar sobre el relieve con refracción estándar (Tierra 4/3); ecuación del radar simplificada (R ∝ σ<sup>¼</sup>); RCS por banda; sectores de antena; interferencia de ruido con lóbulo principal/lateral y margen ECCM; red de mando integrada o baterías autónomas; tiempo de reacción, canales de tiro, emisiones para guiar, munición y recarga desde la reserva, fatiga de operadores, cinemática de intercepción y Pk por clase con modificadores; señuelos; desvío por GNSS; costos estimados.</p>
   <p>Datos: cada parámetro del catálogo tiene un rango (mín / probable / máx) con nivel de confianza y fuentes; la simulación usa el probable. Las Pk están calibradas contra tasas reportadas en Ucrania (pestaña Catálogo → Calibración de Pk).</p>
   <p><b>Fatiga de operadores:</b> alarga el tiempo de reacción. Se elige en la pestaña Defensa y en la campaña de Odesa se acumula sola.</p>
-  <p><b>No modela:</b> multitrayecto (el eco de un blanco muy bajo que rebota en el suelo o el mar y le llega duplicado al radar). La guerra electrónica contra los buscadores de los misiles está muy simplificada: un descuento por bengalas, otro por interferencia y los señuelos. Es un juego educativo con datos públicos aproximados, no una herramienta de planificación.</p>
+  <p><b>No modela:</b> el reflejo del eco en tierra firme. Sobre el mar es opcional: Defensa → Clima → «Reflejo en el mar». La guerra electrónica contra los buscadores de los misiles está muy simplificada: un descuento por bengalas, otro por interferencia y los señuelos. Es un juego educativo con datos públicos aproximados, no una herramienta de planificación.</p>
 </div>`, () => $("#helpBtn").click());
   }
 
