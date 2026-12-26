@@ -6,6 +6,9 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### Estrecho: Mando directo
+- **Distinción ★ opcional:** cumplir una misión sin automatismos. Hay 30 minutos simulados para apagarlos con «Todo a mano», y se puede ganar rejugando. No cambia los resultados ni la campaña.
+
 ### Campaña de Kiev: que no se corte la luz
 - **Cinco noches reales**, del 10 de octubre de 2022 al 11 de abril de 2024, con las cifras publicadas y sus fuentes.
 - Antes de cada noche elegís qué te mandan y ubicás las baterías sin ver el ataque. La munición, el daño y las pérdidas se arrastran.

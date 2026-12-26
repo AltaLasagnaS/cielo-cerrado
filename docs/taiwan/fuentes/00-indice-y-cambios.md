@@ -21,6 +21,7 @@ Marcas: **[A]** documento primario leído · **[B]** prensa leída · **[C]** si
 | 8 | Army Recognition (2025) | Leída en el archivo del sitio | 09 | C |
 | 9 | Naval News, juego de CSIS | Leída en parte (párrafos largos cortados); no agrega datos nuevos | 09 | B |
 | 10 | policystability.com | El sitio abre, pero publica opinión sobre pobreza, trabajo y salud. En la portada no hay nada de Taiwán. **Sacarla de la lista** salvo que aparezca el enlace original | — | — |
+| 11 | Alcances de misiles (Pentágono, Marina de EE. UU., Kongsberg) | Vistos por resumen de buscador; originales sin abrir. Tres cifras a decidir | 10 | C |
 
 ## Correcciones al documento de investigación
 

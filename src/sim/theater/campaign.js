@@ -4,10 +4,10 @@ import { GAS_START, GAS_PER_SHIP, DAYS_BETWEEN, MISSIONS } from '../../data/thea
 import { DECISIONS } from '../../data/theater/politics.js';
 import { DEPOT, ALLIED_SUPPLY, HOME_SUPPLY } from '../../data/theater/logistics.js';
 import { depotAfter } from './logistics.js';
-import { evaluate } from './mission.js';
+import { evaluate, direct } from './mission.js';
 
 export const newCampaign = () => ({ next: 1, gas: GAS_START, morale: 60, tension: 10, us: 35, usIn: false, japan: false, reserve: 0, dispersed: false,
-  lostAir: {}, lostShips: [], depot: { ...DEPOT }, sharing: 1, done: [], failed: [], decided: [], ending: null });
+  lostAir: {}, lostShips: [], depot: { ...DEPOT }, sharing: 1, done: [], failed: [], direct: [], decided: [], ending: null });
 
 /** ¿Hay una decisión pendiente antes de la próxima misión? */
 export const pendingDecision = camp => !camp.ending && DECISIONS[camp.next] && !camp.decided.includes(camp.next) ? DECISIONS[camp.next] : null;
@@ -34,6 +34,8 @@ export function decide(camp, i) {
 /** Estado de la campaña después de terminar la misión. Hasta la 5 hay que aprobar para avanzar;
  *  o aceptar el resultado (accept); desde la 6 la guerra sigue y siempre tiene consecuencias. */
 export function carryOver(camp, w, accept = false) {
+  // la distinción también se gana rejugando, y no cambia nada más
+  if (direct(w) && w.over && !camp.direct?.includes(w.mission) && evaluate(w).passed) camp = { ...camp, direct: [...(camp.direct || []), w.mission] };
   if (w.n !== camp.next || camp.ending) return camp;   // rejugar una misión vieja no cambia la campaña
   const next = { ...camp, lostAir: { ...camp.lostAir }, lostShips: [...camp.lostShips], done: [...camp.done] };
   const { passed } = evaluate(w), arc = w.n >= 6 || accept;

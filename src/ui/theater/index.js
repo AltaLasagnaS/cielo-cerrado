@@ -2,14 +2,14 @@
 // Consola del modo campaña (teatro). Se monta encima del simulador sin tocar su estado.
 import { launchMissiles, seadPackage } from '../../sim/theater/plan.js';
 import { newGame, advance, STEP } from '../../sim/theater/engine.js';
-import { evaluate } from '../../sim/theater/mission.js';
+import { evaluate, direct, autoKeys } from '../../sim/theater/mission.js';
 import { newCampaign, carryOver, decide, pendingDecision } from '../../sim/theater/campaign.js';
 import { saveWorld, loadWorld } from '../../sim/theater/save.js';
 import { advice } from '../../sim/theater/advice.js';
 import { causes, lessons } from '../../sim/theater/review.js';
 import { play, soundOn, toggleSound } from './sound.js';
 import { sendReserve } from '../../sim/theater/landing.js';
-import { MISSIONS, FREE, CHINA } from '../../data/theater/missions.js';
+import { MISSIONS, FREE, CHINA, DIRECT } from '../../data/theater/missions.js';
 import { ENDINGS } from '../../data/theater/politics.js';
 import { clockText, platform, unitById, baseById, note, closedFor } from '../../sim/theater/world.js';
 import { moveGroup, ashmRange, patrol, shadow, escort, strike, goHome, launch, available, addPatrolMission, endMission, fuelState, transfer } from '../../sim/theater/orders.js';
@@ -177,6 +177,7 @@ function onClick(e) {
   if (b.id === 'thReset') { T.camp = newCampaign(); saveCamp(); store(GAME, null); T.playing = false; return help(); }
   if (b.id === 'thMenu') return restart();
   if (b.id === 'thAccept') { T.camp = carryOver(T.camp, w, true); saveCamp(); return T.camp.ending ? help() : start(`m${T.camp.next}`); }
+  if (b.id === 'thManual') { for (const k of autoKeys(w)) w.auto[k] = false; T.html = {}; return; }
   if (d.auto) { w.auto[d.auto] = !w.auto[d.auto]; if (d.auto in DEFAULT_AUTOS) store(AUTOS, JSON.stringify(Object.fromEntries(Object.keys(DEFAULT_AUTOS).map(k => [k, !!w.auto[k]])))); T.html = {}; return; }
   if (b.id === 'thRoe') { w.roe[me()] = w.roe[me()] === 'libres' ? 'restringidas' : 'libres'; note(w, `Armas ${w.roe[me()]}.`, 'politica'); return; }
   if (b.id === 'thHelp') return help();
@@ -489,6 +490,7 @@ function report() {
   if (def || cnDef) {
     const e = evaluate(w);
     head = `<p><b class="${e.passed ? 'ok' : 'cn'}">${e.passed ? 'Misión cumplida.' : 'Misión no cumplida.'}</b></p>` + e.goals.map(([g, ok, now]) => `<div class="th-row"><span>${ok ? '✓' : '✗'} ${g}</span><span class="${ok ? 'ok' : 'cn'}">${now}</span></div>`).join('');
+    if (direct(w) && e.passed) head += '<p class="am"><b>★ Mando directo:</b> la cumpliste sin automatismos.</p>';
     if (cnDef) foot = `<button class="th-btn on" data-mode="${w.mission}">Jugar de nuevo</button>` + again;
     else {
       T.camp = carryOver(T.camp, w); saveCamp();
@@ -521,7 +523,9 @@ function tabBody() {
     const goals = def.goals.length ? `<h5>${def.title}</h5>` + evaluate(w).goals.map(([g, ok, now]) => `<div class="th-row"><span>${g}</span><span class="${ok ? 'ok' : 'am'}">${now}</span></div>`).join('') + `<p class="th-dim">Quedan ${hm(Math.max(0, w.hours * 60 - w.t / 60))}. ${MISSIONS[w.mission] ? `Reserva de gas: ${T.camp.gas.toFixed(1)} días.` : ''}</p>` : '';
     const front = w.landing ? '<h5>Frente terrestre</h5>' + w.landing.beaches.map(b => `<div class="th-row"><b>${b.name}</b><span class="${b.cn > 0 ? 'cn' : 'ok'}">casilla ${b.cells} de ${MAX_CELLS}</span></div><div class="th-row"><span class="th-dim">China ${b.cn.toFixed(1)} · Taiwán ${b.tw.toFixed(1)} batallones</span>${me() === 'tw' ? btn('Mandar 2 de reserva', `data-cmd="reserva" data-beach="${b.id}" ${w.landing.reserve < 2 ? 'disabled' : ''}`) : ''}</div>`).join('') + `<p class="th-dim">${me() === 'tw' ? `Reserva: ${w.landing.reserve} batallones, ${w.landing.moving.length * 2} en camino. ` : ''}Embarcados hundidos: ${w.landing.sunk}.</p>` : '';
     const deck = w.bases.some(b => b.ship && b.side === me()), wing = btn('Grupo aéreo solo', 'data-auto="wing" title="El portaaviones mantiene patrullas, intercepta y ataca sin que se lo pidas"', w.auto.wing), hunt = btn('Submarinos cazan solos', 'data-auto="hunt" title="Siguen al buque detectado más cercano"', w.auto.hunt);
-    const autos = `<h5>Que se maneje solo</h5><div class="th-grid two">${btn('Alerta de reacción', 'data-auto="qra" title="Salen cazas solos a identificar lo que cruza la línea media"', w.auto.qra)}${btn('Escolta automática', 'data-auto="escort" title="Cada mercante recibe el buque libre más cercano"', w.auto.escort)}${btn('Caza antisubmarina', 'data-auto="asw" title="El medio con torpedos más cercano va a cada contacto submarino"', w.auto.asw)}${w.war ? btn('Ataque antibuque solo', 'data-auto="strike" title="Los F-16V salen solos contra la flota que se vea"', w.auto.strike) : ''}${w.war ? btn('Radares se callan solos', 'data-auto="emcon" title="Apagan cinco minutos cuando un misil antirradiación está cerca"', w.auto.emcon) : ''}${deck ? wing : ''}${w.landing ? btn('Reserva sola', 'data-auto="reserve" title="La reserva va a la playa más apretada"', w.auto.reserve) : ''}${w.mission === 'm5' ? btn('Retener mercantes', 'data-cmd="retener" title="Esperan antes del campo minado"', w.convoy.hold) : ''}</div>`;
+    const d1 = direct(w), hot = autoKeys(w).some(k => w.auto[k]);
+    const medal = d1 === null ? '' : `<div class="th-row"><span><b class="${d1 ? 'am' : 'th-dim'}">★ Mando directo</b><br><span class="th-dim">${!d1 ? 'Esta vez no: usaste automatismos.' : hot ? `Cumplí la misión sin automatismos. Tenés ${hm(Math.max(0, (DIRECT.grace - w.t) / 60))} para apagarlos.` : 'En juego: vas sin automatismos.'}</span></span>${d1 && hot ? '<button class="th-btn" id="thManual">Todo a mano</button>' : ''}</div>`;
+    const autos = `<h5>Que se maneje solo</h5><div class="th-grid two">${btn('Alerta de reacción', 'data-auto="qra" title="Salen cazas solos a identificar lo que cruza la línea media"', w.auto.qra)}${btn('Escolta automática', 'data-auto="escort" title="Cada mercante recibe el buque libre más cercano"', w.auto.escort)}${btn('Caza antisubmarina', 'data-auto="asw" title="El medio con torpedos más cercano va a cada contacto submarino"', w.auto.asw)}${w.war ? btn('Ataque antibuque solo', 'data-auto="strike" title="Los F-16V salen solos contra la flota que se vea"', w.auto.strike) : ''}${w.war ? btn('Radares se callan solos', 'data-auto="emcon" title="Apagan cinco minutos cuando un misil antirradiación está cerca"', w.auto.emcon) : ''}${deck ? wing : ''}${w.landing ? btn('Reserva sola', 'data-auto="reserve" title="La reserva va a la playa más apretada"', w.auto.reserve) : ''}${w.mission === 'm5' ? btn('Retener mercantes', 'data-cmd="retener" title="Esperan antes del campo minado"', w.convoy.hold) : ''}</div>${medal}`;
     return goals + guard(w) + front + (me() === 'tw' ? autos : `<h5>Que se maneje solo</h5><div class="th-grid two">${w.mission === 'c1' ? btn('Inspección sola', 'data-auto="inspect" title="Los guardacostas buscan solos mercantes sin escolta"', w.auto.inspect) : hunt}${deck ? wing : ''}</div>`) + `<h5>Patrullas</h5><p class="th-dim">Una patrulla fija releva sola mientras la base tenga aviones y combustible.</p>` + w.missions.map(m => `<div class="th-row"><b>${esc(m.name)}</b><span class="${m.failed ? 'cn' : 'ok'}">${m.failed ? 'descubierta' : 'en marcha'}</span></div><div class="th-row"><span class="th-dim">${PLATFORMS[m.type].name} ×${m.n} desde ${esc(baseById(w, m.baseId).name)}</span>${btn('Terminar', `data-cmd="finmision" data-id="${m.id}"`)}</div>`).join('') +
       '<h5>Bases y puertos</h5>' + bases.map(b => `<div class="th-row"><button class="th-link" data-sel="base:${b.id}">${esc(b.name)}</button><span>${b.port ? 'puerto' : `${b.fuel} salidas`}</span></div>`).join('') +
       (w.war && me() === 'tw' ? '<h5>Depósito de munición</h5><dl>' + Object.entries(w.depot).map(([k, v]) => row(WEAPONS[k].name, v < 8 ? `<b class="cn">${v}</b>` : v)).join('') + '</dl><p class="th-dim">Las baterías recargan en su lugar (2 h); los buques, en puerto (8 h). Se repone una parte entre misiones.</p>' : '') +
@@ -558,11 +562,11 @@ function resumable() {
 }
 function help() {
   const c = T.camp;
-  const card = ([key, m]) => `${ACTS[m.n] ? `<h5>${ACTS[m.n]}</h5>` : ''}<div class="th-row"><span><b class="am">${m.n}. ${m.title}</b> ${c.failed?.includes(key) ? '<span class="cn">✗</span>' : c.done.includes(key) ? '<span class="ok">✓</span>' : ''}${m.n === c.next && !c.ending ? `<br><span class="th-dim">${m.brief}<br>Objetivos: ${m.goals.join(' · ')}</span>` : ''}</span><button class="th-btn${m.n === c.next && !c.ending ? ' on' : ''}" data-mode="${key}" ${m.n > c.next || (c.ending && !c.done.includes(key)) ? 'disabled' : ''}>Jugar</button></div>`;
+  const card = ([key, m]) => `${ACTS[m.n] ? `<h5>${ACTS[m.n]}</h5>` : ''}<div class="th-row"><span><b class="am">${m.n}. ${m.title}</b> ${c.failed?.includes(key) ? '<span class="cn">✗</span>' : c.done.includes(key) ? '<span class="ok">✓</span>' : ''}${c.direct?.includes(key) ? ' <span class="am" title="Mando directo: cumplida sin automatismos">★</span>' : ''}${m.n === c.next && !c.ending ? `<br><span class="th-dim">${m.brief}<br>Objetivos: ${m.goals.join(' · ')}</span>` : ''}</span><button class="th-btn${m.n === c.next && !c.ending ? ' on' : ''}" data-mode="${key}" ${m.n > c.next || (c.ending && !c.done.includes(key)) ? 'disabled' : ''}>Jugar</button></div>`;
   const china = ([key, m]) => `<div class="th-row"><span><b class="cn">${m.title}</b><br><span class="th-dim">${m.brief}<br>Objetivos: ${m.goals.join(' · ')}</span></span><button class="th-btn" data-mode="${key}">Jugar</button></div>`;
   q('#thModal').hidden = false;
   q('#thModal').innerHTML = `<div class="th-panel"><h4>Estrecho 2027 · escenario ficticio</h4><div class="th-body">
-    <p>El <b>oficial de guardia</b> (pestaña Misiones) te dice qué conviene hacer y te deja el botón listo. Los automatismos arrancan prendidos: apagá el que quieras manejar vos.</p>
+    <p>El <b>oficial de guardia</b> (pestaña Misiones) te dice qué conviene hacer y te deja el botón listo. Los automatismos arrancan prendidos: apagá el que quieras manejar vos. Cumplir una misión sin ninguno da la distinción <b class="am">★ Mando directo</b>.</p>
     <p>Tocá una <b>base</b> (triángulo) para despegar o armar patrullas, una <b>unidad</b> para darle órdenes y, en combate, un <b>contacto</b> para dispararle. Espacio pausa; 1 a 5 cambian la velocidad.</p>
     <p><button class="th-btn on" id="thTutGo">Tutorial: aprender en 5 minutos</button></p>
     <p class="am">Campaña: mandás las fuerzas de Taiwán.</p>${status()}${c.ending ? ending() : ''}${resumable()}${Object.entries(MISSIONS).map(card).join('')}

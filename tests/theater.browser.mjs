@@ -49,7 +49,10 @@ try {
   await page.click('#theaterBtn'); await page.click('#thHelp');
   assert.match(await page.locator('#thResume').innerText(), /Continuar/, 'la práctica quedó en curso');
   assert.equal(await page.locator('[data-mode="m2"]').isDisabled(), true, 'la misión 2 se abre al aprobar la 1');
-  await page.click('[data-mode="m1"]'); await page.uncheck('#thAuto').catch(() => {});
+  await page.click('[data-mode="m1"]'); await page.click('[data-tab="misiones"]'); await page.click('#thManual');
+  await page.waitForFunction(() => /vas sin automatismos/.test(document.querySelector('#thTab').textContent));
+  await page.evaluate(() => { window.__dbg.theater.T.w.auto.qra = true; });
+  await page.uncheck('#thAuto').catch(() => {});
   await page.click('[data-rate="1800"]');
   await page.waitForFunction(() => window.__dbg.theater.T.w.over, null, { timeout: 90000 });
   assert.match(await page.locator('#thModal').innerText(), /Misión (no )?cumplida/);
