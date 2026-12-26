@@ -385,7 +385,7 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
 @media (max-width:900px){ .th-split{display:none} }
 
 /* ---- Campaña de Kiev ---- */
-.kyiv #scenario,.kyiv #mcBtn,.kyiv #reset,.kyiv [data-tab=atk],.kyiv [data-tab=ew],.kyiv #tab-def .palette{display:none}
+.kyiv #scenario,.kyiv .grpbar:has(#mcBtn),.kyiv #reset,.kyiv [data-tab=atk],.kyiv [data-tab=ew],.kyiv #tab-def .palette{display:none}
 .kv p{line-height:1.5} .kv .row{margin-top:16px}
 .kv-how{padding-left:20px;display:grid;gap:6px;line-height:1.5}
 .kv-steps{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:0;margin:0 0 14px}

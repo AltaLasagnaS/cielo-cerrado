@@ -102,8 +102,8 @@ export const NIGHTS = [
 
 /** Finales según la luz que queda (0–1), de mayor a menor. */
 export const ENDINGS = /** @type {[number, string, string][]} */ ([
-  [0.75, 'La ciudad siguió con luz', 'Hubo cortes, pero las centrales aguantaron. Mejor que lo que pasó de verdad.'],
-  [0.45, 'Cortes por turnos', 'La ciudad funciona unas horas por día. Es lo más parecido a lo que vivió Kiev.'],
+  [0.75, 'La ciudad siguió con luz', 'Hubo cortes, pero las centrales aguantaron.'],
+  [0.45, 'Cortes por turnos', 'Hay luz unas horas por día. Kiev también vivió cortes programados.'],
   [0.15, 'Invierno a oscuras', 'Quedan pocas centrales en pie. Hospitales y bombas de agua dependen de generadores.'],
   [0, 'Apagón', 'No queda generación propia. La ciudad vive de lo que le mandan de afuera.'],
 ]);
