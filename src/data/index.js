@@ -32,7 +32,6 @@ export { WEATHER, WEATHER_DEFAULT } from './weather.js';
 export { CLUTTER } from './clutter.js';
 export { ENV, TIMES_OF_DAY, TOD_DEFAULT } from './environment.js';
 export { FATIGUE, FATIGUE_DEFAULT, campaignFatigue } from './crew.js';
-export { ewOfThreat, ewPassive, ewOfJammer, ewOfDefense, headBand, headsHitBy } from './ew-info.js';
 export { TARGET_TYPES, TARGET_STATUS, DAMAGED_AT, DAMAGE, UNIT_TARGET, UNIT_DAMAGE, UNIT_COMP_AT } from './targets.js';
 export { TERRAIN } from './terrain/index.js';
 

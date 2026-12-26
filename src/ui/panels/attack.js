@@ -39,7 +39,6 @@ export function renderAtk() {
       ${off ? `<div class="field"><label for="aDist">Distancia real de lanzamiento (km)</label><input id="aDist" class="inp" type="number" min="20" max="1500" value="${a.launchDist}"></div>` : ''}
       ${(T.maneuver || T.prof === 'ballistic' || T.cls === 'crucero') && T.prof !== 'glide' ? `<label class="check"><input type="checkbox" id="aMan" ${a.maneuver ? 'checked' : ''}> Maniobra evasiva terminal</label>` : ''}
       ${T.decoys ? `<label class="check"><input type="checkbox" id="aDec" ${a.decoys ? 'checked' : ''}> Liberar ${T.decoys} señuelos en fase terminal</label>` : ''}
-      ${T.ecm ? `<label class="check" title="Contra: ${esc(T.ecm.contra)} Cuándo: ${esc(T.ecm.cuando)} El efecto es una estimación; más en la ficha del arma."><input type="checkbox" id="aEcm" ${a.ecm ? 'checked' : ''}> Interferidor de a bordo ${esc(T.ecm.name)} (Pk ×${String(T.ecmPk).replace('.', ',')})</label>` : ''}
       ${T.datalink ? `<label class="check" title="${esc(T.datalink)}: el operador ve la posición real y descarta el engaño GNSS, salvo dentro del radio de un antidrón que corta enlaces (Bukovel-AD)"><input type="checkbox" id="aLink" ${a.link ? 'checked' : ''}> Enlace de datos (${esc(T.datalink)})</label>` : ''}
       ${T.gnss < 1 ? `<div class="field" title="Una antena CRPA de N elementos anula hasta N − 1 interferidores GNSS que lleguen desde direcciones distintas. Con más fuentes, el arma pierde el satélite."><label for="aCrpa">Antena GNSS ${infoBtn('gnss')}</label><select id="aCrpa" class="sel">${CRPA_SIZES.map(n => `<option value="${n}" ${(a.crpa ?? 0) === n ? 'selected' : ''}>${n ? 'CRPA de ' + n + ' elementos (anula ' + (n - 1) + ')' : 'Común (sin CRPA)'}</option>`).join('')}</select></div>` : ''}
       <button class="btn pri" id="aRoute">${S.mode === 'route' ? 'Trazando…' : 'Trazar ruta en el mapa'}</button>
@@ -56,7 +55,6 @@ export function renderAtk() {
   if ($('#aAglModes')) $('#aAglModes').onclick = e => { const b = e.target.closest('[data-agl]'); if (!b) return; a.agl = +b.dataset.agl; $('#aAgl').value = a.agl; $('#aAglV').textContent = a.agl + ' m'; };
   if ($('#aMan')) $('#aMan').onchange = e => { a.maneuver = e.target.checked; };
   if ($('#aDec')) $('#aDec').onchange = e => { a.decoys = e.target.checked; };
-  if ($('#aEcm')) $('#aEcm').onchange = e => { a.ecm = e.target.checked; };
   if ($('#aLink')) $('#aLink').onchange = e => { a.link = e.target.checked; };
   if ($('#aCrpa')) $('#aCrpa').onchange = e => { a.crpa = +e.target.value; };
   $('#aRoute').onclick = () => { if (S.started) { toast('Reiniciá para editar el escenario.'); return; } S.route = { pts: [], targetUnit: null }; S.mode = 'route'; updateModebar(); renderAtk(); };
@@ -73,7 +71,7 @@ export function renderAtk() {
   };
 }
 /** Valores iniciales del formulario al elegir un arma (conserva cantidad y sincronización previas). */
-export function defaultAtk(type, prev) { const T = THREATS[type]; return { type, count: prev ? prev.count : (T.cls === 'dron' ? 8 : 2), interval: T.cls === 'dron' ? 20 : 10, tStart: 0, sync: prev ? prev.sync : false, tArrive: prev ? prev.tArrive : 900, agl: T.agl ?? 0, launchDist: T.launchDist, maneuver: !!T.maneuver, decoys: !!T.decoys, link: false, ecm: false, crpa: prev && THREATS[prev.type].gnss < 1 ? prev.crpa ?? 0 : 0 }; }
+export function defaultAtk(type, prev) { const T = THREATS[type]; return { type, count: prev ? prev.count : (T.cls === 'dron' ? 8 : 2), interval: T.cls === 'dron' ? 20 : 10, tStart: 0, sync: prev ? prev.sync : false, tArrive: prev ? prev.tArrive : 900, agl: T.agl ?? 0, launchDist: T.launchDist, maneuver: !!T.maneuver, decoys: !!T.decoys, link: false, crpa: prev && THREATS[prev.type].gnss < 1 ? prev.crpa ?? 0 : 0 }; }
 
 /** Borra un objetivo; las salvas que le apuntaban quedan apuntando al mismo punto, sin objetivo. */
 export function removeObj(id) {

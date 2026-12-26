@@ -5,7 +5,7 @@
 // Coordenadas en km desde la esquina noroeste del mapa (x hacia el este, y hacia el sur).
 // Objetivo: { type, name, short?, x, y, hp?, desc? }       (type = clave de TARGET_TYPES; short = etiqueta del mapa)
 // Defensa:  { type, x, y, name?, az? }                      (type = clave de DEFENSES)
-// Salva:    { type, count, interval, tStart?, sync?, tArrive?, agl?, launchDist?, maneuver?, decoys?, ecm?,
+// Salva:    { type, count, interval, tStart?, sync?, tArrive?, agl?, launchDist?, maneuver?, decoys?,
 //             pts: [[x, y], ...] (el último punto es el blanco),
 //             targetObj?: nombre de un objetivo | targetUnit?: nombre de una defensa }
 // Jammer:   { type, x, y, alt? }                            (type = clave de JAMMERS)

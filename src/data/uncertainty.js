@@ -11,7 +11,7 @@ export const PL = {
   v: ['Velocidad de crucero', 'm/s'], vDive: ['Velocidad terminal (picada)', 'm/s'], vLow: ['Velocidad rasante final', 'm/s'],
   agl: ['Altura de vuelo', 'm AGL'], launchDist: ['Distancia de lanzamiento', 'km'], seekerKm: ['Ventana que corrige el buscador terminal', 'km'], cruiseAlt: ['Altura de crucero', 'm'], apogee: ['Apogeo', 'km'],
   rcs: ['RCS frontal (X/S)', 'm²'], rcsSide: ['RCS lateral (X/S)', 'm²'], rcsRear: ['RCS de cola (X/S)', 'm²'], rcsVHF: ['RCS en VHF', 'm²'], cep: ['CEP', 'm'], cost: ['Costo unitario', 'M US$'],
-  decoys: ['Señuelos por misil', ''], manPk: ['Efecto de su maniobra terminal sobre la Pk', '×'], ecmPk: ['Efecto de su interferidor de a bordo sobre la Pk (si la salva lo lleva)', '×'], 'sam.flarePk': ['Efecto de las bengalas sobre la Pk de su buscador IR', '×'], reactMul: ['Tiempo de reacción de la dotación', '×'],
+  decoys: ['Señuelos por misil', ''], reactMul: ['Tiempo de reacción de la dotación', '×'], manPk: ['Efecto de su maniobra terminal sobre la Pk', '×'],
   'info.rangeKm': ['Alcance', 'km'], 'info.warheadKg': ['Ojiva', 'kg'],
   'radar.R1': ['Radar: detección contra 1 m²', 'km'], 'radar.sector': ['Radar: sector de búsqueda', '°'], 'radar.scan': ['Radar: refresco', 's'], 'radar.altMax': ['Altura máxima detectable', 'm'], 'radar.discrim': ['Radar: discriminación de señuelos (×, divide el τ de su banda)', '×'], 'radar.tracks': ['Radar: blancos que puede seguir a la vez', ''], 'sam.pkHoj': ['Pk de un disparo home-on-jam contra un jammer aéreo', ''], 'sam.hFull': ['Altura hasta la que maniobra con toda su aceleración a velocidad máxima', 'm'],
   'sam.maxR': ['Alcance vs aeronaves/crucero', 'km'], 'sam.maxRtbm': ['Alcance vs balísticos', 'km'], 'sam.altMax': ['Techo', 'm'], 'sam.altMin': ['Altura mínima de enfrentamiento', 'm'],
@@ -33,7 +33,6 @@ export const UNC = {
   thr: {
     shahed: {
       v: U(39, 51, 58, 'alta', S_('ar_shahed', 'sprotyv'), '185 km/h típico; 140–150 km/h de promedio en rutas largas; 200–210 km/h a gran altura'),
-      ecmPk: U(0.2, 0.5, 0.9, 'baja', S_('mil_geranew'), 'est de juego: la fuente dice que el piloto pierde el video, sin cifra. No es 0 porque hay interceptores con guiado final propio, video digital u otras frecuencias'),
       agl: U(50, 2000, 5000, 'alta', S_('u24_high', 'forbes_high', 'sprotyv'), '2022–23: 700–2.000 m; desde 2025: 2–5 km con picada final'),
       rcs: U(0.005, 0.02, 0.2, 'baja', S_('kharkiv_rcs', 'cmo_req_shahed', 'sprotyv'), 'Járkov (OSINT): ≈0,05 de frente (mediana 0,23 m² en todos los aspectos; de frente se detecta 1,7–2× más cerca que de costado). CMO: −21 dBsm ≈ 0,008 en E–M. probable = media geométrica entre OSINT y CMO'),
       rcsSide: U(0.02, 0.14, 3, 'baja', S_('kharkiv_rcs', 'cmo_req_shahed'), 'Járkov: media lateral modelada 1,6 m² (X) y 2,1 m² (S). CMO: −17 dBsm ≈ 0,02 (analogía con Harop/Mobin). probable = media geométrica entre OSINT y CMO; es el valor más incierto'),
@@ -69,7 +68,6 @@ export const UNC = {
     kh101: {
       v: U(195, 200, 270, 'alta', S_('csis_kh101'), 'Mach 0,58 crucero, 0,78 máx.'),
       agl: U(30, 50, 70, 'alta', S_('csis_kh101'), '30–70 m en la fase final; tramos de crucero más altos'),
-      ecmPk: U(0.6, 0.8, 1, 'baja', S_('mod_sp504'), 'est de juego: el Ministerio dice que el SP-504 perturba radares y sistemas de tiro, sin cifra de eficacia ni proporción de misiles que lo llevan. En 2026 se siguió derribando ≈88% de los Kh-101/55/555, así que el efecto no puede ser enorme; 1 = no sirve'),
       seekerKm: U(1, 2, 4, 'baja', S_('csis_kh101'), 'est: buscador TV/IR terminal y correlación óptica de la escena; revisa unos pocos km alrededor del punto previsto'),
       rcs: U(0.000098, 0.0017, 0.1, 'baja', S_('gs_rcs', 'cmo_db3k'), 'est por forma/OSINT 0,03 m²; CMO (DB3K, AS-23A Kodiak [Kh-101]): −40,1 dBsm ≈ 0,000098 m² de frente. Probable = media geométrica'),
       rcsSide: U(0.00019, 0.0075, 1, 'baja', S_('cmo_db3k'), 'est por forma/OSINT 0,3 m²; CMO (DB3K, AS-23A Kodiak [Kh-101]): −37,3 dBsm ≈ 0,00019 m² de costado. Probable = media geométrica'),
@@ -313,7 +311,6 @@ export const UNC = {
       'sam.pk.hiper': U(0.2, 0.4, 0.6, 'baja', S_('nv_zircon'), PK_NOTE)
     },
     irist: {
-      'sam.flarePk': U(0.85, 0.95, 1, 'baja', S_('wp:IRIS-T'), 'est: buscador de imagen de dos colores con buena supresión de bengalas; sin cifra pública'),
       'sam.hFull': U(6000, 10000, 14000, 'baja', [], 'est: IR de alta maniobra; su versión aire-aire declara 60 g a baja altura'),
       'radar.tracks': U(500, 1500, 1500, 'media', S_('wp:TRML'), 'TRML-4D: unos 1.500 blancos hasta 250 km (Hensoldt)'),
       'sam.reloadS': U(600, 1200, 2400, 'baja', [], 'est: sin dato público firme'),
@@ -392,7 +389,6 @@ export const UNC = {
       'sam.pk.dron': U(0.05, 0.2, 0.3, 'baja', [], PK_NOTE)
     },
     manpads: {
-      'sam.flarePk': U(0.5, 0.75, 0.95, 'baja', S_('wp:FIM-92_Stinger'), 'est: Stinger POST/RMP distingue bengalas con un segundo sensor UV, pero no ve imagen; los modelos viejos (FIM-92A) e Igla resisten menos. Sin cifra pública'),
       'sam.hFull': U(1000, 2000, 3000, 'baja', [], 'est: misil chico de baja altura'),
       'sam.maxR': U(4.5, 4.8, 6, 'alta', S_('wp:FIM-92_Stinger', 'wp:9K38_Igla'), ''),
       'sam.vInt': U(450, 550, 650, 'baja', [], 'est: modelo legado de velocidad constante, sin perfil de motor por falta de datos (docs/FISICA.md §6). Una sola entrada para Stinger, Igla y RBS 70: no implica que sean equivalentes'),
@@ -534,7 +530,7 @@ export const UNC = {
   // fatiga de operadores (data/crew.js)
   crew: {
     cansados: { reactMul: U(1.05, 1.13, 1.3, 'baja', S_('pvt_noche'), 'el estudio midió +13% en médicos al final de un turno de noche; llevarlo al tiempo de reacción de una batería es una extrapolación') },
-    agotados: { reactMul: U(1.13, 1.3, 1.8, 'baja', S_('pvt_noche'), 'est de juego: varias noches seguidas acumulan deuda de sueño; sin medición en defensa aérea') }
+    agotados: { reactMul: U(1.13, 1.3, 1.8, 'baja', [], 'est de juego: varias noches seguidas acumulan deuda de sueño; sin medición en defensa aérea') }
   },
   // pasarelas entre familias de enlaces (data/datalinks.js#GATEWAYS)
   gw: {

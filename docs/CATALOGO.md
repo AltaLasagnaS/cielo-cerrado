@@ -181,7 +181,7 @@ Crucero a 700–720 km/h y 30–70 m sobre el terreno en la fase final, siguiend
 - **Altura de vuelo:** típica 50 m, límites reales 30–6000 m · perfiles: Rasante 50 m, Crucero alto 6000 m. 30–70 m siguiendo el terreno; también puede cruzar a ≈6.000 m (Wikipedia, CSIS). Alto ahorra combustible pero lo ve cualquier radar.
 
 - Lanzado desde Tu-95MS y Tu-160 fuera del alcance ucraniano.
-- Desde fines de 2023 lleva dispensador de bengalas (módulo L-504, activo a 3–5 km del blanco); en 2026 se reportó además el sistema SP-504 de autoprotección electrónica. Es opcional en cada salva: no se sabe cuántos misiles lo llevan.
+- Desde fines de 2023 lleva dispensador de bengalas (módulo L-504, activo a 3–5 km del blanco); en 2026 se reportó además el sistema SP-504 de autoprotección electrónica.
 - A 50 m de altura, el horizonte de un radar con mástil de 10 m es de ~42 km: por eso importan los mástiles altos y los AEW.
 
 #### Parámetros
@@ -190,26 +190,24 @@ Crucero a 700–720 km/h y 30–70 m sobre el terreno en la fase final, siguiend
 |---|---:|---:|---:|---|---|---|
 | Velocidad de crucero (m/s) | 195 | **200** | 270 | alta | [1] | Mach 0,58 crucero, 0,78 máx. |
 | Altura de vuelo (m AGL) | 30 | **50** | 70 | alta | [1] | 30–70 m en la fase final; tramos de crucero más altos |
-| Efecto de su interferidor de a bordo sobre la Pk guiada por radar (si la salva lo lleva) (×) | 0,6 | **0,8** | 1 | baja | [2] | est de juego: el Ministerio dice que el SP-504 perturba radares y sistemas de tiro, sin cifra de eficacia ni proporción de misiles que lo llevan. En 2026 se siguió derribando ≈88% de los Kh-101/55/555, así que el efecto no puede ser enorme; 1 = no sirve |
 | Ventana que corrige el buscador terminal (km) | 1 | **2** | 4 | baja | [1] | est: buscador TV/IR terminal y correlación óptica de la escena; revisa unos pocos km alrededor del punto previsto |
-| RCS frontal (X/S) (m²) | 0 | **0,002** | 0,1 | baja | [3] [4] | est por forma/OSINT 0,03 m²; CMO (DB3K, AS-23A Kodiak [Kh-101]): −40,1 dBsm ≈ 0,000098 m² de frente. Probable = media geométrica |
-| RCS lateral (X/S) (m²) | 0 | **0,008** | 1 | baja | [4] | est por forma/OSINT 0,3 m²; CMO (DB3K, AS-23A Kodiak [Kh-101]): −37,3 dBsm ≈ 0,00019 m² de costado. Probable = media geométrica |
-| RCS de cola (X/S) (m²) | 0 | **0,002** | 0,2 | baja | [4] | est por forma/OSINT 0,06 m²; CMO (DB3K, AS-23A Kodiak [Kh-101]): −40,1 dBsm ≈ 0,000098 m² de cola. Probable = media geométrica |
-| RCS en VHF (m²) | 0,001 | **0,022** | 1 | baja | [4] | est por resonancia 0,5 m²; CMO (DB3K, AS-23A Kodiak [Kh-101]): −30,1 dBsm ≈ 0,00098 m² de frente en bandas A–D. Probable = media geométrica |
-| CEP (m) | 6 | **15** | 20 | media | [1] [5] | CSIS: 6 m, generalmente 10–20 m |
-| Costo unitario | US$1.2 M | **US$2.2 M** | US$13 M | media | [6] [7] [8] | contratos filtrados 2,0–2,4 M; Forbes Ukraine 13 M (inflado) |
-| Alcance (km) | 2.500 | **2.800** | 5.500 | media | [1] [5] | con dos ojivas, más o menos la mitad |
-| Ojiva (kg) | 400 | **450** | 800 | alta | [1] [9] | — |
+| RCS frontal (X/S) (m²) | 0 | **0,002** | 0,1 | baja | [2] [3] | est por forma/OSINT 0,03 m²; CMO (DB3K, AS-23A Kodiak [Kh-101]): −40,1 dBsm ≈ 0,000098 m² de frente. Probable = media geométrica |
+| RCS lateral (X/S) (m²) | 0 | **0,008** | 1 | baja | [3] | est por forma/OSINT 0,3 m²; CMO (DB3K, AS-23A Kodiak [Kh-101]): −37,3 dBsm ≈ 0,00019 m² de costado. Probable = media geométrica |
+| RCS de cola (X/S) (m²) | 0 | **0,002** | 0,2 | baja | [3] | est por forma/OSINT 0,06 m²; CMO (DB3K, AS-23A Kodiak [Kh-101]): −40,1 dBsm ≈ 0,000098 m² de cola. Probable = media geométrica |
+| RCS en VHF (m²) | 0,001 | **0,022** | 1 | baja | [3] | est por resonancia 0,5 m²; CMO (DB3K, AS-23A Kodiak [Kh-101]): −30,1 dBsm ≈ 0,00098 m² de frente en bandas A–D. Probable = media geométrica |
+| CEP (m) | 6 | **15** | 20 | media | [1] [4] | CSIS: 6 m, generalmente 10–20 m |
+| Costo unitario | US$1.2 M | **US$2.2 M** | US$13 M | media | [5] [6] [7] | contratos filtrados 2,0–2,4 M; Forbes Ukraine 13 M (inflado) |
+| Alcance (km) | 2.500 | **2.800** | 5.500 | media | [1] [4] | con dos ojivas, más o menos la mitad |
+| Ojiva (kg) | 400 | **450** | 800 | alta | [1] [8] | — |
 
 1. [CSIS Missile Threat: Kh-101/Kh-102](https://missilethreat.csis.org/missile/kh-101-kh-102/)
-2. [Ministerio de Defensa de Ucrania (11/05/2026): cuatro modernizaciones del Kh-101; el canal activo del SP-504 perturba radares y sistemas de tiro](https://mod.gov.ua/en/news/russia-modified-kh-101-missiles-four-times-to-strengthen-its-aerial-terror-campaign-ukraine-still-intercepts-88)
-3. [GlobalSecurity: tabla de RCS de referencia](https://www.globalsecurity.org/military/world/stealth-aircraft-rcs.htm)
-4. [Base de datos de Command: Modern Operations (DB3000 515): firma radar por arma (frente, costado y cola en bandas A–D y E–M). Son estimaciones del juego, no mediciones; se citan valor por valor](https://www.matrixgames.com/game/command-modern-operations)
-5. [GlobalSecurity: Kh-101](https://www.globalsecurity.org/wmd/world/russia/kh-101.htm)
-6. [Defence Blog / Militarnyi: costos de contratos rusos filtrados 2024–2027](https://defence-blog.com/analysts-break-down-real-cost-of-russian-missiles/)
-7. [Ekonomichna Pravda / Forbes Ukraine: costos estimados (2024)](https://www.pravda.com.ua/eng/news/2024/08/26/7472003/)
-8. [Responsible Statecraft: crítica a las estimaciones de costo](https://responsiblestatecraft.org/cost-russian-missiles/)
-9. [TWZ: Kh-101 con dos ojivas](https://www.twz.com/air/russia-now-firing-kh-101-cruise-missiles-modified-with-two-warheads-at-ukraine)
+2. [GlobalSecurity: tabla de RCS de referencia](https://www.globalsecurity.org/military/world/stealth-aircraft-rcs.htm)
+3. [Base de datos de Command: Modern Operations (DB3000 515): firma radar por arma (frente, costado y cola en bandas A–D y E–M). Son estimaciones del juego, no mediciones; se citan valor por valor](https://www.matrixgames.com/game/command-modern-operations)
+4. [GlobalSecurity: Kh-101](https://www.globalsecurity.org/wmd/world/russia/kh-101.htm)
+5. [Defence Blog / Militarnyi: costos de contratos rusos filtrados 2024–2027](https://defence-blog.com/analysts-break-down-real-cost-of-russian-missiles/)
+6. [Ekonomichna Pravda / Forbes Ukraine: costos estimados (2024)](https://www.pravda.com.ua/eng/news/2024/08/26/7472003/)
+7. [Responsible Statecraft: crítica a las estimaciones de costo](https://responsiblestatecraft.org/cost-russian-missiles/)
+8. [TWZ: Kh-101 con dos ojivas](https://www.twz.com/air/russia-now-firing-kh-101-cruise-missiles-modified-with-two-warheads-at-ukraine)
 
 #### Tasas de intercepción reportadas
 
@@ -225,7 +223,6 @@ Crucero a 700–720 km/h y 30–70 m sobre el terreno en la fase final, siguiend
 - [CSIS Missile Threat: Kh-101/Kh-102](https://missilethreat.csis.org/missile/kh-101-kh-102/)
 - [TWZ: Kh-101 filmado lanzando bengalas](https://www.twz.com/russian-kh-101-cruise-missile-filmed-firing-off-decoy-flares)
 - [TWZ: Kh-101 con dos ojivas](https://www.twz.com/air/russia-now-firing-kh-101-cruise-missiles-modified-with-two-warheads-at-ukraine)
-- [Ministerio de Defensa de Ucrania (11/05/2026): cuatro modernizaciones del Kh-101; el canal activo del SP-504 perturba radares y sistemas de tiro](https://mod.gov.ua/en/news/russia-modified-kh-101-missiles-four-times-to-strengthen-its-aerial-terror-campaign-ukraine-still-intercepts-88)
 - [Ukrainska Pravda (MoD Ucrania, may-2026): Kh-101 con SP-504](https://www.pravda.com.ua/eng/news/2026/05/11/8034192/)
 - [Defence Blog / Militarnyi: costos de contratos rusos filtrados 2024–2027](https://defence-blog.com/analysts-break-down-real-cost-of-russian-missiles/)
 

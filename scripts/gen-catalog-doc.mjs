@@ -7,7 +7,7 @@
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { THREATS, DEFENSES, JAMMERS, UNC, PL, OBS, CAL, SRC_REF, CLS_NAME, BANDS, TARGET_TYPES, ewOfThreat, ewPassive, ewOfJammer, ewOfDefense } from '../src/data/index.js';
+import { THREATS, DEFENSES, JAMMERS, UNC, PL, OBS, CAL, SRC_REF, CLS_NAME, BANDS, TARGET_TYPES } from '../src/data/index.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(await (await import('node:fs/promises')).readFile(join(root, 'package.json'), 'utf8'));
@@ -26,8 +26,6 @@ function uncTable(kind, k) {
   if (used.length) out += '\n' + used.map((id, i) => `${i + 1}. ${link(SRC_REF(id))}`).join('\n') + '\n';
   return out;
 }
-
-const ewDoc = (rows, extra = []) => (rows.length ? '| Qué | Contra qué | Cuándo | Por qué funciona | En el juego |\n|---|---|---|---|---|\n' + rows.map(r => `| ${[r.que, r.contra, r.cuando, r.porque, r.juego].map(md).join(' | ')} |`).join('\n') + '\n' : 'No se le conoce interferidor, bengalas ni señuelos propios en las fuentes del catálogo.\n') + (extra.length ? '\n' + extra.map(e => '- ' + md(e)).join('\n') + '\n' : '');
 
 let doc = `# Catálogo de Cielo Cerrado (v${pkg.version})
 
@@ -53,7 +51,7 @@ for (const [k, t] of Object.entries(THREATS)) {
   if (t.navFix || t.seekerKm) doc += `- **Sin GNSS:** ${t.navFix ? 'descarta el engaño con ' + md(t.navFix) : 'sin corrección independiente del satélite'}${t.seekerKm ? '; su buscador terminal corrige errores de hasta ' + t.seekerKm + ' km' : ''}\n`;
   if (t.aglRange) doc += `- **Altura de vuelo:** típica ${t.agl} m, límites reales ${t.aglRange[0]}–${t.aglRange[1]} m${t.aglModes ? ' · perfiles: ' + t.aglModes.map(([n, h]) => `${md(n)} ${h} m`).join(', ') : ''}. ${md(t.aglNote)}\n`;
   doc += '\n';
-  doc += t.notes.map(n => `- ${md(n)}`).join('\n') + '\n\n' + '#### Guerra electrónica\n\n' + ewDoc(ewOfThreat(k), ewPassive(k)) + '\n#### Parámetros\n\n' + uncTable('thr', k);
+  doc += t.notes.map(n => `- ${md(n)}`).join('\n') + '\n\n#### Parámetros\n\n' + uncTable('thr', k);
   if (OBS[k]?.length) doc += `\n#### Tasas de intercepción reportadas\n\n| Período | Lanzados | Derribados | Tasa | Nota | Fuente |\n|---|---:|---:|---|---|---|\n` + OBS[k].map(o => `| ${md(o[0])} | ${o[1] ?? '—'} | ${o[2] ?? '—'} | ${md(o[3])} | ${md(o[5])} | ${link(SRC_REF(o[4]))} |`).join('\n') + '\n';
   doc += `\n#### Fuentes generales\n\n${t.sources.map(s => '- ' + link(s)).join('\n')}\n`;
 }
@@ -65,13 +63,13 @@ for (const [k, d] of Object.entries(DEFENSES)) {
   if (d.radar) doc += `- **Sensor:** ${md(d.radar.name)}, ${BANDS[d.radar.band].name}, ${d.radar.R1} km contra 1 m², sector ${d.radar.sector}°, refresco ${d.radar.scan} s, ECCM ${d.radar.eccm >= 99 ? 'inmune' : d.radar.eccm + ' dB'}\n`;
   if (d.radar?.mastRange) { const [lo, hi] = d.radar.mastRange; doc += `- **Altura de antena:** ${lo === hi ? lo + ' m, fija' : d.radar.mast + ' m por defecto, regulable ' + lo + '–' + hi + ' m'}. ${md(d.radar.mastNote)}\n`; }
   if (d.sam) doc += `- **Arma:** ${md(d.sam.shot)}, guiado ${d.sam.guid}, ${d.sam.minR}–${d.sam.maxR} km (balísticos: ${d.sam.maxRtbm || '—'} km), ${d.sam.altMin} m–${d.sam.altMax / 1000} km, ${d.sam.ch} canales, ${d.sam.mag} disparos, Pk base ${Object.entries(d.sam.pk).map(([c, v]) => c + ' ' + v).join(' · ')}\n`;
-  doc += '\n' + d.notes.map(n => `- ${md(n)}`).join('\n') + '\n\n' + (d.sam ? '#### Qué le hace la guerra electrónica del atacante\n\n' + ewOfDefense(k).map(e => '- ' + md(e)).join('\n') + '\n\n' : '') + '#### Parámetros\n\n' + uncTable('def', k) + `\n#### Fuentes generales\n\n${d.sources.map(s => '- ' + link(s)).join('\n')}\n`;
+  doc += '\n' + d.notes.map(n => `- ${md(n)}`).join('\n') + '\n\n#### Parámetros\n\n' + uncTable('def', k) + `\n#### Fuentes generales\n\n${d.sources.map(s => '- ' + link(s)).join('\n')}\n`;
 }
 
 doc += '\n## Guerra electrónica\n\nEl efecto depende del **rol**: los interferidores de radar degradan los radares de la defensa; los anti-GNSS desvían las armas del atacante.\n';
 for (const [k, j] of Object.entries(JAMMERS)) {
   doc += `\n### ${j.name}\n\n\`${k}\` · ${j.side === 'RU' ? 'Rusia' : j.side === 'UA' ? 'Ucrania / aliados' : 'ambos'} · ${j.gnssJam ? (j.spoofKm ? 'engaño GNSS' : 'supresión GNSS') + ', radio ' + j.radius + ' km' : 'ruido contra radares en ' + j.bands.join('/') + ', potencia relativa ' + j.P.toExponential(0)}\n\n`;
-  doc += j.notes.map(n => `- ${md(n)}`).join('\n') + '\n\n' + '#### Qué hace y cuándo\n\n' + ewDoc(ewOfJammer(k)) + '\n#### Parámetros\n\n' + uncTable('jam', k) + `\n#### Fuentes generales\n\n${j.sources.map(s => '- ' + link(s)).join('\n')}\n`;
+  doc += j.notes.map(n => `- ${md(n)}`).join('\n') + '\n\n#### Parámetros\n\n' + uncTable('jam', k) + `\n#### Fuentes generales\n\n${j.sources.map(s => '- ' + link(s)).join('\n')}\n`;
 }
 
 doc += `\n## Bandas\n\n| Banda | Frecuencia | Ancho de haz | Cómo cambia la RCS en el motor |\n|---|---|---|---|\n${Object.values(BANDS).map(b => `| ${md(b.name)} | ${md(b.freq)} | ${b.bw >= 360 ? '—' : b.bw + '°'} | ${md(b.rcsWhy)} |`).join('\n')}\n`;

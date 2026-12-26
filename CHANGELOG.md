@@ -6,15 +6,12 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
-### Guerra electrónica contra los misiles defensores, bengalas y fatiga
-- **Qué hace cada modelo:** todas las fichas de armas, defensas y equipos dicen qué guerra electrónica llevan o sufren, contra qué, cuándo y por qué. En la pestaña EW hay una tabla con todos juntos, y dos conceptos nuevos en la Academia.
-- **Interferidor de a bordo, opcional por salva** (pestaña Ataque, apagado por defecto): SP-504 del Kh-101 contra misiles guiados por radar (Pk ×0,8) y antivideo del Shahed contra drones interceptores (Pk ×0,5). Son estimaciones: las fuentes no dan cifras.
-- **[sim] F-16, Il-22PP y Krasukha también interfieren la cabeza del misil**, si cubren su banda y quedan detrás o cerca del blanco (Pk hasta ×0,7; no se acumula con el efecto sobre el radar).
-- **[sim] Las bengalas dependen del buscador:** IRIS-T ×0,95 y MANPADS ×0,75 (antes ×0,85 para todos).
+### Fatiga de operadores y ayuda corregida
 - **[sim] Fatiga de operadores:** se elige en la pestaña Defensa (descansados por defecto) y alarga el tiempo de reacción 13% o 30%. En la campaña de Odesa sube con cada guardia; una guardia guardada a la mitad con la versión anterior puede retomarse con otro resultado.
 - **[sim]** El Monte Carlo con incertidumbre tiene parámetros nuevos: una misma semilla puede dar otro resultado.
-- El debrief dice en cuántos tiros influyó cada equipo y el registro lo marca en cada tiro fallado.
-- **Ayuda corregida:** decía que la recarga no se modela, y sí se modela. Explica qué es el multitrayecto, que sigue sin modelarse.
+- **Ayuda corregida:** decía que la recarga no se modela, y sí se modela. Explica qué es el multitrayecto.
+- **Investigación:** cómo se agregaría el multitrayecto ([docs/investigacion/multitrayecto.md](docs/investigacion/multitrayecto.md)). Todavía no está en el juego.
+- **Investigación:** interferidores de ataque de China, Taiwán, Estados Unidos, Japón, Rusia y Ucrania ([docs/investigacion/interferidores-por-bando.md](docs/investigacion/interferidores-por-bando.md)). Tampoco agrega nada al juego.
 
 ### «Estrecho 2027»: fuentes nuevas y armada japonesa
 - **Japón:** destructor Aegis Maya, fragata Mogami y submarino Taigei. Aparecen desde la misión 8 si EE. UU. entró en la guerra y Japón prestó bases; un Maya acompaña al portaaviones en la práctica del Pacífico.
