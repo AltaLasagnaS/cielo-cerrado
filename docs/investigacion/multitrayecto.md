@@ -1,6 +1,6 @@
 # Multitrayecto: cómo se agregaría
 
-Diciembre de 2026. **Ya está en el juego la detección sobre el mar, opcional y apagada** ([FISICA.md](../FISICA.md) §2). Falta el error de puntería en altura. Los números de la tabla son cálculos propios con el modelo de abajo, no mediciones.
+Diciembre de 2026. **Ya están en el juego la detección, el error de puntería y la cobertura sobre el mar, como opción apagada** ([FISICA.md](../FISICA.md) §2 y §7). Falta el reflejo en tierra firme. Los números de la tabla son cálculos propios con el modelo de abajo, no mediciones.
 
 ## Qué es
 

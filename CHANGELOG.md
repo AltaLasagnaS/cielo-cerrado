@@ -6,6 +6,11 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### Multitrayecto, segunda parte
+- **Puntería:** con «Reflejo en el mar» prendido, los misiles guiados desde tierra fallan más contra lo que vuela pegado al agua.
+- **El mapa de cobertura muestra las franjas** donde el radar no ve, y la Academia lo explica.
+- La opción sigue apagada: sin prenderla, los resultados no cambian.
+
 ### Estrecho: Mando directo
 - **Distinción ★ opcional:** cumplir una misión sin automatismos. Hay 30 minutos simulados para apagarlos con «Todo a mano», y se puede ganar rejugando. No cambia los resultados ni la campaña.
 

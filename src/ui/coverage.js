@@ -33,7 +33,7 @@ export function computeCov() {
   if (v.replay) S.wxLive = (S.wxPlan || []).filter(c => c.t <= v.t).at(-1)?.weather ?? S.weather;   // el tiempo de ese instante
   const wx = S.wxZones?.length ? wxPath : wxNow();
   // una repetición guarda la fase del traslado como texto; la física solo mira si hay traslado
-  const cov = coverageGrid(coveringUnits(v), v.jams, THREATS[S.covRef], S.covAgl, wx);
+  const cov = coverageGrid(coveringUnits(v), v.jams, THREATS[S.covRef], S.covAgl, wx, S.multipath);
   S.wxLive = live;
   paintCoverage(cov, MAP.W, MAP.H);
   S._cov = cov; S.covStat = { pct: Math.round(100 * cov.reduce((a, c) => a + (c > 0 ? 1 : 0), 0) / (MAP.W * MAP.H)), operative: v.started };

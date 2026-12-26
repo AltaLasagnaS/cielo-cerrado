@@ -219,7 +219,7 @@ export function step(dt) {
     // salió hacia el punto previsto: si el blanco cambió de rumbo o de altura más de lo que cubre su energía, no llega
     const reach = arrivalReach(u, th, t, it.kin ?? null);
     if (!reach.ok) { log('x', it.shot + ' de ' + uLabel(u) + ' no alcanza a ' + label(th) + ': el blanco no estaba donde se lo esperaba.', 'def', it.shot + ' de ' + uLabel(u) + ' no alcanza a la ' + pista(th) + ': no estaba donde se la esperaba.'); S.fx.push({ x: it.px, y: it.py, rt: performance.now(), c: '#8a9aac' }); continue; }
-    const pk = calcPk(u, th, t, S.jamsLive, it.f == null ? null : reach.f) * (it.remote ? C2_LEVELS[it.c2].remotePk * (it.gw ?? 1) : 1);   // error de posición de la pista de red (y de la pasarela)
+    const pk = calcPk(u, th, t, S.jamsLive, it.f == null ? null : reach.f, false, mpWx(u, th.p)) * (it.remote ? C2_LEVELS[it.c2].remotePk * (it.gw ?? 1) : 1);   // error de posición de la pista de red (y de la pasarela)
     if (rnd() < pk) {
       th.alive = false; th.killed = true; th.tEnd = t; th.lostAt = t; S.stats.killed++; if (th.isDecoy) S.stats.decoysKilled++;
       const p = th.p || it; S.fx.push({ x: p.x, y: p.y, rt: performance.now(), c: '#6fd08c' });
@@ -289,6 +289,9 @@ function solveFor(u, th, t, c2) {
   return { sol, remote };
 }
 
+/** Clima del camino de u a p para el multitrayecto; null si está apagado. */
+const mpWx = (u, p) => S.multipath && p ? wxPath(u.x, u.y, p.x, p.y) : null;
+
 /**
  * Puntaje para el reparto "mejor tirador" (mayor = mejor): contra drones, el menor costo esperado por
  * derribo (costo del disparo / Pk); contra el resto, la mayor Pk. f = fracción del alcance del tiro
@@ -296,7 +299,7 @@ function solveFor(u, th, t, c2) {
  */
 /** @param {number | null} [f] */
 function shooterScore(u, th, t, f = null) {
-  const pk = Math.max(0.01, calcPk(u, th, t, S.jamsLive, f, true));   // lo que estima la defensa, no la verdad
+  const pk = Math.max(0.01, calcPk(u, th, t, S.jamsLive, f, true, mpWx(u, th.seen ?? th.p)));   // lo que estima la defensa, no la verdad
   return th.cls === 'dron' ? -D(u).sam.cost / pk : pk;
 }
 
@@ -313,7 +316,7 @@ export function canResupply(u) {
 }
 
 /** Costo esperado por derribo de u contra th (costo del disparo / Pk). */
-const costPerKill = (u, th, t) => D(u).sam.cost / Math.max(0.01, calcPk(u, th, t, S.jamsLive, null, true));
+const costPerKill = (u, th, t) => D(u).sam.cost / Math.max(0.01, calcPk(u, th, t, S.jamsLive, null, true, mpWx(u, th.seen ?? th.p)));
 
 /**
  * ¿Podrá v usar su arma contra th? Se pide antes de dejarle el blanco (defensa por capas): en pie,

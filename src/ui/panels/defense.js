@@ -36,7 +36,7 @@ export function renderDef() {
       <div class="field" title="Alcance efectivo = alcance máximo × geometría (menos contra un blanco que se aleja). Esperar a que el blanco se acerque deja menos tiempo para un segundo tiro, pero el misil llega con más energía y la Pk sube."><label for="optFR">Disparar dentro del ${'<span id="frVal">' + Math.round(S.fireRange * 100) + '%</span>'} del alcance ${infoBtn('energia')}</label><input type="range" id="optFR" min="50" max="100" step="5" value="${Math.round(S.fireRange * 100)}"></div>
     </div>
     <div class="grp"><h3>Clima ${infoBtn('clima')}</h3>
-      <label class="check" title="Un blanco que vuela bajo sobre el mar se ve dos veces: directo y reflejado en el agua. Según la distancia los dos ecos se suman o se anulan, y aparecen franjas donde el radar no lo ve. Con mar agitado el efecto se borra. Solo cambia la detección sobre el mar; el mapa de cobertura no lo muestra."><input type="checkbox" id="optMp" ${S.multipath ? 'checked' : ''} ${S.started ? 'disabled' : ''}> Reflejo en el mar (multitrayecto)</label>
+      <label class="check" title="Un blanco que vuela bajo sobre el mar se ve dos veces: directo y reflejado en el agua. Según la distancia los dos ecos se suman o se anulan, y aparecen franjas donde el radar no lo ve. Con mar agitado el efecto se borra. Además, las baterías que guían el misil desde tierra apuntan peor a lo que vuela pegado al agua. Solo sobre el mar."><input type="checkbox" id="optMp" ${S.multipath ? 'checked' : ''} ${S.started ? 'disabled' : ''}> Reflejo en el mar (multitrayecto) ${infoBtn('multitrayecto')}</label>
       <div class="field"><label for="optWx">Tiempo</label><select id="optWx" class="sel">${Object.entries(WEATHER).map(([k, W]) => `<option value="${k}" ${S.weather === k ? 'selected' : ''}>${esc(W.name)}</option>`).join('')}</select></div>
       <p class="hint" id="wxInfo">${esc(WEATHER[S.weather].desc)}</p>
       <div class="field"><label for="optTod">Momento</label><select id="optTod" class="sel">${Object.entries(TIMES_OF_DAY).map(([k, D]) => `<option value="${k}" ${S.tod === k ? 'selected' : ''}>${esc(D.name)}</option>`).join('')}</select></div>
@@ -65,7 +65,7 @@ export function renderDef() {
   $('#optC2').onchange = e => { if (S.started) { toast('Reiniciá para cambiar el mando y control.'); e.target.value = S.c2; return; } S.c2 = e.target.value; $('#c2Info').textContent = C2_LEVELS[S.c2].desc; renderSel(); };
   for (const c of el.querySelectorAll('.optGw')) c.onchange = e => { if (S.started) { toast('Reiniciá para cambiar las pasarelas.'); e.target.checked = !e.target.checked; return; } const k = e.target.dataset.gw; S.gateways = e.target.checked ? [...new Set([...S.gateways, k])] : S.gateways.filter(x => x !== k); };
   $('#optDoc').onchange = e => { giveOrder('doctrine', e.target.value); };
-  $('#optMp').onchange = e => { S.multipath = e.target.checked; };
+  $('#optMp').onchange = e => { S.multipath = e.target.checked; schedCov(); };
   $('#optDecoy').onchange = e => { giveOrder('ignoreDecoys', e.target.checked); };
   $('#optFR').oninput = e => { giveOrder('fireRange', +e.target.value / 100); $('#frVal').textContent = e.target.value + '%'; };
   $('#optWx').onchange = e => { if (S.started) { toast('Reiniciá para cambiar el clima.'); e.target.value = S.weather; return; } S.weather = e.target.value; $('#wxInfo').textContent = WEATHER[S.weather].desc; schedCov(); };
