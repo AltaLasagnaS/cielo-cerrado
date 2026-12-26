@@ -93,6 +93,19 @@ try {
     finally { mc.cancel(); }
   });
   assert.equal(protectedMC, true, 'Monte Carlo antes del primer tramo también bloquea Delete');
+  // Campaña de Kiev: preparar, ubicar sin ver el ataque, jugar la noche, parte y seguir tras recargar
+  await page.locator('#reset').click(); await page.locator('#menuBtn').click(); await page.locator('#kyivBtn').click();
+  await page.locator('#kvNew').click(); await page.locator('#kvMap').click();
+  assert.match(await page.locator('#play').innerText(), /Empezar la noche/);
+  assert.equal(await page.evaluate(() => window.__S.setup.salvos.length), 0, 'el ataque no se ve antes de empezar');
+  assert.equal(await page.locator('[data-tab="atk"]').isVisible(), false);
+  await page.locator('#play').click(); await page.evaluate(() => { window.__S.auto = false; window.__S.speed = 6000; });
+  await page.locator('#kvNext').waitFor({ timeout: 60000 });
+  assert.match(await page.locator('#sheet').innerText(), /43 de 84/);
+  await page.locator('#kvNext').click(); await page.reload(); await page.locator('#kyivBtn').click();
+  assert.match(await page.locator('#sheet').innerText(), /Los Kinzhal/);
+  assert.equal(await page.locator('#kvMap').isDisabled(), true, 'falta elegir un envío');
+  await page.locator('[data-pick="patriot"]').click(); assert.equal(await page.locator('#kvMap').isDisabled(), false);
   assert.deepEqual(errors, []);
   console.log('UX: enteros con mensajes, C2/datalink y Delete protegido en edición/corrida/Monte Carlo OK.');
 } finally { await browser.close(); await server.close(); }

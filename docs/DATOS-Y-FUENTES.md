@@ -11,7 +11,7 @@ Cielo Cerrado es un juego con **aspiraciones de realismo** hecho con **datos pú
 
 ### El mismo criterio en todo el juego
 
-Vale igual para el simulador, la campaña de Odesa y Estrecho 2027:
+Vale igual para el simulador, las campañas de Kiev y Odesa y Estrecho 2027:
 
 1. **Orden de preferencia:** documento oficial o medición publicada → análisis técnico independiente → ficha especializada → Wikipedia → estimación propia. Wikipedia sirve para ubicar el dato, no para darlo por confirmado.
 2. **Lo que no tiene etiqueta es estimación.** La ficha en pantalla y el catálogo lo tienen que decir.
@@ -127,3 +127,17 @@ En la versión 0.3.0 se sumaron sistemas ucranianos (Pokrova, Lima, Bukovel-AD) 
 4. Corré `npm test`: las pruebas de catálogo detectan fuentes inexistentes, rangos desordenados y campos faltantes.
 5. Corré `npm run docs` para regenerar CATALOGO.md, y `npm run build`.
 6. Si el cambio altera los resultados de la simulación, los golden van a fallar: revisá el cambio, regeneralos (`UPDATE_GOLDEN=1 npm test`) y anotalo en el CHANGELOG.
+
+## Campaña de Kiev
+
+Cada noche (`src/data/kyiv/campaign.js`) lleva sus fuentes y se muestran en el parte. Son partes oficiales ucranianos citados por la prensa: **no tienen verificación independiente**.
+
+| Noche | Publicado | En el juego |
+|---|---|---|
+| 10 oct 2022 | 84 misiles de crucero y 24 drones en el país; 43 misiles derribados | 14 misiles y 5 drones (reparto estimado: no se publicó cuántos iban a Kiev) |
+| 16 may 2023 | 6 Kinzhal, 9 Kalibr, 3 balísticos y 6 Shahed | Las mismas cantidades |
+| 25 nov 2023 | 75 drones en el país, 71 derribados; 66 derribos en Kiev y su región | 66 drones |
+| 2 ene 2024 | 99 misiles en el país, 72 derribados, entre ellos 10 Kinzhal | Un tercio: 20 de crucero y 3 Kinzhal |
+| 11 abr 2024 | 11 misiles contra Trypillia, 7 derribados (dicho por Zelenski; otra fuente habla de 5 Kh-69) | 11 Kh-101 (el catálogo no tiene el Kh-69), más un golpe a la ciudad de diseño |
+
+De diseño, sin fuente: rutas, horarios, posiciones y munición inicial de la defensa, envíos, reparaciones, vida de las centrales y su peso en la luz de la ciudad.

@@ -26,7 +26,7 @@ export function startPortCombat(operation, seed = 1) {
   setMap(builtinMap(mission.mapKey)); resetState();
   S.setup = { objs: [], defs: [], salvos: [], jams: [] };
   S.c2 = 'coordinada'; S.doctrine = 'salva'; S.weather = 'despejado'; S.tod = 'noche'; S.wxPlan = [];
-  S.gateways = []; S.wind = { v: 0, from: 0 }; S.ignoreDecoys = false; S.fireRange = 1;
+  S.gateways = []; S.wind = { v: 0, from: 0 }; S.ignoreDecoys = false; S.multipath = false; S.fireRange = 1;
   applyScenario(scenario);
   S.fatigue = campaignFatigue(operation.history.length);   // el cansancio se acumula de una guardia a la otra
   S.setup.defs = [];

@@ -1,6 +1,6 @@
 # Multitrayecto: cómo se agregaría
 
-Diciembre de 2026. **Investigación: nada de esto está en el juego.** Los números de la tabla son cálculos propios con el modelo de abajo, no mediciones.
+Diciembre de 2026. **Ya está en el juego la detección sobre el mar, opcional y apagada** ([FISICA.md](../FISICA.md) §2). Falta el error de puntería en altura. Los números de la tabla son cálculos propios con el modelo de abajo, no mediciones.
 
 ## Qué es
 

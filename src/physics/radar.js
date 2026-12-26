@@ -9,6 +9,7 @@ import { surf, los, MAP } from './terrain.js';
 import { rainGamma, rainRange, fogGamma } from './weather.js';
 import { PFA, noncoherentPd, integratedSnr50 } from './pulse-integration.js';
 import { clutterRcs } from './clutter.js';
+import { multipathGain } from './multipath.js';
 
 /** Línea de vista ya calculada de cada jammer. Vive fuera del objeto para no ensuciar el escenario que se guarda. */
 /** @type {WeakMap<object, { map: any, seen: Record<string, boolean> }>} */ const LOS = new WeakMap();
@@ -293,17 +294,19 @@ const snr50Of = (m, pulses) => (pulses > 1 ? integratedSnr50(pulses, m) : m === 
  *   SINR = 1 / (1/SNR + C/σ)   con SNR = SNR50 · (R/rr)⁴ y C/σ = clutter residual / RCS del blanco.
  * El umbral de detección contra el residuo es el mismo que contra ruido (factor de visibilidad del
  * clutter = SNR50): se trata el residuo como ruido. Ver docs/FISICA.md §2.
+ * multipath: suma el reflejo en el mar (physics/multipath.js).
  */
-export function pdScan(u, th, rr, R, agl, x, y, ca, wx = null) {
+export function pdScan(u, th, rr, R, agl, x, y, ca, wx = null, multipath = false) {
   const r = D(u).radar; if (rr > PD_CUTOFF * R) return 0;
   const em = r.band !== 'OPT' && r.band !== 'ACU';
   if (em && inNotch(r, th, ca)) return 0;
   const pulses = em ? r.integrationPulses : 1, m = swerlingOf(th);
   let k = Math.pow(R / Math.max(rr, 1e-3), 4);
+  const gain = em && multipath ? multipathGain(r, u.x, u.y, antZ(u), rr, agl, x, y, wx) : 1; k *= gain;   // solo el eco del blanco: el clutter ya incluye propagación
   if (em) {
     const c = clutterRcs(r, u.x, u.y, antZ(u), rr, agl, x, y, wx), C = c.surface + c.rain;
     const sig = rcsAt(th.T || th, r.band, ca);
-    if (C > 0 && sig > 0) k = 1 / (1 / k + snr50Of(m, pulses ?? 1) * C / sig);
+    if (C > 0 && sig > 0) k = 1 / (1 / k + snr50Of(m, pulses ?? 1) * C / (sig * gain));
   }
   return pdRel(m, k, pulses);
 }
