@@ -1,6 +1,7 @@
 // @ts-check
 // Cartas del teatro (mapa táctico y mapa chico). Proyección equirrectangular centrada en la vista.
 // Solo dibuja lo que el jugador sabe: sus unidades, sus pistas y los informes que le llegaron.
+import { MAX_CELLS, CELL_KM } from '../../data/theater/landing.js';
 import { COAST_WIDE, COAST_NEAR, NEAR_BOX } from '../../data/theater/coast.js';
 import { PLACES, CHAINS, MEDIAN_LINE } from '../../data/theater/zona-gris.js';
 import { destination, distKm } from '../../physics/geo.js';
@@ -78,10 +79,23 @@ export function pickables(w, P) {
   const out = [];
   const add = (type, id, lon, lat) => { const [x, y] = P.xy(lon, lat); out.push({ type, id, x, y }); };
   for (const r of w.reports) if (r.arrived && r.status === 'sin confirmar') add('report', r.id, r.lon, r.lat);
-  for (const b of w.bases) if (b.side === 'tw') add('base', b.id, b.lon, b.lat);
-  for (const [id, tr] of w.tracks.tw) add('track', id, tr.lon, tr.lat);
-  for (const u of w.units) if (u.side === 'tw') add('unit', u.id, u.lon, u.lat);
+  for (const b of w.bases) if (b.side === 'tw' || w.player === 'cn') add('base', b.id, b.lon, b.lat);
+  for (const [id, tr] of w.tracks[w.player]) add('track', id, tr.lon, tr.lat);
+  for (const u of w.units) if (u.side === w.player) add('unit', u.id, u.lon, u.lat);
   return out;
+}
+
+/** Casillas tierra adentro de cada playa: coral hasta donde avanzó China. */
+function beaches(ctx, P, w) {
+  for (const b of w.landing?.beaches || []) {
+    for (let i = 0; i <= MAX_CELLS; i++) {
+      const c = destination(b, b.dir, 3 + i * CELL_KM), [x, y] = P.xy(c.lon, c.lat), s = Math.max(3, CELL_KM * P.k * 0.8);
+      if (b.cn > 0 && i <= b.cells) { ctx.fillStyle = `${COLORS.cn}cc`; ctx.fillRect(x - s / 2, y - s / 2, s, s); }
+      ctx.strokeStyle = COLORS.amber; ctx.lineWidth = 0.8; ctx.strokeRect(x - s / 2, y - s / 2, s, s);
+    }
+    const [x, y] = P.xy(b.lon, b.lat);
+    if (CELL_KM * P.k > 5) { ctx.fillStyle = COLORS.amber; ctx.fillText(b.name, x - 30, y - 8); }
+  }
 }
 
 export function drawMap(ctx, width, height, w, view, ui) {
@@ -92,9 +106,9 @@ export function drawMap(ctx, width, height, w, view, ui) {
   for (let lat = Math.ceil(b.lat / step) * step; lat < a.lat; lat += step) line(ctx, P, [[a.lon, lat], [b.lon, lat]], COLORS.grid);
   land(ctx, P, width, height, view);
   line(ctx, P, MEDIAN_LINE, '#c9a05088', [8, 6]);
-  for (const f of w.mines) if (f.density > 0.02) {
-    ring(ctx, P, f, f.r, `rgba(255,122,89,${0.35 + 0.6 * f.density})`, [3, 3]);
-    const [x, y] = P.xy(f.lon, f.lat); ctx.fillStyle = COLORS.cn; ctx.font = '10px "IBM Plex Mono",monospace'; if (f.r * P.k > 12) ctx.fillText(`MINAS ${Math.round(f.density * 100)} %`, x - 28, y - f.r * P.k - 4);
+  for (const f of w.mines) if (f.density > 0.02 && (f.side === w.player || w.player === 'tw')) {
+    ring(ctx, P, f, f.r, f.side === 'tw' ? `rgba(99,216,207,${0.35 + 0.6 * f.density})` : `rgba(255,122,89,${0.35 + 0.6 * f.density})`, [3, 3]);
+    const [x, y] = P.xy(f.lon, f.lat); ctx.fillStyle = f.side === 'tw' ? COLORS.tw : COLORS.cn; ctx.font = '10px "IBM Plex Mono",monospace'; if (f.r * P.k > 12) ctx.fillText(`MINAS ${Math.round(f.density * 100)} %`, x - 28, y - f.r * P.k - 4);
   }
   if (view.kmW > 2000) for (const c of CHAINS) { line(ctx, P, c.pts, c.n === '1ª' ? COLORS.amber : c.n === '2ª' ? '#c99bff' : '#8fb4ff', [5, 4], 1.4); const [x, y] = P.xy(...c.pts[1]); ctx.fillStyle = COLORS.amber; ctx.font = '600 11px "IBM Plex Mono",monospace'; ctx.fillText(c.n, x + 5, y); }
 
@@ -103,6 +117,8 @@ export function drawMap(ctx, width, height, w, view, ui) {
     if (view.kmW > 2500 && !['Guam', 'Okinawa', 'Manila', 'Tokio', 'Palaos', 'Iwo Jima', 'Wake', 'Shanghái'].includes(String(name))) continue;
     const [x, y] = P.xy(lon, lat); ctx.fillStyle = COLORS.mute; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); ctx.fillText(String(name), x + 5, y + 3);
   }
+  const mine = w.player === 'cn' ? COLORS.cn : COLORS.tw, enemy = w.player === 'cn' ? COLORS.tw : COLORS.cn;
+  beaches(ctx, P, w);
   // bases propias y enemigas conocidas
   for (const bs of w.bases) {
     const [x, y] = P.xy(bs.lon, bs.lat); ctx.strokeStyle = bs.side === 'tw' ? COLORS.tw : COLORS.cn; ctx.lineWidth = 1.2;
@@ -111,10 +127,10 @@ export function drawMap(ctx, width, height, w, view, ui) {
   }
   for (const u of w.units) {
     const big = ui.sel?.type === 'unit' && ui.sel.id === u.id;
-    if (u.side !== 'tw' || !u.radar || !(big || ui.rings)) continue;
+    if (u.side !== w.player || !u.radar || !(big || ui.rings)) continue;
     // alcance contra un caza a media altura (ilustrativo)
     const km = radarRange(u, { type: 'j16', alt: 9000, side: 'cn' });
-    if (km > 0) ring(ctx, P, u, km, big ? COLORS.tw : '#63d8cf2e', big ? [] : [3, 5]);
+    if (km > 0) ring(ctx, P, u, km, big ? mine : `${mine}2e`, big ? [] : [3, 5]);
   }
   for (const m of view.kmW > 3000 ? [] : w.missions) { ring(ctx, P, m, m.radius, '#f2b84b88', [3, 3]); const [x, y] = P.xy(m.lon, m.lat); ctx.fillStyle = COLORS.amber; ctx.fillText(m.name, x - 20, y - 4); }
 
@@ -127,39 +143,39 @@ export function drawMap(ctx, width, height, w, view, ui) {
   const labels = view.kmW < 1600;
   if (view.kmW > 3000) {
     const dot = (p, c) => { const [x, y] = P.xy(p.lon, p.lat); ctx.fillStyle = c; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); };
-    for (const t of w.tracks.tw.values()) dot(t, t.side === 'cn' ? COLORS.cn : COLORS.unk);
-    for (const u of w.units) if (u.side === 'tw') dot(u, COLORS.tw);
+    for (const t of w.tracks[w.player].values()) dot(t, t.side && t.side !== 'nt' ? enemy : COLORS.unk);
+    for (const u of w.units) if (u.side === w.player) dot(u, mine);
     scaleBar(ctx, P, height);
     return P;
   }
-  for (const [id, tr] of w.tracks.tw) {
+  for (const [id, tr] of w.tracks[w.player]) {
     const [x, y] = P.xy(tr.lon, tr.lat), old = w.t - tr.seen > 60;
     ctx.globalAlpha = old ? 0.45 : 1;
     symbol(ctx, x, y, tr.side, tr.kind, tr.hdg, ui.sel?.type === 'track' && ui.sel.id === id);
-    if (labels) { ctx.fillStyle = tr.side === 'cn' ? COLORS.cn : COLORS.unk; ctx.fillText(tr.code, x + 10, y - 6); }
+    if (labels) { ctx.fillStyle = tr.side === 'cn' ? COLORS.cn : tr.side === 'tw' ? COLORS.tw : COLORS.unk; ctx.fillText(tr.code, x + 10, y - 6); }
     if (tr.how === 'escucha') ring(ctx, P, tr, tr.err, '#ff7a5944', [2, 3]);
     ctx.globalAlpha = 1;
   }
   for (const u of w.units) {
-    if (u.side !== 'tw') continue;
+    if (u.side !== w.player) continue;
     const [x, y] = P.xy(u.lon, u.lat), sel = ui.sel?.type === 'unit' && ui.sel.id === u.id;
-    symbol(ctx, x, y, 'tw', platform(u).kind, u.hdg, sel);
-    if (labels && (sel || platform(u).kind === 'sea' || view.kmW < 700)) { ctx.fillStyle = COLORS.tw; ctx.fillText(u.name.split(' (')[0], x + 10, y + 12); }
+    symbol(ctx, x, y, u.side, platform(u).kind, u.hdg, sel);
+    if (labels && (sel || platform(u).kind === 'sea' || view.kmW < 700)) { ctx.fillStyle = mine; ctx.fillText(u.name.split(' (')[0], x + 10, y + 12); }
     if (sel && u.order) {
-      const o = u.order, to = o.kind === 'seguir' ? w.tracks.tw.get(o.target) : o;
-      if (to) line(ctx, P, [[u.lon, u.lat], [to.lon, to.lat]], COLORS.tw, [4, 4]);
+      const o = u.order, to = o.kind === 'seguir' ? w.tracks[w.player].get(o.target) : o;
+      if (to) line(ctx, P, [[u.lon, u.lat], [to.lon, to.lat]], mine, [4, 4]);
     }
   }
   // misiles en vuelo: los propios y los que algún radar propio ya vio
   for (const s of w.salvos) {
-    if (s.side !== 'tw' && !s.seen) continue;
+    if (s.side !== w.player && !s.seen) continue;
     const c = s.side === 'tw' ? COLORS.tw : COLORS.cn, [x, y] = P.xy(s.lon, s.lat);
     const back = destination(s, (s.hdg || 0) + 180, Math.min(distKm(s, s.origin), view.kmW / 18));
     line(ctx, P, [[back.lon, back.lat], [s.lon, s.lat]], `${c}99`, WEAPONS[s.weapon].cls === 'sam' ? [2, 2] : []);
     ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill();
     if (labels && WEAPONS[s.weapon].cls !== 'aam' && WEAPONS[s.weapon].cls !== 'sam') ctx.fillText(`${s.n}`, x + 4, y - 3);
   }
-  for (const b of w.bases) if (b.side === 'tw' && b.closedUntil > w.t) { const [x, y] = P.xy(b.lon, b.lat); ctx.strokeStyle = COLORS.cn; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke(); }
+  for (const b of w.bases) if ((b.side === 'tw' || w.player === 'cn') && b.closedUntil > w.t) { const [x, y] = P.xy(b.lon, b.lat); ctx.strokeStyle = COLORS.cn; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke(); }
   scaleBar(ctx, P, height);
   return P;
 }

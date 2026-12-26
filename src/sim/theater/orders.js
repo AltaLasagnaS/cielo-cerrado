@@ -31,7 +31,14 @@ export function launch(w, baseId, type, n = 2, role) {
   return u;
 }
 
-/** Misión de patrulla con relevo automático desde una base. */
+/** Traslada aviones de una base a otra (vuelan y aterrizan). */
+export function transfer(w, fromId, toId, type, n) {
+  const u = launch(w, fromId, type, n), to = baseById(w, toId);
+  if (!u || !to) return null;
+  u.home = to.id; u.order = { kind: 'volver', base: to.id, lon: to.lon, lat: to.lat };
+  return u;
+}
+
 /** Ataque: ir hasta quedar a tiro del contacto, disparar y volver. */
 export const strike = (u, targetId) => { u.order = { kind: 'atacar', target: targetId }; };
 /** Alcance del arma antibuque más larga que le queda a la unidad. */

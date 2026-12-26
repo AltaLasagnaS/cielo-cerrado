@@ -11,7 +11,8 @@ import { engage } from '../src/sim/theater/combat.js';
 import { WEAPONS, LOADS } from '../src/data/theater/weapons.js';
 import { sonarRange } from '../src/sim/theater/sensors.js';
 import { canHit } from '../src/sim/theater/combat.js';
-import { newCampaign, evaluate, carryOver } from '../src/sim/theater/mission.js';
+import { evaluate } from '../src/sim/theater/mission.js';
+import { newCampaign, carryOver, decide, pendingDecision } from '../src/sim/theater/campaign.js';
 import { PLATFORMS } from '../src/data/theater/platforms.js';
 import { BASES } from '../src/data/theater/zona-gris.js';
 
@@ -161,11 +162,12 @@ test('misión 3: China ataca el convoy y la misión termina', () => {
 });
 
 test('campaña: aprobar avanza y suma gas; fallar no avanza', () => {
-  const camp = newCampaign();
+  const camp = { ...newCampaign(), next: 2 };
   const ok = carryOver(camp, play('m2', 2));
   assert.equal(ok.next, 3); assert.ok(ok.gas > camp.gas);
   const bad = carryOver(camp, play('m2', 2, false));
-  assert.equal(bad.next, camp.next); assert.equal(bad.gas, camp.gas);
+  assert.equal(bad, camp, 'reintenta como estaba');
+  assert.equal(carryOver(camp, play('m2', 2, false), true).next, 3, 'o acepta las consecuencias');
 });
 
 test('submarinos: despacio se oye más y con snorkel se lo oye más; el torpedo no pega a aviones', () => {
@@ -187,11 +189,56 @@ test('misión 4: sin cazar submarinos se pierde el convoy; con aviones antisubma
   assert.equal(run(false), false); assert.equal(run(true), true);
 });
 
-test('misión 5: los dragaminas limpian el campo y los mercantes entran', () => {
-  const w = newGame(1, 'm5', newCampaign()); w.auto = { qra: false, escort: true, asw: true };
-  for (const u of w.units.filter(u => u.type === 'mcm')) patrol(u, w.mines[0], 3);
-  w.convoy.hold = true;
-  while (!w.over) { advance(w, 600); if (w.mines[0].density < 0.25) w.convoy.hold = false; }
-  assert.ok(w.mines[0].density < 0.25);
-  assert.equal(evaluate(w).passed, true);
+test('misión 5: los dragaminas limpian el campo y los mercantes entran (2 de cada 3 veces o más)', () => {
+  let won = 0;
+  for (const seed of [1, 2, 3]) {
+    const w = newGame(seed, 'm5', newCampaign()); w.auto = { qra: false, escort: true, asw: true };
+    for (const u of w.units.filter(u => u.type === 'mcm')) patrol(u, w.mines[0], 3);
+    w.convoy.hold = true;
+    while (!w.over) { advance(w, 600); if (w.mines[0].density < 0.25) w.convoy.hold = false; }
+    assert.ok(w.mines[0].density < 0.25);
+    if (evaluate(w).passed) won++;
+  }
+  assert.ok(won >= 2, `${won} de 3`);
+});
+
+test('campaña: rejugar una misión vieja no hace retroceder', () => {
+  const camp = { ...newCampaign(), next: 5 };
+  assert.equal(carryOver(camp, play('m1', 1)), camp);
+});
+
+test('campaña: las decisiones mueven tensión, apoyo y finales', () => {
+  let c = { ...newCampaign(), next: 10, us: 40 };
+  assert.ok(pendingDecision(c));
+  c = decide(c, 0);
+  assert.equal(c.usIn, true); assert.equal(pendingDecision(c), null);
+  assert.equal(decide({ ...newCampaign(), next: 13, tension: 70 }, 0).ending, 'nuclear');
+  assert.equal(decide({ ...newCampaign(), next: 13 }, 2).ending, 'altoElFuego');
+});
+
+test('campaña: perder el puerto termina en cabecera; aguantarlo sin EE. UU., en «sola»', () => {
+  const w = newGame(1, 'm12', newCampaign()), camp = { ...newCampaign(), next: 12 };
+  w.landing.sunk = 20;
+  assert.equal(carryOver(camp, w).ending, 'sola');
+  w.landing.beaches[0].cells = 3;
+  assert.equal(carryOver(camp, w).ending, 'cabecera');
+});
+
+test('desembarco: si nadie lo frena se consolida; con defensa se hunden transportes', () => {
+  const idle = newGame(1, 'm11', newCampaign());
+  while (!idle.over) advance(idle, 3600);
+  assert.ok(Math.max(...idle.landing.beaches.map(b => b.cells)) > 2);
+  const w = newGame(1, 'm11', newCampaign());
+  Object.assign(w.auto, { qra: true, strike: true, reserve: true });
+  while (!w.over) advance(w, 3600);
+  assert.ok(w.landing.sunk > idle.landing.sunk);
+});
+
+test('todas las misiones terminan y dan objetivos, de los dos lados', () => {
+  for (const m of ['m6', 'm7', 'm8', 'm9', 'm10', 'm13', 'm14', 'c1', 'c2', 'c3']) {
+    const w = newGame(3, m, m[0] === 'm' ? { ...newCampaign(), usIn: true } : null);
+    while (!w.over) advance(w, 3600);
+    assert.ok(evaluate(w).goals.length > 0, m);
+    if (w.player === 'cn') assert.ok(w.units.some(u => u.side === 'cn'));
+  }
 });

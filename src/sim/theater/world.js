@@ -5,7 +5,7 @@ import { seeded } from '../../util/rng.js';
 import { PLATFORMS } from '../../data/theater/platforms.js';
 import { BASES, SITES, SHIPS } from '../../data/theater/zona-gris.js';
 import { LOADS, HULL, CN_STOCK } from '../../data/theater/weapons.js';
-import { MISSIONS, FREE } from '../../data/theater/missions.js';
+import { MISSIONS, FREE, CHINA } from '../../data/theater/missions.js';
 
 export const SIDES = { tw: 'Taiwán', cn: 'China', nt: 'Neutral' };
 /** Inicio: 12 de abril de 2027, 06:00 hora de Taipéi. */
@@ -13,9 +13,11 @@ export const START = Date.UTC(2027, 3, 11, 22, 0, 0);
 
 /** @param {number} [seed] @param {string} [mode] 'gris', 'guerra' o una misión ('m1'…) */
 export function createWorld(seed = 1, mode = 'gris') {
-  const rng = seeded(seed), def = MISSIONS[mode] || FREE[mode] || FREE.gris;
+  const rng = seeded(seed), def = MISSIONS[mode] || FREE[mode] || CHINA[mode] || FREE.gris;
   const w = {
     seed, rng, t: 0, nextId: 1,
+    /** bando que maneja el jugador */ player: def.player || 'tw',
+    /** @type {any} */ landing: null, /** @type {any} */ allies: null,
     mission: mode, n: def.n, hours: def.hours, war: def.war, rules: { raids: def.raids, strikes: def.strikes, bombers: def.bombers, surface: def.surface !== false },
     /** @type {any[]} campos minados */ mines: [], over: false,
     /** automatismos que activa el jugador */ auto: { qra: false, escort: false },
@@ -39,7 +41,7 @@ export function createWorld(seed = 1, mode = 'gris') {
   };
   for (const s of SITES) addUnit(w, s.type, s.side, s, { name: s.name });
   // los buques ya están de ronda alrededor de donde empiezan
-  for (const s of SHIPS.filter(s => s.side === 'tw' || def.surface !== false)) addUnit(w, s.type, s.side, s, { name: s.name, home: s.home, hdg: Math.floor(rng() * 360), order: { kind: 'patrulla', lon: s.lon, lat: s.lat, radius: 15 } });
+  for (const s of SHIPS.filter(s => s.side === 'tw' || (def.surface !== false && !def.landing))) addUnit(w, s.type, s.side, s, { name: s.name, home: s.home, hdg: Math.floor(rng() * 360), order: { kind: 'patrulla', lon: s.lon, lat: s.lat, radius: 15 } });
   return w;
 }
 

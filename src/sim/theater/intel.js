@@ -11,7 +11,7 @@ const between = (w, [a, b]) => a + w.rng() * (b - a);
 /** Genera (con baja frecuencia) informes de cada fuente y entrega los que ya llegaron. */
 export function updateIntel(w, dt) {
   for (const [key, s] of Object.entries(SOURCES)) {
-    if (key === 'aliado' && w.us.sharing === 0) continue;
+    if (key === 'aliado' && (w.us.sharing === 0 || w.player === 'cn')) continue;
     const every = s.every * 60 * (key === 'aliado' ? [1, 3, 1.2, 0.5][w.us.sharing] : 1);
     if (w.rng() < dt / every) makeReport(w, key);
   }
@@ -25,12 +25,12 @@ export function updateIntel(w, dt) {
     if (r.arrived && r.status === 'sin confirmar') check(w, r);
   }
   w.reports = w.reports.filter(r => !r.arrived || w.t - r.at < 12 * 3600);
-  usSignals(w);
+  if (w.player === 'tw') usSignals(w);
 }
 
 function makeReport(w, key) {
   const s = SOURCES[key];
-  const enemy = w.units.filter(u => u.side === 'cn' && !u.dead && platform(u).kind !== 'site' && (platform(u).kind !== 'sub' || key === 'aliado')
+  const enemy = w.units.filter(u => u.side === (w.player === 'tw' ? 'cn' : 'tw') && !u.dead && platform(u).kind !== 'site' && (platform(u).kind !== 'sub' || key === 'aliado')
     && (key !== 'sigint' || u.radar) && (key !== 'sat' || platform(u).kind === 'sea')
     && (key !== 'aliado' || w.us.sharing >= 3 || ['sea', 'sub'].includes(platform(u).kind) || ['alerta temprana', 'bombardero'].includes(platform(u).role)));
   if (!enemy.length) return;
@@ -54,10 +54,10 @@ function reportedClass(w, key, u) {
 }
 
 function check(w, r) {
-  const seen = [...w.tracks.tw.values()].some(t => t.side === 'cn' && t.seen >= r.seenAt && distKm(t, r) < Math.max(40, r.err * 2));
+  const seen = [...w.tracks[w.player].values()].some(t => t.side !== w.player && t.side !== 'nt' && t.seen >= r.seenAt && distKm(t, r) < Math.max(40, r.err * 2));
   if (seen) { r.status = 'confirmado'; w.stats.reportsTrue++; return; }
   // para descartarlo hace falta haber estado mirando ahí
-  const looking = w.units.some(u => u.side === 'tw' && !u.dead && platform(u).kind !== 'site' && distKm(u, r) < 35);
+  const looking = w.units.some(u => u.side === w.player && !u.dead && platform(u).kind !== 'site' && distKm(u, r) < 35);
   if (looking && !r.truth) { r.status = 'descartado'; w.stats.reportsFalse++; note(w, `Se descarta un informe de ${SOURCES[r.src].name}: en el lugar no hay nada.`, 'intel'); }
 }
 

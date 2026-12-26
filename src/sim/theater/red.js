@@ -15,10 +15,13 @@ const CIVIL = [
 
 export function createRed(w) {
   w.red = { nextRaid: w.war ? 4 * 60 : 25 * 60, nextCivil: 0, nextShips: 3600, nextStrike: 3 * 60, nextBomber: 3600 };
-  if (!w.war) for (let i = 0; i < 5; i++) civil(w, w.rng() * 0.8);
+  if (!w.war && w.player === 'tw') for (let i = 0; i < 5; i++) civil(w, w.rng() * 0.8);
   // en la cuarentena los guardacostas chinos son más
   if (w.mission === 'm2') for (const [lon, lat] of [[119.6, 21.4], [119.9, 22.1], [122.8, 23.0], [122.6, 24.2]]) addUnit(w, 'ccg', 'cn', { lon, lat }, { name: 'Guardacostas', home: 'ningbo', order: { kind: 'patrulla', lon, lat, radius: 15 } });
   // en el convoy, un grupo de superficie cierra el paso por el norte
+  if (w.mission === 'm6' || w.mission === 'm7' || w.mission === 'm13') { w.red.nextBomber = 3 * 3600; w.red.nextStrike = 1e12; }
+  if (w.mission === 'm7') w.red.nextBomber = 3600;
+  if (w.mission === 'm9') w.red.nextStrike = 75 * 60;
   if (w.mission === 'm3') { r0(w, 't052d', 123.9, 26.6); r0(w, 't054a', 124.6, 23.4); w.red.nextBomber = 40 * 60; w.red.nextStrike = 1e12; }
 }
 
@@ -28,7 +31,8 @@ const r0 = (w, type, lon, lat) => addUnit(w, type, 'cn', { lon, lat }, { home: '
 function strikeWave(w) {
   const bases = w.bases.filter(b => b.side === 'tw' && !b.port).map(b => ({ kind: 'base', id: b.id, lon: b.lon, lat: b.lat }));
   const sites = w.units.filter(u => u.side === 'tw' && ['samTW', 'radarTW'].includes(u.type) && !u.dead).map(u => ({ kind: 'unit', id: u.id, lon: u.lon, lat: u.lat }));
-  const targets = [...bases, ...sites].sort(() => w.rng() - 0.5).slice(0, 5);
+  if (w.mission === 'm14') return guamWave(w);
+  const targets = [...bases, ...sites].filter(t => t.id !== 'guam').sort(() => w.rng() - 0.5).slice(0, 5);
   for (const tg of targets) for (const [weapon, n] of /** @type {[string,number][]} */ ([['df15', 4], ['df16', 2], ['cj10', 3]])) {
     if (w.rng() < 0.45) continue;
     const k = Math.min(n, w.stock[weapon]);
@@ -37,6 +41,16 @@ function strikeWave(w) {
     // lanzadores en el continente, fuera de la carta táctica
     fire(w, { side: 'cn', from: { lon: 117.3 + w.rng(), lat: 24.8 + w.rng() * 2 }, weapon, n: k, target: tg });
   }
+}
+
+function guamWave(w) {
+  const base = w.bases.find(b => b.id === 'guam'), bat = w.units.find(u => u.name === 'Defensa antimisil de Guam' && !u.dead);
+  const n = Math.min(8, w.stock.df26);
+  if (!n) return;
+  w.stock.df26 -= n;
+  const tg = bat && w.rng() < 0.3 ? { kind: 'unit', id: bat.id, lon: bat.lon, lat: bat.lat } : { kind: 'base', id: base.id, lon: base.lon, lat: base.lat };
+  // salen del continente: entran a la carta ya en la fase final
+  fire(w, { side: 'cn', from: { lon: 138, lat: 18 }, weapon: 'df26', n, target: tg });
 }
 
 function civil(w, progress = 0) {
@@ -48,9 +62,10 @@ function civil(w, progress = 0) {
 
 export function runRed(w) {
   const r = w.red;
+  if (w.player === 'cn') return;   // China la maneja el jugador
   if (w.rules.strikes && w.t >= r.nextStrike) { r.nextStrike = w.t + (2 + w.rng() * 2) * 3600; strikeWave(w); }
   if (w.rules.bombers && w.t >= r.nextBomber) {
-    r.nextBomber = w.t + (w.mission === 'm3' ? 2 + w.rng() * 1.5 : 2.5 + w.rng() * 2) * 3600;
+    r.nextBomber = w.t + (w.mission === 'm3' ? 2 + w.rng() * 1.5 : w.mission === 'm7' ? 1.5 + w.rng() : ['m6', 'm13'].includes(w.mission) ? 5 + w.rng() * 3 : 2.5 + w.rng() * 2) * 3600;
     // solo ataca buques que sus sensores están viendo
     let seen = [...w.tracks.cn].filter(([, t]) => t.kind === 'sea' && t.side === 'tw' && w.t - t.seen < 1800);
     const cargo = seen.filter(([id]) => w.convoy?.ids.includes(id));

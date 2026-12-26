@@ -9,6 +9,7 @@ import { createRed, runRed } from './red.js';
 import { runCombat } from './combat.js';
 import { setupMission, runMission } from './mission.js';
 import { runMines } from './mines.js';
+import { runLanding } from './landing.js';
 import { MEDIAN_LINE } from '../../data/theater/zona-gris.js';
 
 export const STEP = 10;
@@ -20,8 +21,8 @@ export function newGame(seed, mode = 'gris', camp = null) {
   createRed(w);
   updateTracks(w, 'tw'); updateTracks(w, 'cn');
   w.events.length = 0;
-  note(w, w.mission === 'guerra' ? 'China abrió las hostilidades. Vienen misiles contra las bases: aguantá, cuidá los aviones y golpeá la flota.'
-    : w.war ? 'Hay fuego real. Protegé el convoy.' : 'China no dispara: vigilá, identificá y no quemes todos los aviones.', 'politica');
+  note(w, w.player === 'cn' ? 'Mandás las fuerzas chinas. Los transportes van solos; el resto es tuyo.' : w.mission === 'guerra' ? 'China abrió las hostilidades. Vienen misiles contra las bases: aguantá, cuidá los aviones y golpeá la flota.'
+    : w.war ? 'Hay fuego real.' : 'China no dispara: vigilá, identificá y no quemes todos los aviones.', 'politica');
   return w;
 }
 
@@ -71,13 +72,13 @@ function burn(w, u, dt) {
   u.fuel = Math.max(0, u.fuel - dt / total);
   if (u.order?.kind !== 'volver') {
     const f = fuelState(w, u);
-    if (f.left < f.back + (p.kind === 'air' ? 12 : 720)) { goHome(w, u); if (u.side === 'tw') note(w, `${u.name} vuelve por combustible.`); }
+    if (f.left < f.back + (p.kind === 'air' ? 12 : 720)) { goHome(w, u); if (u.side === w.player) note(w, `${u.name} vuelve por combustible.`); }
   }
   if (p.kind === 'air' && u.fuel === 0) { u.dead = true; if (u.side === 'tw') { w.stats.crashed += u.n; note(w, `${u.name} se quedó sin combustible y se perdió.`, 'alerta'); emit(w, 'perdida', u.name, u.id); } }
 }
 
 function intrusions(w) {
-  if (w.mission === 'guerra' || w.mission === 'm3') return;
+  if (w.war || w.player !== 'tw') return;
   for (const tr of w.tracks.tw.values()) {
     if (tr.intruder && !tr.counted && tr.level >= 2) { tr.counted = true; w.stats.intrudersId++; }
     if (tr.intruder || tr.side !== 'cn' || !eastOfMedian(tr)) continue;
@@ -102,6 +103,7 @@ export function advance(w, seconds, stopOnEvent = false) {
       move(w, u, STEP); burn(w, u, STEP);
     }
     if (w.mines.length) runMines(w, STEP);
+    runLanding(w, STEP);
     updateTracks(w, 'tw'); updateTracks(w, 'cn');
     updateIntel(w, STEP);
     intrusions(w);

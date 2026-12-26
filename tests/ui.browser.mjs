@@ -305,9 +305,15 @@ try {
   await page.waitForFunction(() => window.__dbg.theater.T.w.over, null, { timeout: 90000 });
   assert.match(await page.locator('#thModal').innerText(), /Misión (no )?cumplida/);
   await page.evaluate(() => { const T = window.__dbg.theater.T; T.camp.next = 5; });
-  for (const m of ['m4', 'm5']) {
+  await page.evaluate(() => { const T = window.__dbg.theater.T; T.camp.next = 10; T.camp.ending = null; });
+  await page.locator('#thNew').dispatchEvent('click'); await page.click('[data-mode="m10"]');
+  assert.equal(await page.locator('[data-decide]').count(), 3, 'antes de la misión 10 hay una decisión');
+  await page.click('[data-decide="1"]');
+  assert.match(await page.locator('#thTab').innerText().then(async t => t || page.waitForTimeout(400).then(() => page.locator('#thTab').innerText())), /./);
+  await page.waitForFunction(() => /Frente terrestre/i.test(document.querySelector('#thTab').textContent));
+  for (const m of ['c2', 'c3', 'm4', 'm5']) {
     await page.locator('#thNew').dispatchEvent('click'); await page.click(`[data-mode="${m}"]`); await page.click('[data-rate="1800"]');
-    await page.waitForFunction(() => window.__dbg.theater.T.w.t > 3 * 3600 || window.__dbg.theater.T.w.over, null, { timeout: 90000 });
+    await page.waitForFunction(() => window.__dbg.theater.T.w.t > 1800 || window.__dbg.theater.T.w.over, null, { timeout: 90000 });
   }
   await page.locator('#thNew').dispatchEvent('click'); await page.click('[data-mode="guerra"]');
   await page.uncheck('#thAuto').catch(() => {}); await page.click('[data-rate="1800"]');

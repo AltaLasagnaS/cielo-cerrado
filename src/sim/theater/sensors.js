@@ -71,17 +71,17 @@ export function updateTracks(w, side) {
     if (!tr) {
       tr = { id: t.id, code: `${TRACK_NAMES[platform(t).kind]}-${String(++w.seq[side]).padStart(2, '0')}`, kind: platform(t).kind, level: 0, first: w.t, intruder: false };
       tracks.set(t.id, tr);
-      if (side === 'tw') { note(w, `Contacto ${tr.code} (${tr.kind === 'air' ? 'aéreo' : tr.kind === 'sub' ? 'SUBMARINO' : 'superficie'}) por ${o.how}.`); if (t.side === 'cn' && (!w.war || tr.kind === 'sub')) emit(w, 'contacto', `Contacto nuevo ${tr.code}`, t.id); }
+      if (side === w.player) { note(w, `Contacto ${tr.code} (${tr.kind === 'air' ? 'aéreo' : tr.kind === 'sub' ? 'SUBMARINO' : 'superficie'}) por ${o.how}.`); if (t.side !== 'nt' && (!w.war || tr.kind === 'sub')) emit(w, 'contacto', `Contacto nuevo ${tr.code}`, t.id); }
     }
     const lost = tr.seen !== undefined && w.t - tr.seen > 900;
-    if (lost && side === 'tw') note(w, `Se recupera ${tr.code}.`);
+    if (lost && side === w.player) note(w, `Se recupera ${tr.code}.`);
     const p = o.how === 'vista' ? { lon: t.lon, lat: t.lat } : jitter();
     Object.assign(tr, { lon: p.lon, lat: p.lat, hdg: t.hdg, kmh: o.how === 'escucha' ? null : t.kmh, seen: w.t, how: o.how, err: o.err });
     if (o.level > tr.level) {
       tr.level = o.level;
-      if (side === 'tw' && o.level === 2) {
-        note(w, `${tr.code} identificado ${o.how === 'sonar' ? 'por sonar' : 'a la vista'} por ${o.by.name}: ${platform(t).name}${t.side === 'nt' ? ' (civil)' : ''}, ${clockText(w.t)}.`, t.side === 'cn' ? 'alerta' : 'info');
-        if (t.side === 'cn') w.stats.identified++;
+      if (side === w.player && o.level === 2) {
+        note(w, `${tr.code} identificado ${o.how === 'sonar' ? 'por sonar' : 'a la vista'} por ${o.by.name}: ${platform(t).name}${t.side === 'nt' ? ' (civil)' : ''}, ${clockText(w.t)}.`, t.side !== 'nt' ? 'alerta' : 'info');
+        if (t.side !== 'nt') w.stats.identified++;
       }
     }
     // en guerra, con el espacio aéreo cerrado, un avión que no responde es hostil (IFF)
@@ -89,6 +89,8 @@ export function updateTracks(w, side) {
     if (w.war && o.how === 'sonar' && t.side !== 'nt') tr.side = t.side;
     // China sabe que viene un convoy: cualquier mercante que detecta es del convoy
     if (side === 'cn' && t.convoy) tr.side = 'tw';
+    // una flota de invasión cargada no se confunde con otra cosa
+    if (side === 'tw' && t.troops !== undefined) { tr.side = 'cn'; tr.level = Math.max(tr.level, 1); tr.label = platform(t).name; }
     if (tr.level > 0) { tr.label = platform(t).name; tr.side = t.side === 'nt' && tr.level < 2 ? undefined : t.side; }
   }
   // las pistas viejas se apagan

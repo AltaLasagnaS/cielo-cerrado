@@ -6,7 +6,7 @@
 const W = 'https://en.wikipedia.org/wiki/';
 
 /** @typedef {{name:string, kind:'air'|'sea'|'sub'|'site', role:string, kmh:number, max:number, h:number,
- *  radarKm:number, rcs:number, alt:number, esm?:boolean, sonarKm?:number, noise?:number, snorkel?:boolean, conf:Record<string,'pub'|'res'|'est'>, url?:string}} Platform */
+ *  radarKm:number, rcs:number, alt:number, esm?:boolean, sonarKm?:number, noise?:number, cap?:number, snorkel?:boolean, conf:Record<string,'pub'|'res'|'est'>, url?:string}} Platform */
 
 /** @type {Record<string, Platform>} */
 export const PLATFORMS = {
@@ -41,6 +41,11 @@ export const PLATFORMS = {
   yuan: { name: 'Submarino Tipo 039A (Yuan)', kind: 'sub', role: 'submarino diésel', kmh: 15, max: 37, h: 40, radarKm: 0, rcs: 1, alt: 0, sonarKm: 30, noise: 0.45, snorkel: true, conf: { kmh: 'est', max: 'res', h: 'est', sonarKm: 'est', noise: 'est' }, url: W + 'Type_039A/B/C_submarine' },
   shang: { name: 'Submarino nuclear Tipo 093 (Shang)', kind: 'sub', role: 'submarino nuclear', kmh: 25, max: 55, h: 80, radarKm: 0, rcs: 1, alt: 0, sonarKm: 35, noise: 1, conf: { kmh: 'est', max: 'pub', h: 'est', sonarKm: 'est', noise: 'est' }, url: W + 'Type_093_submarine' },
   mcm: { name: 'Dragaminas', kind: 'sea', role: 'dragaminas', kmh: 22, max: 28, h: 8, radarKm: 40, rcs: 500, alt: 12, sonarKm: 2, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est' } },
+  // --- Flota anfibia (cap = batallones que lleva) y aliados ---
+  anfibio: { name: 'Buque de asalto anfibio (Tipo 071/075)', kind: 'sea', role: 'anfibio', kmh: 30, max: 40, h: 30, radarKm: 150, rcs: 6000, alt: 30, cap: 2, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est', cap: 'est' } },
+  lst: { name: 'Buque de desembarco (Tipo 072)', kind: 'sea', role: 'desembarco', kmh: 26, max: 33, h: 20, radarKm: 60, rcs: 2000, alt: 20, cap: 1, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est', cap: 'est' } },
+  ferry: { name: 'Transbordador requisado', kind: 'sea', role: 'transbordador', kmh: 28, max: 35, h: 20, radarKm: 25, rcs: 9000, alt: 25, cap: 2, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est', cap: 'est' } },
+  virginia: { name: 'Submarino de ataque de EE. UU.', kind: 'sub', role: 'submarino nuclear', kmh: 25, max: 60, h: 90, radarKm: 0, rcs: 1, alt: 0, sonarKm: 50, noise: 0.3, conf: { kmh: 'est', max: 'est', h: 'est', sonarKm: 'est', noise: 'est' } },
   // --- Civiles (tráfico neutral: hay que distinguirlos) ---
   avion: { name: 'Avión de pasajeros', kind: 'air', role: 'civil', kmh: 850, max: 900, h: 8, radarKm: 0, rcs: 50, alt: 11000, conf: { kmh: 'est' } },
   carguero: { name: 'Buque mercante', kind: 'sea', role: 'civil', kmh: 26, max: 40, h: 40, radarKm: 25, rcs: 8000, alt: 25, conf: { kmh: 'est' } },

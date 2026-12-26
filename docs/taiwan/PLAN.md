@@ -54,7 +54,7 @@ Pantalla fija en paneles, como los simuladores de fines de los 90:
 
 ## Etapas
 
-**Estado:** E1 a E5 tienen una primera versión jugable (botón «Estrecho 2027»). El combate no está calibrado contra CSIS (eso es parte de la E6). Falta: inteligencia del lado chino (se calcula lo que detecta, pero sus movimientos todavía son al azar), Japón y Filipinas, y guardar la partida.
+**Estado:** E1 a E8 tienen una primera versión jugable: 14 misiones, decisiones, siete finales y tres misiones del lado chino. **Contra CSIS:** jugando la misión 11 en automático con EE. UU. y Japón adentro (5 corridas), se hunden de 21 a 24 de los 24 transportes y la invasión fracasa en 4 de 5; CSIS da ~90 % de la flota anfibia perdida y fracaso. Los parámetros se ajustaron para llegar a ese orden, así que es una coincidencia buscada, no una validación; además la misión dura 2 días y el juego de CSIS, semanas. Falta: IA china con un plan propio, Japón y Filipinas como fuerzas en el mapa, reabastecimiento de munición y guardar una misión a medias.
 
 Cada etapa termina en algo que se puede abrir y probar.
 
