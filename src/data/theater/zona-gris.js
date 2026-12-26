@@ -9,9 +9,12 @@ export const BASES = [
   { id: 'chiayi', side: 'tw', name: 'Chiayi', lon: 120.39, lat: 23.46, air: { f16v: 16 }, fuel: 110, turn: 45 },
   { id: 'hualien', side: 'tw', name: 'Hualien / Chiashan', lon: 121.61, lat: 24.02, air: { f16v: 16 }, fuel: 120, turn: 45 },
   { id: 'pingtung', side: 'tw', name: 'Pingtung', lon: 120.47, lat: 22.69, air: { e2k: 4, p3c: 8 }, fuel: 80, turn: 90 },
+  // tramos de ruta preparados como pista, usados en los ejercicios Han Kuang (hay cinco; acá, dos)
+  { id: 'jiadong', side: 'tw', name: 'Pista de ruta de Jiadong', lon: 120.55, lat: 22.42, air: {}, fuel: 20, turn: 75, road: true },
+  { id: 'huatan', side: 'tw', name: 'Pista de ruta de Huatan', lon: 120.55, lat: 24.03, air: {}, fuel: 20, turn: 75, road: true },
   { id: 'zuoying', side: 'tw', name: 'Puerto de Zuoying (Kaohsiung)', lon: 120.24, lat: 22.68, air: {}, fuel: 40, turn: 360, port: true },
   { id: 'suao', side: 'tw', name: 'Puerto de Su-ao', lon: 121.88, lat: 24.59, air: {}, fuel: 30, turn: 360, port: true },
-  { id: 'fuzhou', side: 'cn', name: 'Base de Fuzhou', lon: 119.31, lat: 25.95, air: { j16: 24, j10: 24 }, fuel: 600, turn: 40 },
+  { id: 'fuzhou', side: 'cn', name: 'Base de Fuzhou', lon: 119.31, lat: 25.95, air: { j16: 24, j10: 24, j16d: 6 }, fuel: 600, turn: 40 },
   { id: 'longtian', side: 'cn', name: 'Base de Longtian', lon: 119.46, lat: 25.57, air: { j20: 8 }, fuel: 200, turn: 50 },
   { id: 'shantou', side: 'cn', name: 'Base de Shantou', lon: 116.76, lat: 23.43, air: { j16: 24, h6: 8, y8: 6, kj500: 4 }, fuel: 500, turn: 60 },
   { id: 'ningbo', side: 'cn', name: 'Puerto de Ningbo', lon: 121.9, lat: 29.9, air: {}, fuel: 200, turn: 300, port: true },

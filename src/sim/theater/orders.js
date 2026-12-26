@@ -7,10 +7,14 @@ import { LOADS, WEAPONS } from '../../data/theater/weapons.js';
 export const moveTo = (u, p) => { if (platform(u).kind !== 'site') u.order = { kind: 'mover', lon: p.lon, lat: p.lat }; };
 export const patrol = (u, p, radius = 40) => { if (platform(u).kind !== 'site') u.order = { kind: 'patrulla', lon: p.lon, lat: p.lat, radius, a: 0 }; };
 export const escort = (u, targetId) => { if (platform(u).kind !== 'site') u.order = { kind: 'escoltar', target: targetId }; };
+/** Ataque a un radar o batería: acercarse interfiriendo y tirar los antirradiación mientras emita. */
+export const sead = (u, site) => { u.order = { kind: 'sead', target: site.id, lon: site.lon, lat: site.lat }; };
+/** De una cubierta solo operan aviones navales. */
+export const canLand = (b, type) => !b.port && (!b.ship || !!platform({ type }).naval);
 export const shadow = (u, targetId) => { if (platform(u).kind !== 'site') u.order = { kind: 'seguir', target: targetId }; };
 export function goHome(w, u) {
   const air = platform(u).kind === 'air';
-  const bases = w.bases.filter(b => b.side === u.side && !!b.port === !air);
+  const bases = w.bases.filter(b => b.side === u.side && (air ? canLand(b, u.type) : b.port));
   const home = baseById(w, u.home) || bases.sort((a, b) => distKm(u, a) - distKm(u, b))[0];
   if (home) u.order = { kind: 'volver', base: home.id, lon: home.lon, lat: home.lat };
 }
@@ -26,8 +30,11 @@ export function launch(w, baseId, type, n = 2, role) {
   const loads = LOADS[type] || {}, load = loads[role || 'aire'] || Object.values(loads)[0] || {};
   // los Harpoon de los aviones salen del depósito (vuelven si no se tiran)
   if (w.war && b.side === 'tw' && !b.ally && load.harpoon) { if (w.depot.harpoon < load.harpoon * n) return null; w.depot.harpoon -= load.harpoon * n; }
+  // los misiles de un portaaviones salen de sus pañoles
+  for (const [k, v] of Object.entries(b.arms && load || {})) if (k in b.arms && b.arms[k] < v * n) return null;
+  for (const [k, v] of Object.entries(b.arms && load || {})) if (k in b.arms) b.arms[k] -= v * n;
   b.air[type] -= n; b.fuel -= n;
-  const u = addUnit(w, type, b.side, b, { n, home: b.id, ally: !!b.ally, hdg: b.side === 'tw' ? 270 : 110, ammo: Object.fromEntries(Object.entries(load).map(([k, v]) => [k, v * n])), role: role || Object.keys(loads)[0] || 'aire' });
+  const u = addUnit(w, type, b.side, b, { n, home: b.id, ally: !!b.ally, hdg: b.side === 'tw' ? 270 : 110, ammo: Object.fromEntries(Object.entries(load).map(([k, v]) => [k, v * n])), role: role || Object.keys(loads)[0] || 'aire', ...(platform({ type }).jam && w.war ? { jam: true } : {}) });
   u.name = `${platform(u).name} ×${n} (${b.name})`;
   if (b.side === 'tw') w.stats.sorties += n;
   return u;
@@ -47,7 +54,7 @@ export const strike = (u, targetId) => { u.order = { kind: 'atacar', target: tar
 export const ashmRange = u => Math.max(0, ...Object.entries(u.ammo || {}).filter(([k, v]) => v > 0 && WEAPONS[k].cls === 'ashm').map(([k]) => WEAPONS[k].km));
 
 export function addPatrolMission(w, { baseId, type, n, lon, lat, radius = 40, name = '' }) {
-  const m = { id: w.nextId++, baseId, type, n, lon, lat, radius, name: name || `Patrulla ${w.missions.length + 1}`, unit: null, relief: null, active: true, failed: false };
+  const m = { id: w.nextId++, baseId, type, n, lon, lat, radius, name: name || `Patrulla ${w.missions.length + 1}`, unit: null, relief: null, active: true, failed: false, foe: false };
   w.missions.push(m);
   return m;
 }
@@ -75,7 +82,7 @@ export function runMissions(w) {
       if (relief && !relief.dead) { m.unit = relief.id; m.relief = null; continue; }
       const nu = launch(w, m.baseId, m.type, m.n);
       if (nu) { patrol(nu, m, m.radius); m.unit = nu.id; m.failed = false; }
-      else if (!m.failed) { m.failed = true; note(w, `${m.name}: sin aviones o combustible en la base, la zona queda descubierta.`, 'alerta'); }
+      else if (!m.failed) { m.failed = true; if (!m.foe) note(w, `${m.name}: sin aviones o combustible en la base, la zona queda descubierta.`, 'alerta'); }
       continue;
     }
     // relevo: se lanza cuando al que está en zona le queda poco más que el viaje del reemplazo
@@ -108,6 +115,10 @@ export function steer(w, u) {
     const tr = w.tracks[u.side]?.get(o.target);
     if (!tr || !ashmRange(u)) { u.order = null; if (platform(u).kind === 'air') goHome(w, u); return null; }
     return distKm(u, tr) < ashmRange(u) * 0.8 ? null : bearing(u, tr);
+  }
+  if (o.kind === 'sead') {
+    const d = distKm(u, o);
+    return d > WEAPONS.yj91.km * 0.88 ? bearing(u, o) : (bearing(o, u) + 95) % 360;
   }
   if (o.kind === 'patrulla') {
     const d = distKm(u, o);

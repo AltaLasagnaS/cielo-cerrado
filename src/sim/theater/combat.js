@@ -3,9 +3,11 @@
 // Simplificaciones: el interceptor resuelve en el momento en que se lanza (no vuela aparte) y el
 // misil atacante busca su blanco al llegar (si el dato era viejo y el blanco se movió, lo pierde).
 import { distKm, destination, bearing, horizonKm } from '../../physics/geo.js';
-import { WEAPONS, CIWS, SOFT_KILL } from '../../data/theater/weapons.js';
+import { WEAPONS, CIWS, SOFT_KILL, SHIP_DEFENSE as SD, RUNWAY, HULL } from '../../data/theater/weapons.js';
 import { platform, unitById, baseById, note, emit } from './world.js';
 import { goHome } from './orders.js';
+import { jammers, jamFactor } from './ew.js';
+import { deckHit } from './carriers.js';
 
 const TORP_AUTO_KM = 15;
 const SAM_AUTO = 0.45;      // fracción del alcance máximo a la que tira sola contra aviones: un caza que maniobra se escapa de lejos
@@ -17,13 +19,16 @@ export const canHit = (wp, kind) => wp.cls === 'torp' ? wp.vs.includes(kind) : w
 export function fire(w, { side, from, weapon, n, target }) {
   const wp = WEAPONS[weapon];
   w.losses[side].fired += n;
+  /** @type {any} */
   const s = { id: w.nextId++, side, weapon, n, lon: from.lon, lat: from.lat, target: { ...target }, cool: {}, seen: false, by: from.id, origin: { lon: from.lon, lat: from.lat } };
+  // a veces la defensa no llega a reaccionar
+  if (wp.cls === 'ashm' && w.rng() < SD.asleep) s.asleep = true;
   w.salvos.push(s);
   if (side === w.player && wp.cls !== 'sam') note(w, `Disparados ${n} ${wp.name}.`);
   return s;
 }
 
-const altitude = s => { const wp = WEAPONS[s.weapon]; return wp.cls === 'torp' ? 0 : wp.ballistic ? 40000 : wp.cls === 'aam' || wp.cls === 'sam' ? 8000 : 30; };
+const altitude = s => { const wp = WEAPONS[s.weapon]; return wp.cls === 'torp' ? 0 : wp.ballistic ? 40000 : ['aam', 'sam', 'arm'].includes(wp.cls) ? 8000 : 30; };
 const inFlight = (w, side, targetId, cls) => w.salvos.some(s => s.side === side && s.target.id === targetId && (!cls || WEAPONS[s.weapon].cls === cls));
 const hostile = (tr, side) => tr.side === (side === 'tw' ? 'cn' : 'tw');
 
@@ -43,7 +48,7 @@ export function engage(w, u, trackId, weapon, n) {
 }
 
 /** Disparo automático según las reglas de enfrentamiento. */
-function autoEngage(w, u) {
+function autoEngage(w, u, noise) {
   if (w.roe[u.side] !== 'libres') return;
   const kind = platform(u).kind;
   for (const [weapon, left] of Object.entries(u.ammo)) {
@@ -51,6 +56,7 @@ function autoEngage(w, u) {
     const wp = WEAPONS[weapon];
     if (wp.cls === 'ashm' && kind === 'air' && u.order?.kind !== 'atacar') continue;
     if (wp.cls === 'sam' && (!u.radar || !wp.pk)) continue;
+    if (wp.cls === 'arm') continue;   // solo con orden de atacar un radar
     const wantAir = wp.cls === 'aam' || wp.cls === 'sam';
     // la antiaérea guarda parte del cargador para los misiles que vengan
     if (wp.cls === 'sam' && left <= (u.full?.[weapon] ?? left) * 0.4) continue;
@@ -60,6 +66,8 @@ function autoEngage(w, u) {
       if (!hostile(tr, u.side) || !canHit(wp, tr.kind) || w.t - tr.seen > (wantAir ? 30 : tr.kind === 'sub' ? 300 : 900)) continue;
       if (inFlight(w, u.side, id, wp.cls)) continue;
       const d = distKm(u, tr);
+      // una batería interferida tiene que esperar a que el blanco se acerque
+      if (wp.cls === 'sam' && noise.length && d > bd * jamFactor(noise, u, tr)) continue;
       if (d < bd) { bd = d; best = id; }
     }
     if (best === null) continue;
@@ -73,10 +81,13 @@ function autoEngage(w, u) {
 /** Antiaérea contra misiles que entran: dispara siempre, aun con armas restringidas. */
 function intercept(w, s) {
   const wp = WEAPONS[s.weapon];
-  if (wp.cls !== 'ashm' && wp.cls !== 'strike') return;
+  if (!['ashm', 'strike', 'arm'].includes(wp.cls) || s.asleep) return;
+  const noise = jammers(w, s.side), tries = wp.fast || wp.ballistic ? 1 : 2;   // cruces posibles (CSIS, p. 31)
+  s.tries ||= {}; s.crossings ??= s.n * tries;
   for (const u of w.units) {
     if (u.side === s.side || u.dead || !u.radar || s.n <= 0 || (s.cool[u.id] || 0) > w.t) continue;
-    for (const [weapon, left] of Object.entries(u.ammo)) {
+    // primero el interceptor del que más queda
+    for (const [weapon, left] of Object.entries(u.ammo).sort((a, b) => b[1] - a[1])) {
       const sam = WEAPONS[weapon];
       if (sam.cls !== 'sam' || left <= 0) continue;
       if (wp.ballistic && !sam.abm) continue;
@@ -84,10 +95,19 @@ function intercept(w, s) {
       const d = distKm(u, s);
       // los balísticos se interceptan sobre la zona que cubre la batería
       if (wp.ballistic ? distKm(u, s.target) > reach || d > reach * 2 : d > reach) continue;
-      const shots = Math.min(left, s.n, 8);
-      u.ammo[weapon] -= shots; s.cool[u.id] = w.t + 30;
-      const pk = wp.ballistic ? sam.abm.pk : sam.pk * (wp.fast ? 0.65 : 1);
-      let kills = 0; for (let i = 0; i < shots; i++) if (w.rng() < pk) kills++;
+      if (noise.length && !wp.ballistic && d > reach * jamFactor(noise, u, s)) continue;
+      // los buques que navegan juntos se reparten los cruces (cada misil, una o dos veces); cada batería de tierra tiene los suyos
+      const sea = platform(u).kind === 'sea', key = u.id;
+      if ((s.tries[key] || 0) >= tries || (sea && s.crossings <= 0)) break;
+      const pk = wp.ballistic ? sam.abm.pk : sam.pkm * (wp.hard || 1), aimed = Math.min(s.n, 12, Math.ceil(left / SD.perMissile), sea ? s.crossings : 99);
+      if (sea) s.crossings -= aimed;
+      s.tries[key] = (s.tries[key] || 0) + 1; s.cool[u.id] = w.t + 30;
+      let kills = 0;
+      for (let i = 0; i < aimed; i++) {
+        const shots = Math.min(SD.perMissile, u.ammo[weapon]);
+        u.ammo[weapon] -= shots;
+        if (w.rng() < 1 - (1 - pk) ** shots) kills++;
+      }
       s.n -= kills; w.losses.intercepted += kills;
       if (kills && u.side === w.player) note(w, `${u.name} derriba ${kills} ${wp.name}.`);
       break;
@@ -118,14 +138,14 @@ export function sink(w, u, by, cause = '') {
 function hitBase(w, b, wp, hits) {
   for (let i = 0; i < hits; i++) {
     b.hits++;
-    // pista: cada impacto cuesta horas de reparación
-    b.closedUntil = Math.min(Math.max(b.closedUntil, w.t) + (wp.kg / 500) * 3600 * 0.8, w.t + 10 * 3600);
+    // no todo impacto corta la pista; cada corte se repara después del anterior
+    if (w.rng() < RUNWAY.cut) b.closedUntil = Math.min(Math.max(b.closedUntil, w.t) + (b.ally || b.id === 'guam' ? RUNWAY.alliedHours : RUNWAY.hours) * 3600, w.t + RUNWAY.maxHours * 3600);
     b.fuel = Math.max(0, b.fuel - 3);
     // avión en tierra destruido: los refugios excavados (Chiashan) protegen mucho más
     const types = Object.keys(b.air).filter(t => b.air[t] > 0);
     if (types.length && w.rng() < (b.id === 'hualien' ? 0.1 : 0.45)) { const t = types[Math.floor(w.rng() * types.length)]; b.air[t]--; w.losses[b.side].ground++; w.kills.push({ t: w.t, side: b.side, type: t, name: `en tierra, ${b.name}`, n: 1, by: wp.name, troops: 0, ground: true, home: b.id }); }
   }
-  if (b.side === w.player) { note(w, `${b.name}: ${hits} impacto${hits > 1 ? 's' : ''}. Pista cortada hasta dentro de ${Math.round((b.closedUntil - w.t) / 60)} min.`, 'alerta'); emit(w, 'base', `Impactos en ${b.name}`, b.id); }
+  if (b.side === w.player) { note(w, `${b.name}: ${hits} impacto${hits > 1 ? 's' : ''}. ${b.closedUntil > w.t ? `Pista cortada por ${Math.ceil((b.closedUntil - w.t) / 3600)} h.` : 'La pista sigue operativa.'}`, 'alerta'); emit(w, 'base', `Impactos en ${b.name}`, b.id); }
 }
 
 function arrive(w, s) {
@@ -137,8 +157,9 @@ function arrive(w, s) {
   }
   const u = unitById(w, s.target.id);
   if (!u || u.dead) return;
-  const air = platform(u).kind === 'air';
-  if (distKm(u, s.target) > SEEKER_KM[air ? 'air' : 'sea'] && distKm(u, s) > SEEKER_KM[air ? 'air' : 'sea']) return;
+  if (wp.cls === 'arm') return armHit(w, s, u, wp);
+  const air = platform(u).kind === 'air', seek = wp.seek || SEEKER_KM[air ? 'air' : 'sea'];
+  if (distKm(u, s.target) > seek && distKm(u, s) > seek) return;
   if (wp.cls === 'torp') {
     const sub = platform(u).kind === 'sub';
     let hits = 0; for (let i = 0; i < s.n; i++) if (w.rng() < wp.pk) hits++;
@@ -163,22 +184,46 @@ function arrive(w, s) {
     return;
   }
   if (wp.cls === 'sam') return;
-  let n = s.n;
-  // última capa: cañones y misiles de punto
-  for (let c = 0; c < (CIWS[u.type] || 0) * 2 && n > 0; c++) if (w.rng() < (wp.fast ? 0.2 : 0.4)) { n--; w.losses.intercepted++; }
-  let hits = 0; for (let i = 0; i < n; i++) if (w.rng() > SOFT_KILL) hits++;
+  // lo que pasó los interceptores: fallas, señuelos y, si el buque está armado y despierto, defensa de punto
+  const sea = platform(u).kind === 'sea', close = sea && !s.asleep && CIWS[u.type] ? SD.terminal * (wp.ballistic ? 0.5 : 1) : 0;
+  const ph = (sea ? SD.works * SD.aim : 1 - SOFT_KILL) * (1 - (wp.miss || 0)) * (1 - close);
+  let hits = 0; for (let i = 0; i < s.n; i++) if (w.rng() < ph) hits++;
   if (!hits) return;
   u.hp -= hits * wp.kg / 200;
   if (u.side === w.player) note(w, `${u.name}: ${hits} impacto${hits > 1 ? 's' : ''} de ${wp.name}.`, 'alerta');
   else { const tr = w.tracks[w.player].get(u.id); if (tr) note(w, `Impactos en ${tr.code}.`); }
+  if (platform(u).role === 'portaaviones') deckHit(w, u, hits, HULL[u.type]);
   if (u.hp <= 0) sink(w, u, s.side, wp.name);
 }
 
+/** Antirradiación: si el radar sigue emitiendo puede quedar fuera de servicio; si se calló, casi siempre se pierde. */
+function armHit(w, s, u, wp) {
+  let hits = 0; for (let i = 0; i < s.n; i++) if (w.rng() < (u.radar ? wp.pk : 0.05)) hits++;
+  if (!hits) return;
+  u.radar = false; u.quiet = 0; u.radarOut = Math.max(u.radarOut || 0, w.t) + 12 * 3600 * hits;
+  w.stats.radarsHit = (w.stats.radarsHit || 0) + 1;
+  u.hp -= hits * wp.kg / 200;
+  if (u.side === w.player) { note(w, `${u.name}: el radar quedó destruido. Reemplazarlo lleva ${12 * hits} h.`, 'alerta'); emit(w, 'perdida', u.name, u.id); }
+  else note(w, `${u.name} dejó de emitir de golpe: probable impacto.`);
+  if (u.hp <= 0) sink(w, u, s.side, wp.name);
+}
+
+/** Aviones con antirradiación: tiran cuando el radar está a tiro y emitiendo, y vuelven sin misiles. */
+function seadFire(w, u) {
+  const o = u.order, t = unitById(w, o.target), left = u.ammo.yj91 || 0;
+  if (!t || t.dead || !left) return goHome(w, u);
+  if (!t.radar || distKm(u, t) > WEAPONS.yj91.km * 0.95) return;
+  const n = Math.min(4, left); u.ammo.yj91 -= n;
+  fire(w, { side: u.side, from: u, weapon: 'yj91', n, target: { kind: 'unit', id: t.id, lon: t.lon, lat: t.lat } });
+}
+
 export function runCombat(w, dt) {
+  const noise = { tw: jammers(w, 'cn'), cn: jammers(w, 'tw') };
   for (const u of w.units) {
     if (u.dead) continue;
     u.full ||= { ...u.ammo };
-    autoEngage(w, u);
+    if (u.order?.kind === 'sead') seadFire(w, u);
+    autoEngage(w, u, noise[u.side]);
   }
   for (const s of w.salvos) {
     const wp = WEAPONS[s.weapon];

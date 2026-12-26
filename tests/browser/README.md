@@ -35,7 +35,3 @@ Cada ejecución genera un subdirectorio propio en `tests/browser/artifacts/` (ig
 Se bloquea la red externa y se comprueba que **ningún pedido externo se intente**, además de cargar las tres familias y sus ocho pesos con `document.fonts.load`: tiene que devolver fuentes reales cargadas, no sólo un respaldo del sistema. Se verifica también que el archivo descargable conserve los avisos OFL. La CI ejecuta estas comprobaciones en `file://`; el fallback local administrado queda registrado como `http:`. Excepciones JavaScript del juego hacen fallar el smoke. Regla, fijar pistas y vista restringida siguen siendo tareas aparte.
 
 No se certifica compatibilidad con todos los navegadores o tamaños de pantalla, ni niebla de guerra sin fugas, física real, seguridad del archivo local o balance de escenarios. Esta primera CI usa Chromium en escritorio y escenarios incluidos en el repo.
-
-## Coordinación con Claude
-
-El usuario confirmó que Claude está inactivo y su próxima tarea era detección. Codex toma estas pruebas de navegador y después el bloque de detección en otra PR. Si Claude retoma, no trabajar ambos sobre `src/physics/radar.js`, fuentes/incertidumbre o sus consumidores al mismo tiempo; acordar un responsable antes de editar.

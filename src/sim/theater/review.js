@@ -19,9 +19,11 @@ export function causes(w) {
 export function lessons(w) {
   const out = [], n = test => w.kills.filter(test).reduce((s, k) => s + k.n, 0);
   if (w.player === 'cn') {
+    if (w.stats.deckOut?.cn) out.push('Un portaaviones tuyo quedó sin cubierta: alejarlo unos cientos de kilómetros y mantener cazas en patrulla compra tiempo para que los DF-21D peguen primero.');
     if (w.landing && w.landing.sunk > 10) out.push('Muchos transportes se perdieron en el mar: cortar las pistas y cubrir la flota con cazas antes de cruzar cambia el resultado.');
     return out;
   }
+  if (w.stats.deckOut?.tw) out.push('Un portaaviones aliado quedó sin cubierta. Ayuda pelear de lejos: los LRASM llegan a 600 km y los YJ-83 de los J-15 a 180.');
   const ground = n(k => k.side === 'tw' && k.ground), air = n(k => k.side === 'tw' && !k.ground && platform(k).kind === 'air');
   if (ground > 8) out.push(`Perdiste ${ground} aviones en tierra. Moverlos a refugios antes de la oleada vale más que cualquier derribo.`);
   if (air > 10) out.push(`Cayeron ${air} aviones en vuelo. Contra una flota con antiaérea conviene tirar de lejos, muchos a la vez, o dejárselo a las baterías y los submarinos.`);

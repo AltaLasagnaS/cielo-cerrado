@@ -6,6 +6,15 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### «Estrecho 2027»: portaaviones, guerra electrónica y fuentes
+- **Portaaviones:** Shandong, Fujian y uno de EE. UU., con grupo aéreo, misiles en pañoles y cubierta que se daña. Si se hunde, se pierden los aviones a bordo. Aparecen en la misión 13 si EE. UU. entró en la guerra.
+- **Guerra electrónica:** J-16D, J-15D y EA-18G acortan el alcance de los radares que tienen enfrente; misiles que siguen al radar encendido; apagado automático para esquivarlos.
+- **Tres misiones más como China:** cegar la isla, el bloqueo y duelo de portaaviones. Y un duelo del lado estadounidense en práctica libre.
+- **Defensa de buques recalibrada con CSIS:** antes casi nada pasaba. De 25 misiles supersónicos ahora pega el 6,3 % (CSIS: 7,4 %) y de los subsónicos el 4,0 % (CSIS: 5,6 %).
+- **Pistas:** cada misil tiene 24 % de cortarla y la reparación lleva 4 h por corte (8 h en bases aliadas), según fuentes de Taiwán y RAND. Dos pistas de ruta de emergencia.
+- **LRASM:** 600 km, el valor de CSIS (antes 900 sin fuente). Todas las armas del teatro citan una ficha.
+- Las partidas a medias guardadas con la versión anterior no se pueden retomar; el avance de la campaña se conserva.
+
 ### Mejoras de «Estrecho 2027»
 - **Guardado:** la misión en curso se guarda sola en el navegador y se retoma desde el menú con «Continuar».
 - **China con plan:** misiles de crucero y balísticos que llegan juntos, bombarderos y cazas coordinados contra buques, cazas que buscan a los aviones radar, escoltas que no abandonan a los transportes. Decide con lo que ve.
