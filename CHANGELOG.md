@@ -11,12 +11,13 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 - **China con plan:** misiles de crucero y balísticos que llegan juntos, bombarderos y cazas coordinados contra buques, cazas que buscan a los aviones radar, escoltas que no abandonan a los transportes. Decide con lo que ve.
 - **Munición:** depósito compartido que se gasta y se arrastra entre misiones; los buques recargan en puerto y las baterías en su lugar.
 - **Aliados en la carta:** con EE. UU. en la guerra y bases en Japón, F-35A y P-8A en Kadena y baterías antibuque en Ishigaki y Batanes. China también les tira.
-- **Guam:** batería THAAD y pista dispersa en Tinian.
+- **Guam:** batería THAAD y pista dispersa en Tinian; las oleadas de DF-26 son más grandes.
 - **Desembarco:** fuego de costa sobre los buques que descargan, submarinos propios cerca de las playas y tropas helitransportadas en el puerto.
 - **Oficial de guardia:** hasta tres consejos con el botón listo. Los automatismos arrancan prendidos y se recuerda lo que apagaste.
 - **Parte final** con qué causó cada pérdida y qué probar la próxima vez.
 - **Jugando como China** se ven y se atacan las baterías y radares conocidos; las baterías móviles se delatan al tirar y el satélite confirma los daños.
 - Avisos sonoros (se apagan desde la barra), rótulos que no se pisan, teclas 1 a 4 para la velocidad.
+- Corregido: las misiones 4, 5, 9 y 14 ya no reciben rondas de cazas que no les tocaban, y los aviones perdidos se descuentan de la base que los perdió.
 - Misiones 6, 7 y 10: se tolera un buque de guerra perdido más, porque China ataca mejor.
 
 ### Limpieza del repositorio

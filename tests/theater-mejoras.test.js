@@ -100,3 +100,15 @@ test('jugando como China: las baterías fijas se conocen, las móviles se delata
   assert.ok(w.known.length >= n, 'aparecieron las móviles que tiraron');
   assert.equal(newGame(1, 'm11', newCampaign()).known, undefined, 'el jugador taiwanés no usa esto');
 });
+
+test('campaña: los aviones perdidos se descuentan de la base que los perdió', () => {
+  const w = newGame(1, 'm1', newCampaign());
+  baseById(w, 'hualien').air.f16v -= 3;
+  w.kills.push({ t: 0, side: 'tw', type: 'f16v', name: 'F-16V', n: 3, by: 'PL-15', troops: 0, home: 'hualien' });
+  assert.deepEqual(carryOver(newCampaign(), w, true).lostAir, { 'hualien:f16v': 3 });
+});
+
+test('misiones sin incursiones: China no manda rondas de cazas', () => {
+  const w = newGame(1, 'm4', newCampaign()); advance(w, 6 * 3600);
+  assert.ok(!w.units.some(u => u.side === 'cn' && ['j10', 'j16', 'j20'].includes(u.type)));
+});

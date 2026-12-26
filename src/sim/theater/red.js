@@ -31,7 +31,7 @@ const r0 = (w, type, lon, lat) => addUnit(w, type, 'cn', { lon, lat }, { home: '
 
 function guamWave(w) {
   const goal = w.rng() < 0.2 ? 'tinian' : 'guam', base = w.bases.find(b => b.id === goal), bat = w.units.find(u => u.name === 'Defensa antimisil de Guam' && !u.dead);
-  const n = Math.min(8, w.stock.df26);
+  const n = Math.min(20, w.stock.df26);
   if (!n) return;
   w.stock.df26 -= n;
   const tg = bat && w.rng() < 0.3 ? { kind: 'unit', id: bat.id, lon: bat.lon, lat: bat.lat } : { kind: 'base', id: base.id, lon: base.lon, lat: base.lat };
@@ -57,7 +57,7 @@ export function runRed(w) {
   }
   if (w.war && w.mission !== 'm14' && w.t >= r.nextAllied) { r.nextAllied = w.t + (6 + w.rng() * 4) * 3600; alliedWave(w); }
   if (!w.war && w.t >= r.nextCivil) { r.nextCivil = w.t + (15 + w.rng() * 25) * 60; if (w.units.filter(u => u.side === 'nt' && !u.dead).length < 14) civil(w); }
-  if (w.t >= r.nextRaid) {
+  if (w.rules.raids && w.t >= r.nextRaid) {
     r.nextRaid = w.t + (w.war ? 15 + w.rng() * 30 : 35 + w.rng() * 70) * 60;
     const options = w.war ? [['fuzhou', 'j16', 4], ['fuzhou', 'j10', 4], ['shantou', 'j16', 4], ['shantou', 'kj500', 1], ['longtian', 'j20', 2]]
       : [['fuzhou', 'j16', 4], ['fuzhou', 'j10', 2], ['shantou', 'j16', 4], ['shantou', 'h6', 2], ['shantou', 'y8', 1], ['shantou', 'kj500', 1], ['longtian', 'j20', 2]];

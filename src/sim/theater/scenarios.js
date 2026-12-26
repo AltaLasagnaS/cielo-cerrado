@@ -27,7 +27,7 @@ export function setupScenario(w, camp) {
   }
   if (m === 'm13') { put(w, 'kidd', 'tw', 123.2, 19.8, 8, { name: 'DDG aliado' }); put(w, 'kang', 'tw', 123.5, 19.4, 8, { name: 'FFG aliada' }); put(w, 'yuan', 'cn', 121.9, 20.3, 30); put(w, 'virginia', 'tw', 122.4, 20.0, 30, { name: 'SSN aliado' }); }
   if (m === 'm14') {
-    w.refuge = 'tinian';
+    w.refuge = 'tinian'; w.stock.df26 = 60;   // el grueso de los DF-26 va contra Guam (valor de diseño)
     w.bases.push({ id: 'tinian', side: 'tw', name: 'Tinian (pista dispersa)', lon: 145.63, lat: 15.0, air: {}, fuel: 60, turn: 60, ready: [], closedUntil: 0, hits: 0 });
     put(w, 'thaad', 'tw', 144.88, 13.58, 0, { name: 'THAAD de Guam', order: null, ally: true });
     w.bases.push({ id: 'guam', side: 'tw', name: 'Base de Andersen (Guam)', lon: 144.93, lat: 13.58, air: { f16v: 24, p3c: 8 }, fuel: 200, turn: 45, ready: [], closedUntil: 0, hits: 0 });

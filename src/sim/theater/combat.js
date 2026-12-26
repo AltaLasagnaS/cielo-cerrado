@@ -96,7 +96,7 @@ function intercept(w, s) {
 }
 
 /** Anota una pérdida con su causa (cifras reales: solo se muestran al terminar). */
-export const tally = (w, u, by, n = 1) => { w.kills.push({ t: w.t, side: u.side, type: u.type, name: u.name.split(' (')[0], n, by, troops: u.troops || 0 }); };
+export const tally = (w, u, by, n = 1) => { w.kills.push({ t: w.t, side: u.side, type: u.type, name: u.name.split(' (')[0], n, by, troops: u.troops || 0, home: u.home }); };
 
 export function sink(w, u, by, cause = '') {
   u.dead = true;
@@ -123,7 +123,7 @@ function hitBase(w, b, wp, hits) {
     b.fuel = Math.max(0, b.fuel - 3);
     // avión en tierra destruido: los refugios excavados (Chiashan) protegen mucho más
     const types = Object.keys(b.air).filter(t => b.air[t] > 0);
-    if (types.length && w.rng() < (b.id === 'hualien' ? 0.1 : 0.45)) { const t = types[Math.floor(w.rng() * types.length)]; b.air[t]--; w.losses[b.side].ground++; w.kills.push({ t: w.t, side: b.side, type: t, name: `en tierra, ${b.name}`, n: 1, by: wp.name, troops: 0, ground: true }); }
+    if (types.length && w.rng() < (b.id === 'hualien' ? 0.1 : 0.45)) { const t = types[Math.floor(w.rng() * types.length)]; b.air[t]--; w.losses[b.side].ground++; w.kills.push({ t: w.t, side: b.side, type: t, name: `en tierra, ${b.name}`, n: 1, by: wp.name, troops: 0, ground: true, home: b.id }); }
   }
   if (b.side === w.player) { note(w, `${b.name}: ${hits} impacto${hits > 1 ? 's' : ''}. Pista cortada hasta dentro de ${Math.round((b.closedUntil - w.t) / 60)} min.`, 'alerta'); emit(w, 'base', `Impactos en ${b.name}`, b.id); }
 }

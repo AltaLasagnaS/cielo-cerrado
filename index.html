@@ -13627,7 +13627,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     }
   }
   var tally = (w, u, by, n2 = 1) => {
-    w.kills.push({ t: w.t, side: u.side, type: u.type, name: u.name.split(" (")[0], n: n2, by, troops: u.troops || 0 });
+    w.kills.push({ t: w.t, side: u.side, type: u.type, name: u.name.split(" (")[0], n: n2, by, troops: u.troops || 0, home: u.home });
   };
   function sink(w, u, by, cause = "") {
     u.dead = true;
@@ -13665,7 +13665,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
         const t = types[Math.floor(w.rng() * types.length)];
         b.air[t]--;
         w.losses[b.side].ground++;
-        w.kills.push({ t: w.t, side: b.side, type: t, name: `en tierra, ${b.name}`, n: 1, by: wp.name, troops: 0, ground: true });
+        w.kills.push({ t: w.t, side: b.side, type: t, name: `en tierra, ${b.name}`, n: 1, by: wp.name, troops: 0, ground: true, home: b.id });
       }
     }
     if (b.side === w.player) {
@@ -14153,7 +14153,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   var r0 = (w, type, lon, lat) => addUnit(w, type, "cn", { lon, lat }, { home: "ningbo", order: { kind: "patrulla", lon, lat, radius: 25 } });
   function guamWave(w) {
     const goal = w.rng() < 0.2 ? "tinian" : "guam", base = w.bases.find((b) => b.id === goal), bat = w.units.find((u) => u.name === "Defensa antimisil de Guam" && !u.dead);
-    const n2 = Math.min(8, w.stock.df26);
+    const n2 = Math.min(20, w.stock.df26);
     if (!n2) return;
     w.stock.df26 -= n2;
     const tg = bat && w.rng() < 0.3 ? { kind: "unit", id: bat.id, lon: bat.lon, lat: bat.lat } : { kind: "base", id: base.id, lon: base.lon, lat: base.lat };
@@ -14185,7 +14185,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       r.nextCivil = w.t + (15 + w.rng() * 25) * 60;
       if (w.units.filter((u) => u.side === "nt" && !u.dead).length < 14) civil(w);
     }
-    if (w.t >= r.nextRaid) {
+    if (w.rules.raids && w.t >= r.nextRaid) {
       r.nextRaid = w.t + (w.war ? 15 + w.rng() * 30 : 35 + w.rng() * 70) * 60;
       const options = w.war ? [["fuzhou", "j16", 4], ["fuzhou", "j10", 4], ["shantou", "j16", 4], ["shantou", "kj500", 1], ["longtian", "j20", 2]] : [["fuzhou", "j16", 4], ["fuzhou", "j10", 2], ["shantou", "j16", 4], ["shantou", "h6", 2], ["shantou", "y8", 1], ["shantou", "kj500", 1], ["longtian", "j20", 2]];
       const [base, type, n2] = (
@@ -14417,6 +14417,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     }
     if (m === "m14") {
       w.refuge = "tinian";
+      w.stock.df26 = 60;
       w.bases.push({ id: "tinian", side: "tw", name: "Tinian (pista dispersa)", lon: 145.63, lat: 15, air: {}, fuel: 60, turn: 60, ready: [], closedUntil: 0, hits: 0 });
       put(w, "thaad", "tw", 144.88, 13.58, 0, { name: "THAAD de Guam", order: null, ally: true });
       w.bases.push({ id: "guam", side: "tw", name: "Base de Andersen (Guam)", lon: 144.93, lat: 13.58, air: { f16v: 24, p3c: 8 }, fuel: 200, turn: 45, ready: [], closedUntil: 0, hits: 0 });
@@ -15027,11 +15028,16 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     }
     for (const [t, n2] of Object.entries(start2)) {
       let lost = Math.max(0, n2 - (have[t] || 0));
-      for (const { key: key3, n: had } of w.startAir) {
-        if (!lost || key3.split(":")[1] !== t || key3.startsWith("guam:")) continue;
-        const k = Math.min(lost, had);
-        next2.lostAir[key3] = (next2.lostAir[key3] || 0) + k;
-        lost -= k;
+      const bases = w.startAir.filter((s) => s.key.split(":")[1] === t && !s.key.startsWith("guam:"));
+      const here = (key3) => w.kills.filter((k) => k.side === "tw" && `${k.home}:${k.type}` === key3).reduce((s, k) => s + k.n, 0);
+      const left = Object.fromEntries(bases.map((b) => [b.key, b.n]));
+      for (const want of [here, () => Infinity]) for (const { key: key3 } of bases) {
+        const k = Math.min(lost, left[key3], want(key3));
+        if (k > 0) {
+          next2.lostAir[key3] = (next2.lostAir[key3] || 0) + k;
+          left[key3] -= k;
+          lost -= k;
+        }
       }
     }
     for (const name of w.sunk) if (!next2.lostShips.includes(name)) next2.lostShips.push(name);
