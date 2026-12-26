@@ -301,3 +301,36 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
 
 .simbar,.replaybar,.modebar,.tip{z-index:6}
 .wrap3d:not([hidden]) ~ .tscale{z-index:6}
+
+/* ---------- Campaña (teatro): consola propia, paleta grafito y ámbar ---------- */
+#theater{position:fixed;inset:0;z-index:60;background:#14120f;color:#d8d2c2;font:12px/1.45 var(--f-mono);display:grid;gap:2px;padding:2px;
+  grid-template-columns:minmax(220px,330px) minmax(0,1fr) minmax(250px,340px);grid-template-rows:auto minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"top top top" "v3 v3 unit" "mini tac side"}
+.th-top{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:5px 10px;background:#24221c;border:2px solid;border-color:#6b6555 #1c1a15 #1c1a15 #6b6555}
+.th-title{color:#f2b84b;letter-spacing:.18em;text-transform:uppercase}.th-sub{color:#8f8872}.th-clock{margin-left:auto;font-size:14px;color:#eee6d0}
+.th-rates{display:flex;gap:3px}.th-check{display:flex;align-items:center;gap:5px;color:#b9b29c}
+.th-panel{background:#24221c;border:2px solid;border-color:#6b6555 #1c1a15 #1c1a15 #6b6555;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.th-panel h4{margin:0;padding:3px 8px;background:linear-gradient(#4a4636,#302d23);color:#f2b84b;font:700 11px var(--f-mono);letter-spacing:.14em;text-transform:uppercase;display:flex;justify-content:space-between;gap:8px;white-space:nowrap;overflow:hidden}
+.th-panel h4 span{color:#b9b29c;font-weight:400;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;text-transform:none}
+.th-3d{grid-area:v3}.th-unit{grid-area:unit}.th-mini{grid-area:mini}.th-tac{grid-area:tac}.th-side{grid-area:side}
+.th-panel canvas{flex:1;width:100%;min-height:0;touch-action:none;display:block}
+.th-body{overflow:auto;padding:8px 10px;flex:1;min-height:0}
+.th-body h5{margin:8px 0 2px;font:700 13px var(--f-mono);color:#f2b84b}.th-body h5:first-child{margin-top:0}
+.th-body p{margin:4px 0 8px}.th-body dl{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;margin:6px 0}.th-body dt{color:#8f8872}.th-body dd{margin:0;text-align:right}
+.th-btn{background:#3a372c;color:#eee6d0;border:2px solid;border-color:#7a735f #14120f #14120f #7a735f;font:700 11px var(--f-mono);padding:4px 8px;cursor:pointer}
+.th-btn.on,.th-btn:active{border-color:#14120f #7a735f #7a735f #14120f;background:#f2b84b;color:#1a1710}.th-btn:disabled{opacity:.4;cursor:default}
+.th-mini-btn{background:none;border:1px solid #7a735f;color:#eee6d0;font:700 10px var(--f-mono);margin-left:4px;cursor:pointer;min-width:20px}
+.th-mini-btn.on{background:#f2b84b;color:#1a1710}
+.th-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px;margin:6px 0}.th-grid.two{grid-template-columns:1fr 1fr}
+.th-row{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:3px 0}
+.th-link{background:none;border:0;padding:0;color:#63d8cf;font:inherit;text-decoration:underline;cursor:pointer;text-align:left}
+.th-tabs{display:flex;flex-wrap:wrap;gap:2px;padding:3px;background:#302d23}.th-tabs .th-btn{flex:1;padding:3px 4px}
+.th-log{margin:0 0 3px}.th-log b{color:#f2b84b;font-weight:400}.th-log.alerta{color:#ff9a80}.th-log.intel{color:#f2d98a}.th-log.politica{color:#c9c2ff}
+#theater .tw{color:#63d8cf}#theater .cn{color:#ff7a59}#theater .unk{color:#f2d98a}#theater .am{color:#f2b84b}#theater .ok{color:#8fd48a}.th-dim{color:#8f8872}
+.th-hint{position:absolute;left:8px;top:26px;background:#f2b84b;color:#1a1710;padding:3px 8px;font-weight:700;pointer-events:none}
+.th-modal{position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:2}
+.th-modal .th-panel{max-width:560px;max-height:100%}.th-modal ul{padding-left:18px}
+@media (max-width:900px){
+  #theater{display:flex;flex-direction:column;overflow-y:auto}
+  .th-3d{height:34vh;flex:none;order:2}.th-tac{height:52vh;flex:none;order:1}.th-unit{flex:none;max-height:45vh;order:3}.th-side{flex:none;height:40vh;order:4}.th-mini{height:30vh;flex:none;order:5}
+  .th-top{position:sticky;top:0;z-index:3;order:0}.th-sub,.th-clock{margin-left:0}
+}

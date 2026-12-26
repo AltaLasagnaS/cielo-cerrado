@@ -54,12 +54,14 @@ Pantalla fija en paneles, como los simuladores de fines de los 90:
 
 ## Etapas
 
+**Estado:** E1 y E2 tienen una primera versión jugable (botón «Estrecho 2027»). Falta: inteligencia del lado chino (se calcula lo que detecta, pero sus movimientos todavía son al azar), Japón y Filipinas, y guardar la partida.
+
 Cada etapa termina en algo que se puede abrir y probar.
 
 | Etapa | Qué vas a poder hacer | Incluye |
 |---|---|---|
 | **E1. El mapa y la consola** | Recorrer el teatro con la interfaz nueva y mover grupos de buques y aviones | Costas reales, distancias sobre Tierra redonda, paneles, vista 3D del mar |
-| **E2. Ver y que te vean** | Patrullar y detectar; niebla de guerra | Radar, emisiones, satélite simplificado, bases y combustible |
+| **E2. Ver y que te vean** | Patrullar, detectar y decidir qué creer | Radar, escucha, bases y combustible; inteligencia propia de cada bando (militar y pública, con demora y errores), intercambio con aliados y duda sobre EE. UU. |
 | **E3. Disparar** | Combates aéreos y salvas antibuque; misiles contra bases | Munición, defensa por capas, daño a pistas y refugios |
 | **E4. Primer acto jugable** | Misiones 1 a 3 con parte final | Automatización, doctrina, energía y convoyes |
 | **E5. Bajo el agua** | Misiones 4 y 5 | Submarinos, sonar simplificado, minas |

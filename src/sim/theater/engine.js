@@ -1,0 +1,95 @@
+// @ts-check
+// Bucle del teatro: paso fijo de 10 s. Movimiento, combustible y abastecimiento, sensores, informes, IA.
+import { distKm, destination } from '../../physics/geo.js';
+import { platform, baseById, note, emit, createWorld } from './world.js';
+import { steer, goHome, runMissions, fuelState } from './orders.js';
+import { updateTracks } from './sensors.js';
+import { updateIntel } from './intel.js';
+import { createRed, runRed } from './red.js';
+import { MEDIAN_LINE } from '../../data/theater/zona-gris.js';
+
+export const STEP = 10;
+
+export function newGame(seed) {
+  const w = createWorld(seed);
+  createRed(w);
+  updateTracks(w, 'tw'); updateTracks(w, 'cn');
+  w.events.length = 0;
+  note(w, 'Comienza la guardia. China no dispara: vigilá, identificá y no quemes todos los aviones.', 'politica');
+  return w;
+}
+
+/** ¿El punto está del lado de Taiwán de la línea media? */
+export function eastOfMedian(p) {
+  const [a, b, c] = MEDIAN_LINE;
+  if (p.lat > a[1] || p.lat < c[1] || p.lon > 123) return false;
+  const [s, e] = p.lat >= b[1] ? [b, a] : [c, b];
+  return p.lon > s[0] + (e[0] - s[0]) * (p.lat - s[1]) / (e[1] - s[1]);
+}
+
+function move(w, u, dt) {
+  const p = platform(u);
+  if (p.kind === 'site') return;
+  const hdg = steer(w, u);
+  if (hdg !== null) {
+    u.hdg = hdg;
+    u.kmh = u.order.kind === 'seguir' && p.kind === 'sea' ? p.max * 0.8 : p.kmh;
+    const step = u.kmh * dt / 3600, o = u.order;
+    const goal = o.kind === 'mover' || o.kind === 'volver' ? distKm(u, o) : Infinity;
+    Object.assign(u, goal <= step ? { lon: o.lon, lat: o.lat } : destination(u, hdg, step));
+  } else u.kmh = 0;
+  const o = u.order;
+  if (o && (o.kind === 'mover' || o.kind === 'volver') && distKm(u, o) < 1) arrive(w, u, o);
+}
+
+function arrive(w, u, o) {
+  u.order = null;
+  if (o.kind === 'mover') { if (u.side === 'nt') u.dead = true; else if (platform(u).kind === 'air') patrol0(u, o); return; }
+  const b = baseById(w, o.base);
+  if (platform(u).kind === 'air') {
+    u.dead = true;
+    if (b) { b.air[u.type] = (b.air[u.type] || 0) + u.n; b.ready.push({ type: u.type, n: u.n, at: w.t + b.turn * 60 }); }
+  } else { u.fuel = 1; if (u.side === 'tw') note(w, `${u.name} en puerto, reabastecido.`); }
+}
+// un avión que llega a su destino queda orbitando
+const patrol0 = (u, p) => { u.order = { kind: 'patrulla', lon: p.lon, lat: p.lat, radius: 20 }; };
+
+function burn(w, u, dt) {
+  const p = platform(u);
+  if (!p.h || u.side === 'nt') return;
+  const total = p.h * (p.kind === 'air' ? 3600 : 86400);
+  u.fuel = Math.max(0, u.fuel - dt / total);
+  if (u.order?.kind !== 'volver') {
+    const f = fuelState(w, u);
+    if (f.left < f.back + (p.kind === 'air' ? 12 : 720)) { goHome(w, u); if (u.side === 'tw') note(w, `${u.name} vuelve por combustible.`); }
+  }
+  if (p.kind === 'air' && u.fuel === 0) { u.dead = true; if (u.side === 'tw') { note(w, `${u.name} se quedó sin combustible y se perdió.`, 'alerta'); emit(w, 'perdida', u.name, u.id); } }
+}
+
+function intrusions(w) {
+  for (const tr of w.tracks.tw.values()) {
+    if (tr.intruder || tr.side !== 'cn' || !eastOfMedian(tr)) continue;
+    tr.intruder = true; w.stats.intrusions++;
+    note(w, `${tr.code} cruzó la línea media del estrecho.`, 'alerta');
+    emit(w, 'intrusion', `${tr.code} cruzó la línea media`, tr.id);
+  }
+}
+
+/** Avanza `seconds` de tiempo simulado. Se detiene antes si `stopOnEvent` y hay novedades. */
+export function advance(w, seconds, stopOnEvent = false) {
+  let left = seconds;
+  while (left >= STEP) {
+    w.t += STEP; left -= STEP;
+    runRed(w);
+    runMissions(w);
+    for (const u of w.units) if (!u.dead) { move(w, u, STEP); burn(w, u, STEP); }
+    updateTracks(w, 'tw'); updateTracks(w, 'cn');
+    updateIntel(w, STEP);
+    intrusions(w);
+    for (const b of w.bases) b.ready = b.ready.filter(r => r.at > w.t);
+    w.units = w.units.filter(u => !u.dead);
+    if (stopOnEvent && w.events.length) break;
+  }
+  return seconds - left;
+}
+

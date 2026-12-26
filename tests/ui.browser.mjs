@@ -285,6 +285,19 @@ try {
   await page.evaluate(() => { let k = 0; while (window.__dbg.campaignStep() && k < 40000) k++; });
   await page.click('#cNext');
   assert.match(await page.locator('#sheet').innerText(), /Tercera guardia/i, 'con "Tres guardias" llega a la tercera');
+  // campaña «Estrecho 2027»: abre, arma una patrulla, corre el tiempo y cierra sin tocar el simulador
+  await page.locator('#sheet .x').click();
+  const simT = await page.evaluate(() => window.__S.t);
+  await page.click('#theaterBtn'); await page.click('#thOk');
+  await page.evaluate(() => window.__dbg.theater.select({ type: 'base', id: 'hualien' }, true));
+  await page.click('[data-cmd="mision"]'); await page.click('#thMap', { position: { x: 100, y: 100 } });
+  await page.uncheck('#thAuto'); await page.click('[data-rate="1800"]');
+  await page.waitForFunction(() => window.__dbg.theater.T.w.t > 3600);
+  await page.click('[data-rate="0"]'); await page.click('[data-tab="misiones"]');
+  assert.match(await page.locator('#thTab').innerText(), /Patrulla 1/);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#theater').isVisible(), false);
+  assert.equal(await page.evaluate(() => window.__S.t), simT, 'la campaña no mueve el simulador');
   assert.deepEqual(errors, []);
-  console.log('Interfaz: valores numéricos, atajos, Monte Carlo, Academia de pulsos, regla, selección múltiple y por rectángulo, traslado, zonas de clima, deshacer, semilla, guardia a mitad, 3D, campaña OK');
+  console.log('Interfaz: valores numéricos, atajos, Monte Carlo, Academia de pulsos, regla, selección múltiple y por rectángulo, traslado, zonas de clima, deshacer, semilla, guardia a mitad, 3D, campaña, Estrecho 2027 OK');
 } finally { await browser.close(); }

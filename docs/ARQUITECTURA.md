@@ -179,3 +179,8 @@ Para no ensuciar el juego normal ni las golden:
 - sin sorteo, cada corrida es idéntica a una corrida normal con la misma semilla.
 
 De cada corrida se guarda un resumen (`summarizeRun`) y `aggregate` arma la distribución: probabilidad de que cada objetivo sobreviva o siga operativo, de cumplir cada meta y de perder cada unidad (con intervalo de confianza del 95% de Wilson), media y percentiles 10/50/90 de interceptaciones, impactos, daño y costos, y un histograma del porcentaje interceptado. Pruebas en `tests/montecarlo.test.js`.
+
+## Campaña (teatro)
+
+Modo aparte, con las mismas capas: `data/theater/` (plataformas, situación, fuentes de inteligencia, costas generadas por `scripts/gen-coast.mjs`), `physics/geo.js` (distancias sobre la esfera), `sim/theater/` (paso fijo de 10 s; sin DOM), `render/theater/` y `ui/theater/`.
+No comparte estado con `S`. Usa su propio generador con semilla (`util/rng.js#seeded`) para no alterar las corridas del simulador, y sus propios ids. La interfaz solo muestra unidades propias, pistas e informes: nunca la posición verdadera del otro bando.
