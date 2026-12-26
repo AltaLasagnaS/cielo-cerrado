@@ -12903,9 +12903,9 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     f16v: { name: "F-16V", kind: "air", role: "caza", kmh: 900, max: 2100, h: 2, radarKm: 150, rcs: 3, alt: 9e3, conf: { kmh: "est", max: "est", h: "est", radarKm: "est" }, url: W + "General_Dynamics_F-16_Fighting_Falcon" },
     fck1: { name: "F-CK-1 Ching-kuo", kind: "air", role: "caza", kmh: 850, max: 2220, h: 1.3, radarKm: 57, rcs: 4, alt: 9e3, conf: { kmh: "est", max: "pub", h: "est", radarKm: "pub" }, url: W + "AIDC_F-CK-1_Ching-kuo" },
     e2k: { name: "E-2K Hawkeye", kind: "air", role: "alerta temprana", kmh: 474, max: 650, h: 6, radarKm: 450, rcs: 25, alt: 8500, esm: true, conf: { kmh: "res", max: "res", h: "res", radarKm: "est" }, url: W + "Northrop_Grumman_E-2_Hawkeye" },
-    p3c: { name: "P-3C Orion", kind: "air", role: "patrulla marítima", kmh: 607, max: 761, h: 12, radarKm: 300, rcs: 40, alt: 6e3, esm: true, conf: { kmh: "res", max: "pub", h: "res", radarKm: "est" }, url: W + "Lockheed_P-3_Orion" },
-    kidd: { name: "Destructor clase Kee Lung", kind: "sea", role: "destructor", kmh: 37, max: 61, h: 12, radarKm: 370, rcs: 5e3, alt: 30, esm: true, conf: { kmh: "pub", max: "pub", h: "est", radarKm: "est" }, url: W + "Kidd-class_destroyer" },
-    kang: { name: "Fragata clase Kang Ding", kind: "sea", role: "fragata", kmh: 28, max: 46, h: 12, radarKm: 180, rcs: 1500, alt: 25, esm: true, conf: { kmh: "pub", max: "pub", h: "est", radarKm: "est" }, url: W + "Kang_Ding-class_frigate" },
+    p3c: { name: "P-3C Orion", kind: "air", role: "patrulla marítima", kmh: 607, max: 761, h: 12, radarKm: 300, rcs: 40, alt: 6e3, esm: true, sonarKm: 16, conf: { kmh: "res", max: "pub", h: "res", radarKm: "est" }, url: W + "Lockheed_P-3_Orion" },
+    kidd: { name: "Destructor clase Kee Lung", kind: "sea", role: "destructor", kmh: 37, max: 61, h: 12, radarKm: 370, rcs: 5e3, alt: 30, esm: true, sonarKm: 9, conf: { kmh: "pub", max: "pub", h: "est", radarKm: "est" }, url: W + "Kidd-class_destroyer" },
+    kang: { name: "Fragata clase Kang Ding", kind: "sea", role: "fragata", kmh: 28, max: 46, h: 12, radarKm: 180, rcs: 1500, alt: 25, esm: true, sonarKm: 8, conf: { kmh: "pub", max: "pub", h: "est", radarKm: "est" }, url: W + "Kang_Ding-class_frigate" },
     tuo: { name: "Corbeta clase Tuo Chiang", kind: "sea", role: "corbeta", kmh: 37, max: 74, h: 4, radarKm: 80, rcs: 200, alt: 12, conf: { kmh: "est", max: "pub", h: "est", radarKm: "est" }, url: W + "Tuo_Chiang-class_corvette" },
     radarTW: { name: "Radar de vigilancia en montaña", kind: "site", role: "radar terrestre", kmh: 0, max: 0, h: 0, radarKm: 450, rcs: 100, alt: 2500, esm: true, conf: { radarKm: "est" } },
     // --- China ---
@@ -12914,10 +12914,10 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     j20: { name: "J-20", kind: "air", role: "caza furtivo", kmh: 950, max: 2100, h: 3.5, radarKm: 200, rcs: 0.05, alt: 11e3, conf: { kmh: "est", max: "res", h: "est", radarKm: "est", rcs: "est" }, url: W + "Chengdu_J-20" },
     kj500: { name: "KJ-500", kind: "air", role: "alerta temprana", kmh: 480, max: 550, h: 12, radarKm: 470, rcs: 40, alt: 9e3, esm: true, conf: { kmh: "est", max: "pub", h: "pub", radarKm: "pub" }, url: W + "Shaanxi_KJ-500" },
     h6: { name: "Bombardero H-6", kind: "air", role: "bombardero", kmh: 768, max: 1050, h: 7, radarKm: 150, rcs: 60, alt: 1e4, conf: { kmh: "res", max: "res", h: "est", radarKm: "est" }, url: W + "Xian_H-6" },
-    y8: { name: "KQ-200 (Y-8 antisubmarino)", kind: "air", role: "patrulla marítima", kmh: 550, max: 660, h: 10, radarKm: 300, rcs: 50, alt: 5e3, esm: true, conf: { kmh: "pub", max: "pub", h: "est", radarKm: "est" }, url: W + "Shaanxi_Y-8" },
-    t055: { name: "Destructor Tipo 055", kind: "sea", role: "destructor", kmh: 33, max: 56, h: 20, radarKm: 400, rcs: 3e3, alt: 35, esm: true, conf: { kmh: "est", max: "pub", h: "est", radarKm: "est" }, url: W + "Type_055_destroyer" },
-    t052d: { name: "Destructor Tipo 052D", kind: "sea", role: "destructor", kmh: 33, max: 56, h: 15, radarKm: 350, rcs: 4e3, alt: 30, esm: true, conf: { kmh: "est", max: "pub", h: "est", radarKm: "est" }, url: W + "Type_052D_destroyer" },
-    t054a: { name: "Fragata Tipo 054A", kind: "sea", role: "fragata", kmh: 33, max: 50, h: 12, radarKm: 250, rcs: 2e3, alt: 25, esm: true, conf: { kmh: "est", max: "pub", h: "est", radarKm: "est" }, url: W + "Type_054A_frigate" },
+    y8: { name: "KQ-200 (Y-8 antisubmarino)", kind: "air", role: "patrulla marítima", kmh: 550, max: 660, h: 10, radarKm: 300, rcs: 50, alt: 5e3, esm: true, sonarKm: 12, conf: { kmh: "pub", max: "pub", h: "est", radarKm: "est" }, url: W + "Shaanxi_Y-8" },
+    t055: { name: "Destructor Tipo 055", kind: "sea", role: "destructor", kmh: 33, max: 56, h: 20, radarKm: 400, rcs: 3e3, alt: 35, esm: true, sonarKm: 12, conf: { kmh: "est", max: "pub", h: "est", radarKm: "est" }, url: W + "Type_055_destroyer" },
+    t052d: { name: "Destructor Tipo 052D", kind: "sea", role: "destructor", kmh: 33, max: 56, h: 15, radarKm: 350, rcs: 4e3, alt: 30, esm: true, sonarKm: 11, conf: { kmh: "est", max: "pub", h: "est", radarKm: "est" }, url: W + "Type_052D_destroyer" },
+    t054a: { name: "Fragata Tipo 054A", kind: "sea", role: "fragata", kmh: 33, max: 50, h: 12, radarKm: 250, rcs: 2e3, alt: 25, esm: true, sonarKm: 10, conf: { kmh: "est", max: "pub", h: "est", radarKm: "est" }, url: W + "Type_054A_frigate" },
     ccg: { name: "Guardacostas chino", kind: "sea", role: "guardacostas", kmh: 28, max: 40, h: 30, radarKm: 60, rcs: 1500, alt: 20, conf: { kmh: "est", max: "est", h: "est", radarKm: "est" } },
     cga: { name: "Guardacostas de Taiwán", kind: "sea", role: "guardacostas", kmh: 33, max: 44, h: 20, radarKm: 60, rcs: 1200, alt: 18, conf: { kmh: "est", max: "est", h: "est", radarKm: "est" } },
     milicia: { name: "Pesquero de la milicia marítima", kind: "sea", role: "pesquero", kmh: 18, max: 25, h: 15, radarKm: 30, rcs: 100, alt: 10, conf: { kmh: "est", max: "est", h: "est" } },
@@ -12925,6 +12925,11 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     samTW: { name: "Batería antiaérea (Patriot y Tien Kung)", kind: "site", role: "antiaérea", kmh: 0, max: 0, h: 0, radarKm: 170, rcs: 100, alt: 100, conf: { radarKm: "est" } },
     samCN: { name: "Batería antiaérea HQ-9", kind: "site", role: "antiaérea", kmh: 0, max: 0, h: 0, radarKm: 200, rcs: 100, alt: 200, conf: { radarKm: "est" } },
     costaTW: { name: "Batería costera antibuque", kind: "site", role: "antibuque", kmh: 0, max: 0, h: 0, radarKm: 60, rcs: 50, alt: 200, conf: { radarKm: "est" } },
+    // --- Submarinos (sonarKm = contra un blanco de ruido 1; noise = ruido propio navegando despacio) ---
+    hailung: { name: "Submarino clase Hai Lung", kind: "sub", role: "submarino diésel", kmh: 15, max: 37, h: 40, radarKm: 0, rcs: 1, alt: 0, sonarKm: 30, noise: 0.5, snorkel: true, conf: { kmh: "est", max: "pub", h: "est", sonarKm: "est", noise: "est" }, url: W + "Hai_Lung-class_submarine" },
+    yuan: { name: "Submarino Tipo 039A (Yuan)", kind: "sub", role: "submarino diésel", kmh: 15, max: 37, h: 40, radarKm: 0, rcs: 1, alt: 0, sonarKm: 30, noise: 0.45, snorkel: true, conf: { kmh: "est", max: "res", h: "est", sonarKm: "est", noise: "est" }, url: W + "Type_039A/B/C_submarine" },
+    shang: { name: "Submarino nuclear Tipo 093 (Shang)", kind: "sub", role: "submarino nuclear", kmh: 25, max: 55, h: 80, radarKm: 0, rcs: 1, alt: 0, sonarKm: 35, noise: 1, conf: { kmh: "est", max: "pub", h: "est", sonarKm: "est", noise: "est" }, url: W + "Type_093_submarine" },
+    mcm: { name: "Dragaminas", kind: "sea", role: "dragaminas", kmh: 22, max: 28, h: 8, radarKm: 40, rcs: 500, alt: 12, sonarKm: 2, conf: { kmh: "est", max: "est", h: "est", radarKm: "est" } },
     // --- Civiles (tráfico neutral: hay que distinguirlos) ---
     avion: { name: "Avión de pasajeros", kind: "air", role: "civil", kmh: 850, max: 900, h: 8, radarKm: 0, rcs: 50, alt: 11e3, conf: { kmh: "est" } },
     carguero: { name: "Buque mercante", kind: "sea", role: "civil", kmh: 26, max: 40, h: 40, radarKm: 25, rcs: 8e3, alt: 25, conf: { kmh: "est" } }
@@ -13021,6 +13026,9 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     yj18: { name: "YJ-18", cls: "ashm", km: 400, kmh: 1e3, kg: 200, fast: true, conf: "pub", url: W2 + "YJ-18" },
     // supersónico al final
     yj12: { name: "YJ-12", cls: "ashm", km: 460, kmh: 3200, kg: 300, fast: true, conf: "pub", url: W2 + "YJ-12" },
+    mk48: { name: "Torpedo Mk 48", cls: "torp", km: 27, kmh: 100, kg: 293, pk: 0.6, vs: ["sea", "sub"], conf: "pub", url: W2 + "Mark_48_torpedo" },
+    yu6: { name: "Torpedo Yu-6", cls: "torp", km: 45, kmh: 100, kg: 300, pk: 0.5, vs: ["sea", "sub"], conf: "pub", url: W2 + "Yu-6_torpedo" },
+    mk46: { name: "Torpedo liviano Mk 46", cls: "torp", km: 11, kmh: 74, kg: 44, pk: 0.4, vs: ["sub"], conf: "pub", url: W2 + "Mark_46_torpedo" },
     df15: { name: "DF-15", cls: "strike", km: 700, kmh: 6500, kg: 600, ballistic: true, conf: "est", url: W2 + "DF-15" },
     df16: { name: "DF-16", cls: "strike", km: 900, kmh: 8e3, kg: 1e3, ballistic: true, conf: "est", url: W2 + "Dongfeng_(missile)" },
     cj10: { name: "CJ-10", cls: "strike", km: 1500, kmh: 850, kg: 500, conf: "pub", url: W2 + "CJ-10_(missile)" }
@@ -13028,22 +13036,27 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   var LOADS = {
     f16v: { aire: { aim120: 4, aim9: 2 }, antibuque: { harpoon: 2, aim9: 2 } },
     fck1: { aire: { tc2: 2, aim9: 2 } },
+    p3c: { aire: { mk46: 4 } },
+    y8: { aire: { mk46: 4 } },
     j16: { aire: { pl15: 4, pl10: 2 }, antibuque: { yj83: 4, pl10: 2 } },
     j10: { aire: { pl15: 4, pl10: 2 } },
     j20: { aire: { pl15: 4, pl10: 2 } },
     h6: { antibuque: { yj12: 4 } },
-    kidd: { sm2: 68, harpoon: 8 },
-    kang: { tc2n: 32, hf2: 8 },
+    kidd: { sm2: 68, harpoon: 8, mk46: 6 },
+    kang: { tc2n: 32, hf2: 8, mk46: 6 },
     tuo: { tc2n: 16, hf3: 4, hf2: 8 },
-    t055: { hhq9: 64, yj18: 16 },
-    t052d: { hhq9: 40, yj18: 8 },
-    t054a: { hq16: 32, yj83: 8 },
+    t055: { hhq9: 64, yj18: 16, mk46: 6 },
+    t052d: { hhq9: 40, yj18: 8, mk46: 6 },
+    t054a: { hq16: 32, yj83: 8, mk46: 6 },
+    hailung: { mk48: 14 },
+    yuan: { yu6: 12 },
+    shang: { yu6: 16 },
     samTW: { pac3: 32, tk3: 48 },
     samCN: { hhq9: 64 },
     costaTW: { hf3: 12, harpoon: 24 }
   };
   var CIWS = { kidd: 2, kang: 1, tuo: 1, t055: 2, t052d: 2, t054a: 2 };
-  var HULL = { kidd: 4, kang: 3, tuo: 1.5, t055: 5, t052d: 4, t054a: 3, ccg: 2, milicia: 0.6, carguero: 4, samTW: 2, samCN: 2, costaTW: 2, radarTW: 2, radarCN: 2 };
+  var HULL = { kidd: 4, kang: 3, tuo: 1.5, t055: 5, t052d: 4, t054a: 3, ccg: 2, milicia: 0.6, carguero: 4, samTW: 2, samCN: 2, costaTW: 2, radarTW: 2, radarCN: 2, hailung: 1.5, yuan: 1.5, shang: 2, mcm: 1 };
   var SOFT_KILL = 0.3;
   var CN_STOCK = { df15: 90, df16: 60, cj10: 60 };
 
@@ -13081,6 +13094,30 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       bombers: true,
       brief: "La cuarentena terminó en disparos. Un convoy de cinco mercantes viene por el este hacia Keelung. China no ataca tus bases todavía: ataca el convoy.",
       goals: ["Que lleguen a puerto 3 de los 5 mercantes", "Perder como mucho un buque de guerra"]
+    },
+    m4: {
+      n: 4,
+      title: "Cacería de submarinos",
+      hours: 24,
+      war: true,
+      raids: false,
+      strikes: false,
+      bombers: false,
+      surface: false,
+      brief: "La flota china se retiró del alcance, pero dejó submarinos en las rutas. Encontralos antes de que encuentren a los mercantes: aviones antisubmarinos, escoltas y tus propios submarinos.",
+      goals: ["Que lleguen a puerto 4 de los 5 mercantes", "Hundir al menos un submarino"]
+    },
+    m5: {
+      n: 5,
+      title: "Minas en Kaohsiung",
+      hours: 30,
+      war: true,
+      raids: false,
+      strikes: false,
+      bombers: false,
+      surface: false,
+      brief: "Minaron la entrada de Kaohsiung. Hay que abrir paso con los dragaminas, decidir cuándo dejar entrar a los mercantes y cuidarse del submarino que vigila.",
+      goals: ["Que entren 3 de los 4 mercantes", "No perder más de un dragaminas"]
     }
   };
   var FREE = {
@@ -13103,7 +13140,9 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       n: def.n,
       hours: def.hours,
       war: def.war,
-      rules: { raids: def.raids, strikes: def.strikes, bombers: def.bombers },
+      rules: { raids: def.raids, strikes: def.strikes, bombers: def.bombers, surface: def.surface !== false },
+      /** @type {any[]} campos minados */
+      mines: [],
       over: false,
       /** automatismos que activa el jugador */
       auto: { qra: false, escort: false },
@@ -13135,10 +13174,10 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       events: [],
       // intención de EE. UU.: oculta para el jugador, fija desde la semilla
       us: { intent: ["entra", "duda", "no"][Math.floor(rng() * 3)], sharing: 1, asked: 0, nextSignal: 40 * 60, seen: 0 },
-      stats: { intrusions: 0, intrudersId: 0, crashed: 0, identified: 0, sorties: 0, reportsTrue: 0, reportsFalse: 0 }
+      stats: { subsSunk: {}, intrusions: 0, intrudersId: 0, crashed: 0, identified: 0, sorties: 0, reportsTrue: 0, reportsFalse: 0 }
     };
     for (const s of SITES) addUnit(w, s.type, s.side, s, { name: s.name });
-    for (const s of SHIPS) addUnit(w, s.type, s.side, s, { name: s.name, home: s.home, hdg: Math.floor(rng() * 360), order: { kind: "patrulla", lon: s.lon, lat: s.lat, radius: 15 } });
+    for (const s of SHIPS.filter((s2) => s2.side === "tw" || def.surface !== false)) addUnit(w, s.type, s.side, s, { name: s.name, home: s.home, hdg: Math.floor(rng() * 360), order: { kind: "patrulla", lon: s.lon, lat: s.lat, radius: 15 } });
     return w;
   }
   function addUnit(w, type, side, pos, extra = {}) {
@@ -13279,7 +13318,8 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
         if (platform(u).kind === "air") goHome(w, u);
         return null;
       }
-      return distKm(u, tr) < (platform(u).kind === "air" ? 8 : 4) ? null : bearing(u, tr);
+      const near3 = tr.kind === "sub" ? platform(u).kind === "air" ? 3 : 6 : platform(u).kind === "air" ? 8 : 4;
+      return distKm(u, tr) < near3 ? null : bearing(u, tr);
     }
     if (o.kind === "escoltar") {
       const t = unitById(w, o.target);
@@ -13321,11 +13361,28 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     if (!ps.esm || !t.radar || !pt.radarKm) return 0;
     return Math.min(pt.radarKm * 1.3, horizonKm(s.alt || SWEEP_AIR_M, t.alt || SWEEP_AIR_M) * 1.15);
   }
+  var speedRatio = (u) => (u.kmh || 0) / Math.max(1, platform(u).kmh);
+  function sonarRange(s, t) {
+    const ps = platform(s), pt = platform(t);
+    if (!ps.sonarKm || !["sea", "sub"].includes(pt.kind)) return 0;
+    const noise = pt.kind === "sub" ? (pt.noise || 0.5) * (t.snorkeling ? 2.5 : 1) : 1.8;
+    const loud = Math.min(2.5, 0.8 + 0.4 * speedRatio(t) ** 2), deaf = ps.kind === "air" ? 1 : 1 / (1 + Math.max(0, speedRatio(s) - 1));
+    return ps.sonarKm * noise * loud * deaf;
+  }
   function observe(w, side, sensors, t) {
     let best = null;
+    const tk = platform(t).kind;
     for (const s of sensors) {
-      const d = distKm(s, t), rr = radarRange(s, t);
+      const d = distKm(s, t), sk = platform(s).kind;
       let o = null;
+      if (tk === "sub" || sk === "sub") {
+        const sr = sonarRange(s, t);
+        if (d <= sr && w.rng() < 0.3) o = { how: "sonar", err: 1 + d * 0.1, level: d < sr * 0.4 ? 2 : 1, by: s };
+        else if (tk === "sub" && t.snorkeling && s.radar && d <= Math.min(30, platform(s).radarKm)) o = { how: "radar", err: 0.5, level: 1, by: s };
+        if (o && (!best || o.level > best.level || o.level === best.level && o.err < best.err)) best = o;
+        continue;
+      }
+      const rr = radarRange(s, t);
       if (d <= rr) o = { how: "radar", err: 0.5 + d * 5e-3, level: d <= Math.min(rr * 0.35, 60) ? 1 : 0, by: s };
       if (d <= (platform(t).kind === "air" ? 18 : 22) && s.alt >= 0 && platform(s).kind !== "site") o = { how: "vista", err: 0.2, level: 2, by: s };
       if (!o && d <= esmRange(s, t)) o = { how: "escucha", err: 8 + d * 0.08, level: 1, by: s };
@@ -13333,10 +13390,10 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     }
     return best;
   }
-  var TRACK_NAMES = { air: "A", sea: "S", site: "T" };
+  var TRACK_NAMES = { air: "A", sea: "S", site: "T", sub: "U" };
   function updateTracks(w, side) {
     const tracks = w.tracks[side];
-    const sensors = w.units.filter((u) => u.side === side && !u.dead && platform(u).radarKm > 0);
+    const sensors = w.units.filter((u) => u.side === side && !u.dead && (platform(u).radarKm > 0 || platform(u).sonarKm));
     for (const t of w.units) {
       if (t.side === side || t.dead || platform(t).kind === "site") continue;
       const o = observe(w, side, sensors, t);
@@ -13347,8 +13404,8 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
         tr = { id: t.id, code: `${TRACK_NAMES[platform(t).kind]}-${String(++w.seq[side]).padStart(2, "0")}`, kind: platform(t).kind, level: 0, first: w.t, intruder: false };
         tracks.set(t.id, tr);
         if (side === "tw") {
-          note(w, `Contacto ${tr.code} (${tr.kind === "air" ? "aéreo" : "superficie"}) por ${o.how}.`);
-          if (t.side === "cn" && !w.war) emit(w, "contacto", `Contacto nuevo ${tr.code}`, t.id);
+          note(w, `Contacto ${tr.code} (${tr.kind === "air" ? "aéreo" : tr.kind === "sub" ? "SUBMARINO" : "superficie"}) por ${o.how}.`);
+          if (t.side === "cn" && (!w.war || tr.kind === "sub")) emit(w, "contacto", `Contacto nuevo ${tr.code}`, t.id);
         }
       }
       const lost = tr.seen !== void 0 && w.t - tr.seen > 900;
@@ -13358,11 +13415,12 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       if (o.level > tr.level) {
         tr.level = o.level;
         if (side === "tw" && o.level === 2) {
-          note(w, `${tr.code} identificado a la vista por ${o.by.name}: ${platform(t).name}${t.side === "nt" ? " (civil)" : ""}, ${clockText(w.t)}.`, t.side === "cn" ? "alerta" : "info");
+          note(w, `${tr.code} identificado ${o.how === "sonar" ? "por sonar" : "a la vista"} por ${o.by.name}: ${platform(t).name}${t.side === "nt" ? " (civil)" : ""}, ${clockText(w.t)}.`, t.side === "cn" ? "alerta" : "info");
           if (t.side === "cn") w.stats.identified++;
         }
       }
       if (w.war && tr.kind === "air" && t.side !== "nt" && o.how === "radar") tr.side = t.side;
+      if (w.war && o.how === "sonar" && t.side !== "nt") tr.side = t.side;
       if (side === "cn" && t.convoy) tr.side = "tw";
       if (tr.level > 0) {
         tr.label = platform(t).name;
@@ -13421,7 +13479,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   }
   function makeReport(w, key3) {
     const s = SOURCES[key3];
-    const enemy = w.units.filter((u) => u.side === "cn" && !u.dead && platform(u).kind !== "site" && (key3 !== "sigint" || u.radar) && (key3 !== "sat" || platform(u).kind === "sea") && (key3 !== "aliado" || w.us.sharing >= 3 || platform(u).kind === "sea" || ["alerta temprana", "bombardero"].includes(platform(u).role)));
+    const enemy = w.units.filter((u) => u.side === "cn" && !u.dead && platform(u).kind !== "site" && (platform(u).kind !== "sub" || key3 === "aliado") && (key3 !== "sigint" || u.radar) && (key3 !== "sat" || platform(u).kind === "sea") && (key3 !== "aliado" || w.us.sharing >= 3 || ["sea", "sub"].includes(platform(u).kind) || ["alerta temprana", "bombardero"].includes(platform(u).role)));
     if (!enemy.length) return;
     const truth = w.rng() < s.truth, ref = pick2(w, enemy);
     const delay = between(w, s.delay) * 60 * (key3 === "aliado" && w.us.sharing === 1 ? 4 : 1);
@@ -13487,7 +13545,8 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   }
 
   // src/sim/theater/combat.js
-  var SEEKER_KM = { sea: 15, air: 40 };
+  var SEEKER_KM = { sea: 15, air: 40, sub: 6 };
+  var canHit = (wp, kind) => wp.cls === "torp" ? wp.vs.includes(kind) : wp.cls === "ashm" ? kind === "sea" : ["aam", "sam"].includes(wp.cls) && kind === "air";
   function fire(w, { side, from, weapon, n: n2, target }) {
     const wp = WEAPONS[weapon];
     w.losses[side].fired += n2;
@@ -13498,7 +13557,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   }
   var altitude = (s) => {
     const wp = WEAPONS[s.weapon];
-    return wp.ballistic ? 4e4 : wp.cls === "aam" || wp.cls === "sam" ? 8e3 : 30;
+    return wp.cls === "torp" ? 0 : wp.ballistic ? 4e4 : wp.cls === "aam" || wp.cls === "sam" ? 8e3 : 30;
   };
   var inFlight = (w, side, targetId, cls) => w.salvos.some((s) => s.side === side && s.target.id === targetId && (!cls || WEAPONS[s.weapon].cls === cls));
   var hostile = (tr, side) => tr.side === (side === "tw" ? "cn" : "tw");
@@ -13509,6 +13568,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     if (!(u.ammo[weapon] > 0)) return "No queda munición.";
     if (distKm(u, tr) > wp.km) return "Fuera de alcance.";
     if (wp.cls === "sam" && !u.radar) return "Con el radar apagado no puede guiar.";
+    if (!canHit(wp, tr.kind)) return "Esa arma no sirve contra ese contacto.";
     const k = Math.min(n2, u.ammo[weapon]);
     u.ammo[weapon] -= k;
     fire(w, { side: u.side, from: u, weapon, n: k, target: { kind: "unit", id: trackId, lon: tr.lon, lat: tr.lat } });
@@ -13524,9 +13584,9 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       if (wp.cls === "sam" && !u.radar) continue;
       const wantAir = wp.cls === "aam" || wp.cls === "sam";
       if (wp.cls === "sam" && left <= (u.full?.[weapon] ?? left) * 0.4) continue;
-      let best = null, bd = wp.km * (wp.cls === "sam" ? 0.7 : 0.85);
+      let best = null, bd = wp.km * (wp.cls === "sam" ? 0.7 : wp.cls === "torp" ? 0.95 : 0.85);
       for (const [id2, tr] of w.tracks[u.side]) {
-        if (!hostile(tr, u.side) || tr.kind === "air" !== wantAir || w.t - tr.seen > (wantAir ? 30 : 900)) continue;
+        if (!hostile(tr, u.side) || !canHit(wp, tr.kind) || w.t - tr.seen > (wantAir ? 30 : tr.kind === "sub" ? 300 : 900)) continue;
         if (inFlight(w, u.side, id2, wp.cls)) continue;
         const d = distKm(u, tr);
         if (d < bd) {
@@ -13535,9 +13595,9 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
         }
       }
       if (best === null) continue;
-      const salvo = wp.cls === "ashm" ? kind === "air" ? left : Math.min(left, 4) : 2 * Math.min(2, unitById(w, best)?.n || 1);
+      const salvo = wp.cls === "torp" ? kind === "air" ? 1 : 2 : wp.cls === "ashm" ? kind === "air" ? left : Math.min(left, 4) : 2 * Math.min(2, unitById(w, best)?.n || 1);
       engage2(w, u, best, weapon, salvo);
-      u.cool[weapon] = w.t + (wp.cls === "ashm" ? 20 * 60 : 90);
+      u.cool[weapon] = w.t + (wp.cls === "ashm" ? 20 * 60 : wp.cls === "torp" ? 8 * 60 : 90);
       if (wp.cls === "ashm" && kind === "air") goHome(w, u);
     }
   }
@@ -13578,9 +13638,11 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       }
       return;
     }
-    w.losses[u.side][k === "sea" ? "ships" : "sites"]++;
+    w.losses[u.side][k === "sea" || k === "sub" ? "ships" : "sites"]++;
+    if (u.type === "mcm") w.losses.minesweepers = (w.losses.minesweepers || 0) + 1;
+    if (k === "sub") w.stats.subsSunk[u.side] = (w.stats.subsSunk[u.side] || 0) + 1;
     if (u.side === "tw") {
-      if (!u.convoy && k === "sea") w.sunk.push(u.name);
+      if (!u.convoy && (k === "sea" || k === "sub")) w.sunk.push(u.name);
       note(w, `Perdimos ${u.name}.`, "alerta");
       emit(w, "perdida", u.name, u.id);
     } else {
@@ -13617,6 +13679,20 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     if (!u || u.dead) return;
     const air = platform(u).kind === "air";
     if (distKm(u, s.target) > SEEKER_KM[air ? "air" : "sea"] && distKm(u, s) > SEEKER_KM[air ? "air" : "sea"]) return;
+    if (wp.cls === "torp") {
+      const sub = platform(u).kind === "sub";
+      let hits2 = 0;
+      for (let i = 0; i < s.n; i++) if (w.rng() < wp.pk) hits2++;
+      if (!hits2) return;
+      u.hp -= hits2 * (sub ? 2 : wp.kg / 90);
+      if (u.side === "tw") note(w, `${u.name}: impacto de torpedo.`, "alerta");
+      else {
+        const tr = w.tracks.tw.get(u.id);
+        if (tr) note(w, `Explosión bajo el agua en ${tr.code}.`);
+      }
+      if (u.hp <= 0) sink(w, u, s.side);
+      return;
+    }
     if (air) {
       let lost = 0;
       for (let i = 0; i < s.n && lost < u.n; i++) if (w.rng() < wp.pk * (u.type === "j20" ? 0.5 : 1)) lost++;
@@ -13677,7 +13753,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
         arrive(w, s);
         s.n = 0;
       } else Object.assign(s, destination(s, s.hdg, step2));
-      if (!s.seen && s.side === "cn" && s.n > 0 && w.units.some((u) => u.side === "tw" && u.radar && distKm(u, s) < Math.min(platform(u).radarKm, horizonKm(u.alt || 3, altitude(s))))) {
+      if (!s.seen && s.side === "cn" && wp.cls !== "torp" && s.n > 0 && w.units.some((u) => u.side === "tw" && u.radar && distKm(u, s) < Math.min(platform(u).radarKm, horizonKm(u.alt || 3, altitude(s))))) {
         s.seen = true;
         if (wp.cls === "ashm" || wp.cls === "strike") {
           note(w, `Misiles entrantes: ${s.n} × ${wp.ballistic ? "balístico" : "crucero"}.`, "alerta");
@@ -13790,7 +13866,9 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   var newCampaign = () => ({ next: 1, gas: GAS_START, lostAir: {}, lostShips: [], sharing: 1, done: [] });
   var CONVOY = {
     m2: { n: 6, every: 2.2 * 3600, from: [[118.9, 20.9], [123.6, 22.6]], to: [[120.24, 22.55], [121.9, 24.55]] },
-    m3: { n: 5, every: 0, from: [[124.3, 24.9]], to: [[121.78, 25.2]] }
+    m3: { n: 5, every: 0, from: [[124.3, 24.9]], to: [[121.78, 25.2]] },
+    m4: { n: 5, every: 2 * 3600, from: [[123.8, 24], [119, 20.8]], to: [[121.9, 24.6], [120.24, 22.55]] },
+    m5: { n: 4, every: 3600, from: [[119.3, 21.6]], to: [[120.26, 22.58]] }
   };
   function setupMission(w, camp) {
     if (camp) {
@@ -13809,11 +13887,32 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       [[120, 22.4, "zuoying", "CG Kaohsiung"], [122.1, 24.3, "suao", "CG Yilan"]]
     )
       addUnit(w, "cga", "tw", { lon, lat }, { name, home, order: { kind: "patrulla", lon, lat, radius: 10 } });
+    if (w.mission === "m4") {
+      for (
+        const [type, lon, lat] of
+        /** @type {[string,number,number][]} */
+        [["yuan", 122.9, 24.4], ["yuan", 119.6, 21.6], ["shang", 122.6, 23.3]]
+      )
+        addUnit(w, type, "cn", { lon, lat }, { home: "ningbo", order: { kind: "patrulla", lon, lat, radius: 25 } });
+      for (
+        const [lon, lat, home, name] of
+        /** @type {[number,number,string,string][]} */
+        [[122.3, 24.2, "suao", "SS Hai Lung"], [120, 22, "zuoying", "SS Hai Hu"]]
+      )
+        addUnit(w, "hailung", "tw", { lon, lat }, { name, home, order: { kind: "patrulla", lon, lat, radius: 20 } });
+    }
+    if (w.mission === "m5") {
+      w.mines.push({ lon: 120.12, lat: 22.5, r: 14, density: 1, side: "cn" });
+      for (let i = 0; i < 4; i++) addUnit(w, "mcm", "tw", { lon: 120.23 + i % 2 * 0.02, lat: 22.6 - i * 0.015 }, { name: `Dragaminas ${i + 1}`, home: "zuoying" });
+      addUnit(w, "yuan", "cn", { lon: 119.6, lat: 22.1 }, { home: "ningbo", order: { kind: "patrulla", lon: 119.75, lat: 22.2, radius: 15 } });
+      addUnit(w, "hailung", "tw", { lon: 120.2, lat: 22 }, { name: "SS Hai Lung", home: "zuoying" });
+    }
     w.convoy = CONVOY[w.mission] ? { ...CONVOY[w.mission], sent: 0, arrived: 0, lost: 0, next: 0, ids: [] } : null;
   }
   function spawnMerchant(w) {
     const c = w.convoy, i = c.sent++;
     const from = c.from[i % c.from.length], to = c.to[i % c.to.length];
+    if (w.convoy.hold === void 0) w.convoy.hold = false;
     const off = w.mission === "m3" ? i * 0.04 : (w.rng() - 0.5) * 0.3;
     const u = addUnit(w, "carguero", "tw", { lon: from[0] + off, lat: from[1] - off / 2 }, { name: `Metanero ${i + 1}`, radar: false, convoy: true, held: 0 });
     moveTo(u, { lon: to[0], lat: to[1] });
@@ -13839,7 +13938,8 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
         c.arrived++;
         note(w, `${u.name} llegó a puerto.`, "politica");
         emit(w, "puerto", `${u.name} llegó`, u.id);
-      } else if (!u.order) moveTo(u, u.port);
+      } else if (c.hold && distKm(u, u.port) < 40 && distKm(u, u.port) > 24) u.order = null;
+      else if (!u.order) moveTo(u, u.port);
     }
   }
   function quarantine(w, dt) {
@@ -13870,6 +13970,11 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
   }
   function autopilot(w) {
     if (w.t % 120) return;
+    for (const s of w.units) {
+      if (s.side !== "cn" || platform(s).kind !== "sub" || s.dead) continue;
+      const prey = [...w.tracks.cn].filter(([, t]) => t.kind === "sea" && t.side === "tw" && w.t - t.seen < 1200 && distKm(s, t) < 60).sort((a, b) => (w.convoy?.ids.includes(a[0]) ? 0 : 1e3) + distKm(s, a[1]) - ((w.convoy?.ids.includes(b[0]) ? 0 : 1e3) + distKm(s, b[1])))[0];
+      if (prey) s.order = { kind: "seguir", target: prey[0] };
+    }
     const busy = /* @__PURE__ */ new Set();
     for (const u of w.units) if (u.side === "tw" && ["seguir", "escoltar"].includes(u.order?.kind)) busy.add(u.order.target);
     if (w.auto.qra) for (const tr of w.tracks.tw.values()) {
@@ -13885,10 +13990,18 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       }
     }
     for (const u of w.units) if (u.qra && u.order?.kind === "seguir" && (w.tracks.tw.get(u.order.target)?.level ?? 0) >= 2) goHome(w, u);
+    if (w.auto.asw) for (const [id2, tr] of w.tracks.tw) {
+      if (tr.kind !== "sub" || w.t - tr.seen > 1800 || busy.has(id2)) continue;
+      const near3 = w.units.filter((u) => u.side === "tw" && !u.convoy && (u.ammo.mk48 > 0 || u.ammo.mk46 > 0)).filter((u) => !["volver", "escoltar"].includes(u.order?.kind)).sort((a, b) => distKm(a, tr) - distKm(b, tr))[0];
+      if (near3 && distKm(near3, tr) < 150) {
+        shadow(near3, id2);
+        busy.add(id2);
+      }
+    }
     if (w.auto.escort && w.convoy) for (const id2 of w.convoy.ids) {
       if (busy.has(id2)) continue;
       const m = unitById(w, id2);
-      const free = w.units.filter((u) => u.side === "tw" && !u.convoy && platform(u).kind === "sea" && u.order?.kind !== "escoltar" && u.order?.kind !== "volver").sort((a, b) => distKm(a, m) - distKm(b, m))[0];
+      const free = w.units.filter((u) => u.side === "tw" && !u.convoy && u.type !== "mcm" && platform(u).kind === "sea" && u.order?.kind !== "escoltar" && u.order?.kind !== "volver").sort((a, b) => distKm(a, m) - distKm(b, m))[0];
       if (free) {
         escort(free, id2);
         busy.add(id2);
@@ -13921,6 +14034,11 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       ];
     } else if (w.mission === "m2") goals = [["Llegan 5 de 6 mercantes", c.arrived >= 5, `${c.arrived} llegaron, ${c.lost} desviados`], ["No perder buques", L.ships === 0, `${L.ships} perdidos`]];
     else if (w.mission === "m3") goals = [["Llegan 3 de 5 mercantes", c.arrived >= 3, `${c.arrived} llegaron, ${c.lost} hundidos`], ["Perder como mucho un buque de guerra", L.ships - c.lost <= 1, `${Math.max(0, L.ships - c.lost)} perdidos`]];
+    else if (w.mission === "m4") goals = [["Llegan 4 de 5 mercantes", c.arrived >= 4, `${c.arrived} llegaron, ${c.lost} hundidos`], ["Hundir al menos un submarino", (w.stats.subsSunk.cn || 0) >= 1, `${w.stats.subsSunk.cn || 0} hundidos`]];
+    else if (w.mission === "m5") {
+      const m = w.losses.minesweepers || 0;
+      goals = [["Entran 3 de 4 mercantes", c.arrived >= 3, `${c.arrived} entraron, ${c.lost} perdidos`], ["Perder como mucho un dragaminas", m <= 1, `${m} perdidos`]];
+    }
     return { passed: goals.every((g) => g[1]), goals };
   }
   function carryOver(camp, w) {
@@ -13939,6 +14057,26 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     next2.done.push(w.mission);
     next2.gas = Math.max(0, camp.gas - w.hours / 24 + (w.convoy?.arrived || 0) * GAS_PER_SHIP);
     return next2;
+  }
+
+  // src/sim/theater/mines.js
+  var HIT_PER_KM = 0.03;
+  var SWEEP_PER_HOUR = 0.04;
+  function runMines(w, dt) {
+    for (const f of w.mines) {
+      if (f.density <= 0) continue;
+      for (const u of w.units) {
+        if (u.dead || u.side === f.side || platform(u).kind !== "sea" || distKm(u, f) > f.r) continue;
+        const sweeper = u.type === "mcm";
+        if (sweeper) f.density = Math.max(0, f.density - SWEEP_PER_HOUR * dt / 3600);
+        const km = (sweeper ? 2 : u.kmh || 0) * dt / 3600;
+        if (w.rng() >= HIT_PER_KM * f.density * km * (sweeper ? 0.15 : 1)) continue;
+        u.hp -= 2;
+        f.density = Math.max(0, f.density - 0.03);
+        note(w, `¡Mina! ${u.name} ${u.hp > 0 ? "queda dañado" : "se hunde"}.`, "alerta");
+        if (u.hp <= 0) sink(w, u, f.side);
+      }
+    }
   }
 
   // src/sim/theater/engine.js
@@ -14047,10 +14185,13 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       runRed(w);
       runMissions(w);
       if (w.war) runCombat(w, STEP);
-      for (const u of w.units) if (!u.dead) {
+      for (const u of w.units) {
+        if (u.dead) continue;
+        if (platform(u).snorkel) u.snorkeling = (w.t + u.id * 3700) % (8 * 3600) < 40 * 60;
         move(w, u, STEP);
         burn(w, u, STEP);
       }
+      if (w.mines.length) runMines(w, STEP);
       updateTracks(w, "tw");
       updateTracks(w, "cn");
       updateIntel(w, STEP);
@@ -14173,6 +14314,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       } else ctx2.moveTo(x - 7, y), ctx2.lineTo(x, y - 7);
     } else if (side === "tw") {
       if (kind === "air") ctx2.arc(x, y + 2, 7, Math.PI, 0);
+      else if (kind === "sub") ctx2.arc(x, y - 2, 7, 0, Math.PI);
       else if (kind === "site") ctx2.rect(x - 5, y - 5, 10, 10);
       else ctx2.arc(x, y, 6.5, 0, 7);
     } else {
@@ -14218,6 +14360,13 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     for (let lat = Math.ceil(b.lat / step2) * step2; lat < a.lat; lat += step2) line(ctx2, P, [[a.lon, lat], [b.lon, lat]], COLORS.grid);
     land(ctx2, P, width, height, view);
     line(ctx2, P, MEDIAN_LINE, "#c9a05088", [8, 6]);
+    for (const f of w.mines) if (f.density > 0.02) {
+      ring(ctx2, P, f, f.r, `rgba(255,122,89,${0.35 + 0.6 * f.density})`, [3, 3]);
+      const [x, y] = P.xy(f.lon, f.lat);
+      ctx2.fillStyle = COLORS.cn;
+      ctx2.font = '10px "IBM Plex Mono",monospace';
+      if (f.r * P.k > 12) ctx2.fillText(`MINAS ${Math.round(f.density * 100)} %`, x - 28, y - f.r * P.k - 4);
+    }
     if (view.kmW > 2e3) for (const c of CHAINS) {
       line(ctx2, P, c.pts, c.n === "1ª" ? COLORS.amber : c.n === "2ª" ? "#c99bff" : "#8fb4ff", [5, 4], 1.4);
       const [x, y] = P.xy(...c.pts[1]);
@@ -14376,6 +14525,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       return { faces, len: 18 * s };
     }
     if (type === "misil") return { faces: [{ c: "#e8e4d0", p: [[5, 0, 0], [-4, -0.5, 0], [-4, 0.5, 0]] }, { c: "#c9c5b0", p: [[-2, 0, 0], [-4, -1.6, 0], [-4, 1.6, 0]] }], len: 9 };
+    if (p.kind === "sub") return { faces: [...hull(70, 9, "#3f4a4d").map((f) => ({ c: f.c, p: f.p.map(([x, y, z]) => [x, y, z * 0.35]) })), ...box2(-6, 6, -2, 2, 2, 11, "#4b585b")], len: 70 };
     if (p.kind === "site") return { faces: [...box2(-20, 20, -20, 20, 0, 14, "#77745c"), ...box2(-8, 8, -14, 14, 14, 34, GREY)], len: 40 };
     if (type === "carguero") return { faces: [...hull(220, 32, "#7d8a8c"), ...box2(-60, 60, -12, 12, 8, 20, "#8c5f45"), ...box2(-95, -75, -12, 12, 8, 34, "#cfd2c8")], len: 220 };
     if (type === "milicia") return { faces: [...hull(45, 9, "#6f6a58"), ...box2(-14, -2, -3, 3, 8, 16, "#b8b09a")], len: 45 };
@@ -14710,6 +14860,11 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     }
     if (d.cmd === "ataque") airStrike(Number(d.id));
     if (d.cmd === "mision") setPending({ kind: "mision", base: d.base, type: d.type, n: Number(d.n) });
+    if (d.cmd === "retener" && w.convoy) {
+      w.convoy.hold = !w.convoy.hold;
+      T.html = {};
+      return;
+    }
     if (d.cmd === "finmision") endMission(w, Number(d.id));
     if (d.cmd === "pedir") note(w, `Pedido a EE. UU.: ${askForSharing(w)}`, "politica");
     if (d.cmd === "investigar") {
@@ -14878,7 +15033,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     for (const [id2, tr] of w.tracks.tw) {
       if (distKm(focus, tr) > 90) continue;
       const real = unitById(w, id2);
-      const type = tr.level > 0 && real ? real.type : tr.kind === "air" ? "avion" : "milicia";
+      const type = tr.level > 0 && real ? real.type : tr.kind === "air" ? "avion" : tr.kind === "sub" ? "yuan" : "milicia";
       items.push({ type, lon: tr.lon, lat: tr.lat, alt: tr.kind === "air" ? real?.alt || 9e3 : 0, hdg: tr.hdg, kmh: tr.kmh, side: tr.side, label: tr.code });
     }
     for (const s of w.salvos) {
@@ -14910,7 +15065,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       ${site ? "" : row("Rumbo", `${Math.round(p.hdg)}°`) + row("Velocidad", `${Math.round(p.kmh)} km/h`) + row("Autonomía", `${hm(f.left)} de ${hm(f.total)}`) + row("Orden", orders[p.order?.kind] || "sin orden")}
       ${row("Radar", pl.radarKm ? p.radar ? '<b class="am">emitiendo</b>' : "apagado" : "no tiene")}${row("Armas", ammoText(p))}${w.war && pl.kind !== "air" ? row("Daño", p.hp >= (p.full_hp ?? (p.full_hp = p.hp)) ? "ninguno" : `<b class="cn">queda ${Math.round(100 * p.hp / p.full_hp)} %</b>`) : ""}</dl>
       <div class="th-grid">${site || p.convoy ? "" : btn("Mover", 'data-cmd="mover"', T.pending?.kind === "mover") + btn("Patrullar", 'data-cmd="patrulla"', T.pending?.kind === "patrulla") + btn("Seguir", 'data-cmd="seguir"', T.pending?.kind === "seguir") + (pl.kind === "sea" ? btn("Escoltar", 'data-cmd="escoltar"', T.pending?.kind === "escoltar") : "") + btn(pl.kind === "air" ? "A la base" : "A puerto", 'data-cmd="volver"')}${pl.radarKm && !p.convoy ? btn(p.radar ? "Apagar radar" : "Encender radar", 'data-cmd="radar"') : ""}</div>${p.convoy ? "<p>Mercante: sigue solo hacia puerto. Ponele una escolta.</p>" : ""}
-      <p class="th-dim">${conf(pl)} Con el radar encendido ves más, y ellos te oyen de más lejos.</p>`;
+      <p class="th-dim">${conf(pl)} ${pl.kind === "sub" ? "Cuanto más despacio va, más oye y menos se lo oye." : "Con el radar encendido ves más, y ellos te oyen de más lejos."}</p>`;
     }
     if (s.type === "base") {
       const rows = Object.entries(p.air).map(([type]) => {
@@ -14922,7 +15077,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     }
     if (s.type === "track") {
       const own2 = w.units.filter((u) => u.side === "tw" && platform(u).kind !== "site").sort((a, b) => distKm(a, p) - distKm(b, p))[0];
-      return `<h5 class="${p.side === "cn" ? "cn" : "unk"}">${p.code} · ${esc(p.label || (p.kind === "air" ? "aeronave" : "buque"))}</h5><p class="th-dim">${LEVELS[p.level]}</p><dl>
+      return `<h5 class="${p.side === "cn" ? "cn" : "unk"}">${p.code} · ${esc(p.label || (p.kind === "air" ? "aeronave" : p.kind === "sub" ? "submarino" : "buque"))}</h5><p class="th-dim">${LEVELS[p.level]}</p><dl>
       ${row("Último dato", w.t - p.seen < 60 ? "ahora" : `hace ${hm((w.t - p.seen) / 60)}`)}${row("Fuente", p.how)}${row("Error", `±${Math.max(1, Math.round(p.err))} km`)}${row("Rumbo", p.how === "escucha" ? "no se sabe" : `${Math.round(p.hdg)}°`)}${row("Velocidad", p.kmh == null ? "no se sabe" : `${Math.round(p.kmh)} km/h`)}
       ${own2 ? row("Propia más cercana", `${esc(own2.name.split(" (")[0])}: ${Math.round(distKm(own2, p))} km, ${Math.round(bearing(own2, p))}°`) : ""}</dl>
       ${w.war ? shooters(s.id, p) : ""}
@@ -14931,17 +15086,17 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     return `<h5 class="unk">Informe sin confirmar</h5><dl>${row("Fuente", SOURCES[p.src].name)}${row("Fiabilidad", `${p.grade} (${SOURCES[p.src].mil ? "militar" : "pública"})`)}${row("Antigüedad", hm((w.t - p.seenAt) / 60))}${row("Error", `±${p.err} km`)}</dl><p>${esc(p.text)}</p><div class="th-grid two">${btn("Comprobar", `data-cmd="investigar" data-id="${p.id}"`)}</div><p class="th-dim">Puede ser falso. Solo se sabe mirando.</p>`;
   }
   function shooters(id2, tr) {
-    const air = tr.kind === "air", out = [];
+    const surface = tr.kind === "sea", out = [];
     for (const u of T.w.units) {
       if (u.side !== "tw") continue;
       for (const [k, v] of Object.entries(u.ammo)) {
         const wp = WEAPONS[k];
-        if (v <= 0 || (air ? !["aam", "sam"].includes(wp.cls) : wp.cls !== "ashm") || distKm(u, tr) > wp.km) continue;
-        const n2 = Math.min(v, air ? 2 : 4);
+        if (v <= 0 || !canHit(wp, tr.kind) || distKm(u, tr) > wp.km) continue;
+        const n2 = Math.min(v, wp.cls === "ashm" ? 4 : 2);
         out.push(btn(`${esc(u.name.split(" (")[0])}: ${n2} ${wp.name}`, `data-cmd="disparar" data-unit="${u.id}" data-id="${id2}" data-weapon="${k}" data-n="${n2}"`));
       }
     }
-    return `<h5>Disparar</h5>${tr.side === "cn" ? "" : '<p class="cn">No está identificado: podría ser civil o neutral.</p>'}<div class="th-grid">${out.join("") || '<span class="th-dim">Nadie lo tiene a tiro.</span>'}${air ? "" : btn("Mandar ataque aéreo", `data-cmd="ataque" data-id="${id2}"`)}</div>`;
+    return `<h5>Disparar</h5>${tr.side === "cn" ? "" : '<p class="cn">No está identificado: podría ser civil o neutral.</p>'}<div class="th-grid">${out.join("") || '<span class="th-dim">Nadie lo tiene a tiro.</span>'}${surface ? btn("Mandar ataque aéreo", `data-cmd="ataque" data-id="${id2}"`) : ""}</div>`;
   }
   function report() {
     const w = T.w, L = w.losses, def = MISSIONS[w.mission];
@@ -14953,7 +15108,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       saveCamp();
       head = `<p><b class="${e.passed ? "ok" : "cn"}">${e.passed ? "Misión cumplida." : "Misión no cumplida."}</b></p>` + e.goals.map(([g, ok, now]) => `<div class="th-row"><span>${ok ? "✓" : "✗"} ${g}</span><span class="${ok ? "ok" : "cn"}">${now}</span></div>`).join("") + `<p>Reserva de gas: <b class="am">${T.camp.gas.toFixed(1)} días</b>. ${e.passed ? "" : "Podés reintentar; las pérdidas quedan."}</p>`;
       const next2 = Object.entries(MISSIONS).find(([, m]) => m.n === T.camp.next);
-      foot = (e.passed ? next2 ? `<button class="th-btn on" data-mode="${next2[0]}">Siguiente: ${next2[1].title}</button>` : '<span class="ok">Terminaste el primer acto.</span>' : `<button class="th-btn on" data-mode="${w.mission}">Reintentar</button>`) + `<button class="th-btn" id="thOk">Ver el mapa</button><button class="th-btn" id="thMenu">Menú</button>`;
+      foot = (e.passed ? next2 ? `<button class="th-btn on" data-mode="${next2[0]}">Siguiente: ${next2[1].title}</button>` : '<span class="ok">Terminaste lo que hay de la campaña.</span>' : `<button class="th-btn on" data-mode="${w.mission}">Reintentar</button>`) + `<button class="th-btn" id="thOk">Ver el mapa</button><button class="th-btn" id="thMenu">Menú</button>`;
     }
     q("#thModal").hidden = false;
     q("#thModal").innerHTML = `<div class="th-panel"><h4>Parte final</h4><div class="th-body">${head}<p class="th-dim">Celeste: Taiwán. Coral: China. Cifras reales, ya sin niebla de guerra.</p>
@@ -14973,7 +15128,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
       const bases = w.bases.filter((b) => b.side === "tw");
       const def = MISSIONS[w.mission];
       const goals = def ? `<h5>${def.title}</h5>` + evaluate(w).goals.map(([g, ok, now]) => `<div class="th-row"><span>${g}</span><span class="${ok ? "ok" : "am"}">${now}</span></div>`).join("") + `<p class="th-dim">Quedan ${hm(Math.max(0, w.hours * 60 - w.t / 60))}. Reserva de gas: ${T.camp.gas.toFixed(1)} días.</p>` : "";
-      const autos = `<h5>Que se maneje solo</h5><div class="th-grid two">${btn("Alerta de reacción", 'data-auto="qra" title="Salen cazas solos a identificar lo que cruza la línea media"', w.auto.qra)}${btn("Escolta automática", 'data-auto="escort" title="Cada mercante recibe el buque libre más cercano"', w.auto.escort)}</div>`;
+      const autos = `<h5>Que se maneje solo</h5><div class="th-grid two">${btn("Alerta de reacción", 'data-auto="qra" title="Salen cazas solos a identificar lo que cruza la línea media"', w.auto.qra)}${btn("Escolta automática", 'data-auto="escort" title="Cada mercante recibe el buque libre más cercano"', w.auto.escort)}${btn("Caza antisubmarina", 'data-auto="asw" title="El medio con torpedos más cercano va a cada contacto submarino"', w.auto.asw)}${w.mission === "m5" ? btn("Retener mercantes", 'data-cmd="retener" title="Esperan antes del campo minado"', w.convoy.hold) : ""}</div>`;
       return goals + autos + `<h5>Patrullas</h5><p class="th-dim">Una patrulla fija releva sola mientras la base tenga aviones y combustible.</p>` + w.missions.map((m) => `<div class="th-row"><b>${esc(m.name)}</b><span class="${m.failed ? "cn" : "ok"}">${m.failed ? "descubierta" : "en marcha"}</span></div><div class="th-row"><span class="th-dim">${PLATFORMS[m.type].name} ×${m.n} desde ${esc(baseById(w, m.baseId).name)}</span>${btn("Terminar", `data-cmd="finmision" data-id="${m.id}"`)}</div>`).join("") + "<h5>Bases y puertos</h5>" + bases.map((b) => `<div class="th-row"><button class="th-link" data-sel="base:${b.id}">${esc(b.name)}</button><span>${b.port ? "puerto" : `${b.fuel} salidas`}</span></div>`).join("") + "<h5>Guardia</h5><dl>" + row("Cruces de la línea media", w.stats.intrusions) + row("Contactos chinos identificados", w.stats.identified) + row("Salidas voladas", w.stats.sorties) + row("Informes confirmados / falsos", `${w.stats.reportsTrue} / ${w.stats.reportsFalse}`) + "</dl>";
     }
     return `<h5>Estados Unidos</h5><p>Intercambio actual: <b class="am">nivel ${w.us.sharing} de 3</b>.<br>${SHARING[w.us.sharing]}</p><div class="th-grid two">${btn("Pedir más datos", 'data-cmd="pedir"')}</div>
@@ -14997,7 +15152,7 @@ void main(){v=c;gl_Position=m*vec4(p.x,p.y,p.z*z,1.0);}`;
     q("#thModal").hidden = false;
     q("#thModal").innerHTML = `<div class="th-panel"><h4>Estrecho 2027 · escenario ficticio</h4><div class="th-body">
     <p>Mandás las fuerzas de Taiwán. Tocá una <b>base</b> (triángulo) para despegar o armar patrullas, una <b>unidad</b> para darle órdenes y, en combate, un <b>contacto</b> para dispararle. Espacio pausa.</p>
-    <h5>Primer acto · reserva de gas ${c.gas.toFixed(1)} días</h5>${Object.entries(MISSIONS).map(card).join("")}
+    <h5>Zona gris y bloqueo · reserva de gas ${c.gas.toFixed(1)} días</h5>${Object.entries(MISSIONS).map(card).join("")}
     <h5>Práctica libre</h5><div class="th-grid two"><button class="th-btn" data-mode="gris">${FREE.gris.title}</button><button class="th-btn" data-mode="guerra">${FREE.guerra.title}</button></div>
     <button class="th-btn" id="thReset">Empezar la campaña de cero</button>
     <p class="th-dim">Cantidades simplificadas. Muchos alcances y todas las probabilidades de impacto son estimaciones. La campaña se guarda; una misión a medias, no.</p></div></div>`;

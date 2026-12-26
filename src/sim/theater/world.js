@@ -16,7 +16,8 @@ export function createWorld(seed = 1, mode = 'gris') {
   const rng = seeded(seed), def = MISSIONS[mode] || FREE[mode] || FREE.gris;
   const w = {
     seed, rng, t: 0, nextId: 1,
-    mission: mode, n: def.n, hours: def.hours, war: def.war, rules: { raids: def.raids, strikes: def.strikes, bombers: def.bombers }, over: false,
+    mission: mode, n: def.n, hours: def.hours, war: def.war, rules: { raids: def.raids, strikes: def.strikes, bombers: def.bombers, surface: def.surface !== false },
+    /** @type {any[]} campos minados */ mines: [], over: false,
     /** automatismos que activa el jugador */ auto: { qra: false, escort: false },
     /** @type {any} */ convoy: null, /** @type {string[]} */ sunk: [], /** @type {any[]} */ startAir: [],
     /** armas: 'restringidas' = solo con orden; la defensa contra misiles siempre actúa */
@@ -34,11 +35,11 @@ export function createWorld(seed = 1, mode = 'gris') {
     /** @type {any[]} */ events: [],
     // intención de EE. UU.: oculta para el jugador, fija desde la semilla
     us: { intent: ['entra', 'duda', 'no'][Math.floor(rng() * 3)], sharing: 1, asked: 0, nextSignal: 40 * 60, seen: 0 },
-    stats: { intrusions: 0, intrudersId: 0, crashed: 0, identified: 0, sorties: 0, reportsTrue: 0, reportsFalse: 0 },
+    stats: { subsSunk: {}, intrusions: 0, intrudersId: 0, crashed: 0, identified: 0, sorties: 0, reportsTrue: 0, reportsFalse: 0 },
   };
   for (const s of SITES) addUnit(w, s.type, s.side, s, { name: s.name });
   // los buques ya están de ronda alrededor de donde empiezan
-  for (const s of SHIPS) addUnit(w, s.type, s.side, s, { name: s.name, home: s.home, hdg: Math.floor(rng() * 360), order: { kind: 'patrulla', lon: s.lon, lat: s.lat, radius: 15 } });
+  for (const s of SHIPS.filter(s => s.side === 'tw' || def.surface !== false)) addUnit(w, s.type, s.side, s, { name: s.name, home: s.home, hdg: Math.floor(rng() * 360), order: { kind: 'patrulla', lon: s.lon, lat: s.lat, radius: 15 } });
   return w;
 }
 

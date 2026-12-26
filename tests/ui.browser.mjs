@@ -304,7 +304,12 @@ try {
   await page.click('[data-rate="1800"]');
   await page.waitForFunction(() => window.__dbg.theater.T.w.over, null, { timeout: 90000 });
   assert.match(await page.locator('#thModal').innerText(), /Misión (no )?cumplida/);
-  await page.click('#thMenu'); await page.click('[data-mode="guerra"]');
+  await page.evaluate(() => { const T = window.__dbg.theater.T; T.camp.next = 5; });
+  for (const m of ['m4', 'm5']) {
+    await page.locator('#thNew').dispatchEvent('click'); await page.click(`[data-mode="${m}"]`); await page.click('[data-rate="1800"]');
+    await page.waitForFunction(() => window.__dbg.theater.T.w.t > 3 * 3600 || window.__dbg.theater.T.w.over, null, { timeout: 90000 });
+  }
+  await page.locator('#thNew').dispatchEvent('click'); await page.click('[data-mode="guerra"]');
   await page.uncheck('#thAuto').catch(() => {}); await page.click('[data-rate="1800"]');
   await page.waitForFunction(() => window.__dbg.theater.T.w.over, null, { timeout: 90000 });
   assert.match(await page.locator('#thModal').innerText(), /Parte final/i);

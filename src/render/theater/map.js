@@ -66,7 +66,7 @@ function symbol(ctx, x, y, side, kind, hdg, selected) {
   const c = side === 'tw' ? COLORS.tw : side === 'cn' ? COLORS.cn : side === 'nt' ? COLORS.nt : COLORS.unk;
   ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 1.6; ctx.beginPath();
   if (side === 'cn') { ctx.moveTo(x, y - 7); ctx.lineTo(x + 7, y); if (kind !== 'air') { ctx.lineTo(x, y + 7); ctx.lineTo(x - 7, y); ctx.closePath(); } else ctx.moveTo(x - 7, y), ctx.lineTo(x, y - 7); }
-  else if (side === 'tw') { if (kind === 'air') ctx.arc(x, y + 2, 7, Math.PI, 0); else if (kind === 'site') ctx.rect(x - 5, y - 5, 10, 10); else ctx.arc(x, y, 6.5, 0, 7); }
+  else if (side === 'tw') { if (kind === 'air') ctx.arc(x, y + 2, 7, Math.PI, 0); else if (kind === 'sub') ctx.arc(x, y - 2, 7, 0, Math.PI); else if (kind === 'site') ctx.rect(x - 5, y - 5, 10, 10); else ctx.arc(x, y, 6.5, 0, 7); }
   else { if (kind === 'air') { ctx.moveTo(x - 6, y + 3); ctx.lineTo(x - 6, y - 5); ctx.lineTo(x + 6, y - 5); ctx.lineTo(x + 6, y + 3); } else ctx.rect(x - 6, y - 6, 12, 12); }
   ctx.stroke(); ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
   if (hdg !== null && hdg !== undefined && kind !== 'site') { const a = hdg * Math.PI / 180; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(a) * 15, y - Math.cos(a) * 15); ctx.stroke(); }
@@ -92,6 +92,10 @@ export function drawMap(ctx, width, height, w, view, ui) {
   for (let lat = Math.ceil(b.lat / step) * step; lat < a.lat; lat += step) line(ctx, P, [[a.lon, lat], [b.lon, lat]], COLORS.grid);
   land(ctx, P, width, height, view);
   line(ctx, P, MEDIAN_LINE, '#c9a05088', [8, 6]);
+  for (const f of w.mines) if (f.density > 0.02) {
+    ring(ctx, P, f, f.r, `rgba(255,122,89,${0.35 + 0.6 * f.density})`, [3, 3]);
+    const [x, y] = P.xy(f.lon, f.lat); ctx.fillStyle = COLORS.cn; ctx.font = '10px "IBM Plex Mono",monospace'; if (f.r * P.k > 12) ctx.fillText(`MINAS ${Math.round(f.density * 100)} %`, x - 28, y - f.r * P.k - 4);
+  }
   if (view.kmW > 2000) for (const c of CHAINS) { line(ctx, P, c.pts, c.n === '1ª' ? COLORS.amber : c.n === '2ª' ? '#c99bff' : '#8fb4ff', [5, 4], 1.4); const [x, y] = P.xy(...c.pts[1]); ctx.fillStyle = COLORS.amber; ctx.font = '600 11px "IBM Plex Mono",monospace'; ctx.fillText(c.n, x + 5, y); }
 
   ctx.font = '10px "IBM Plex Mono",monospace';

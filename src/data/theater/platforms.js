@@ -5,8 +5,8 @@
 // 'est' = estimación del juego. Casi ningún alcance de radar está publicado: son 'est' salvo aviso.
 const W = 'https://en.wikipedia.org/wiki/';
 
-/** @typedef {{name:string, kind:'air'|'sea'|'site', role:string, kmh:number, max:number, h:number,
- *  radarKm:number, rcs:number, alt:number, esm?:boolean, conf:Record<string,'pub'|'res'|'est'>, url?:string}} Platform */
+/** @typedef {{name:string, kind:'air'|'sea'|'sub'|'site', role:string, kmh:number, max:number, h:number,
+ *  radarKm:number, rcs:number, alt:number, esm?:boolean, sonarKm?:number, noise?:number, snorkel?:boolean, conf:Record<string,'pub'|'res'|'est'>, url?:string}} Platform */
 
 /** @type {Record<string, Platform>} */
 export const PLATFORMS = {
@@ -14,9 +14,9 @@ export const PLATFORMS = {
   f16v:  { name: 'F-16V', kind: 'air', role: 'caza', kmh: 900, max: 2100, h: 2, radarKm: 150, rcs: 3, alt: 9000, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est' }, url: W + 'General_Dynamics_F-16_Fighting_Falcon' },
   fck1:  { name: 'F-CK-1 Ching-kuo', kind: 'air', role: 'caza', kmh: 850, max: 2220, h: 1.3, radarKm: 57, rcs: 4, alt: 9000, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'pub' }, url: W + 'AIDC_F-CK-1_Ching-kuo' },
   e2k:   { name: 'E-2K Hawkeye', kind: 'air', role: 'alerta temprana', kmh: 474, max: 650, h: 6, radarKm: 450, rcs: 25, alt: 8500, esm: true, conf: { kmh: 'res', max: 'res', h: 'res', radarKm: 'est' }, url: W + 'Northrop_Grumman_E-2_Hawkeye' },
-  p3c:   { name: 'P-3C Orion', kind: 'air', role: 'patrulla marítima', kmh: 607, max: 761, h: 12, radarKm: 300, rcs: 40, alt: 6000, esm: true, conf: { kmh: 'res', max: 'pub', h: 'res', radarKm: 'est' }, url: W + 'Lockheed_P-3_Orion' },
-  kidd:  { name: 'Destructor clase Kee Lung', kind: 'sea', role: 'destructor', kmh: 37, max: 61, h: 12, radarKm: 370, rcs: 5000, alt: 30, esm: true, conf: { kmh: 'pub', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Kidd-class_destroyer' },
-  kang:  { name: 'Fragata clase Kang Ding', kind: 'sea', role: 'fragata', kmh: 28, max: 46, h: 12, radarKm: 180, rcs: 1500, alt: 25, esm: true, conf: { kmh: 'pub', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Kang_Ding-class_frigate' },
+  p3c:   { name: 'P-3C Orion', kind: 'air', role: 'patrulla marítima', kmh: 607, max: 761, h: 12, radarKm: 300, rcs: 40, alt: 6000, esm: true, sonarKm: 16, conf: { kmh: 'res', max: 'pub', h: 'res', radarKm: 'est' }, url: W + 'Lockheed_P-3_Orion' },
+  kidd:  { name: 'Destructor clase Kee Lung', kind: 'sea', role: 'destructor', kmh: 37, max: 61, h: 12, radarKm: 370, rcs: 5000, alt: 30, esm: true, sonarKm: 9, conf: { kmh: 'pub', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Kidd-class_destroyer' },
+  kang:  { name: 'Fragata clase Kang Ding', kind: 'sea', role: 'fragata', kmh: 28, max: 46, h: 12, radarKm: 180, rcs: 1500, alt: 25, esm: true, sonarKm: 8, conf: { kmh: 'pub', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Kang_Ding-class_frigate' },
   tuo:   { name: 'Corbeta clase Tuo Chiang', kind: 'sea', role: 'corbeta', kmh: 37, max: 74, h: 4, radarKm: 80, rcs: 200, alt: 12, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Tuo_Chiang-class_corvette' },
   radarTW: { name: 'Radar de vigilancia en montaña', kind: 'site', role: 'radar terrestre', kmh: 0, max: 0, h: 0, radarKm: 450, rcs: 100, alt: 2500, esm: true, conf: { radarKm: 'est' } },
   // --- China ---
@@ -25,10 +25,10 @@ export const PLATFORMS = {
   j20:   { name: 'J-20', kind: 'air', role: 'caza furtivo', kmh: 950, max: 2100, h: 3.5, radarKm: 200, rcs: 0.05, alt: 11000, conf: { kmh: 'est', max: 'res', h: 'est', radarKm: 'est', rcs: 'est' }, url: W + 'Chengdu_J-20' },
   kj500: { name: 'KJ-500', kind: 'air', role: 'alerta temprana', kmh: 480, max: 550, h: 12, radarKm: 470, rcs: 40, alt: 9000, esm: true, conf: { kmh: 'est', max: 'pub', h: 'pub', radarKm: 'pub' }, url: W + 'Shaanxi_KJ-500' },
   h6:    { name: 'Bombardero H-6', kind: 'air', role: 'bombardero', kmh: 768, max: 1050, h: 7, radarKm: 150, rcs: 60, alt: 10000, conf: { kmh: 'res', max: 'res', h: 'est', radarKm: 'est' }, url: W + 'Xian_H-6' },
-  y8:    { name: 'KQ-200 (Y-8 antisubmarino)', kind: 'air', role: 'patrulla marítima', kmh: 550, max: 660, h: 10, radarKm: 300, rcs: 50, alt: 5000, esm: true, conf: { kmh: 'pub', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Shaanxi_Y-8' },
-  t055:  { name: 'Destructor Tipo 055', kind: 'sea', role: 'destructor', kmh: 33, max: 56, h: 20, radarKm: 400, rcs: 3000, alt: 35, esm: true, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Type_055_destroyer' },
-  t052d: { name: 'Destructor Tipo 052D', kind: 'sea', role: 'destructor', kmh: 33, max: 56, h: 15, radarKm: 350, rcs: 4000, alt: 30, esm: true, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Type_052D_destroyer' },
-  t054a: { name: 'Fragata Tipo 054A', kind: 'sea', role: 'fragata', kmh: 33, max: 50, h: 12, radarKm: 250, rcs: 2000, alt: 25, esm: true, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Type_054A_frigate' },
+  y8:    { name: 'KQ-200 (Y-8 antisubmarino)', kind: 'air', role: 'patrulla marítima', kmh: 550, max: 660, h: 10, radarKm: 300, rcs: 50, alt: 5000, esm: true, sonarKm: 12, conf: { kmh: 'pub', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Shaanxi_Y-8' },
+  t055:  { name: 'Destructor Tipo 055', kind: 'sea', role: 'destructor', kmh: 33, max: 56, h: 20, radarKm: 400, rcs: 3000, alt: 35, esm: true, sonarKm: 12, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Type_055_destroyer' },
+  t052d: { name: 'Destructor Tipo 052D', kind: 'sea', role: 'destructor', kmh: 33, max: 56, h: 15, radarKm: 350, rcs: 4000, alt: 30, esm: true, sonarKm: 11, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Type_052D_destroyer' },
+  t054a: { name: 'Fragata Tipo 054A', kind: 'sea', role: 'fragata', kmh: 33, max: 50, h: 12, radarKm: 250, rcs: 2000, alt: 25, esm: true, sonarKm: 10, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Type_054A_frigate' },
   ccg:   { name: 'Guardacostas chino', kind: 'sea', role: 'guardacostas', kmh: 28, max: 40, h: 30, radarKm: 60, rcs: 1500, alt: 20, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est' } },
   cga: { name: 'Guardacostas de Taiwán', kind: 'sea', role: 'guardacostas', kmh: 33, max: 44, h: 20, radarKm: 60, rcs: 1200, alt: 18, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est' } },
   milicia: { name: 'Pesquero de la milicia marítima', kind: 'sea', role: 'pesquero', kmh: 18, max: 25, h: 15, radarKm: 30, rcs: 100, alt: 10, conf: { kmh: 'est', max: 'est', h: 'est' } },
@@ -36,6 +36,11 @@ export const PLATFORMS = {
   samTW: { name: 'Batería antiaérea (Patriot y Tien Kung)', kind: 'site', role: 'antiaérea', kmh: 0, max: 0, h: 0, radarKm: 170, rcs: 100, alt: 100, conf: { radarKm: 'est' } },
   samCN: { name: 'Batería antiaérea HQ-9', kind: 'site', role: 'antiaérea', kmh: 0, max: 0, h: 0, radarKm: 200, rcs: 100, alt: 200, conf: { radarKm: 'est' } },
   costaTW: { name: 'Batería costera antibuque', kind: 'site', role: 'antibuque', kmh: 0, max: 0, h: 0, radarKm: 60, rcs: 50, alt: 200, conf: { radarKm: 'est' } },
+  // --- Submarinos (sonarKm = contra un blanco de ruido 1; noise = ruido propio navegando despacio) ---
+  hailung: { name: 'Submarino clase Hai Lung', kind: 'sub', role: 'submarino diésel', kmh: 15, max: 37, h: 40, radarKm: 0, rcs: 1, alt: 0, sonarKm: 30, noise: 0.5, snorkel: true, conf: { kmh: 'est', max: 'pub', h: 'est', sonarKm: 'est', noise: 'est' }, url: W + 'Hai_Lung-class_submarine' },
+  yuan: { name: 'Submarino Tipo 039A (Yuan)', kind: 'sub', role: 'submarino diésel', kmh: 15, max: 37, h: 40, radarKm: 0, rcs: 1, alt: 0, sonarKm: 30, noise: 0.45, snorkel: true, conf: { kmh: 'est', max: 'res', h: 'est', sonarKm: 'est', noise: 'est' }, url: W + 'Type_039A/B/C_submarine' },
+  shang: { name: 'Submarino nuclear Tipo 093 (Shang)', kind: 'sub', role: 'submarino nuclear', kmh: 25, max: 55, h: 80, radarKm: 0, rcs: 1, alt: 0, sonarKm: 35, noise: 1, conf: { kmh: 'est', max: 'pub', h: 'est', sonarKm: 'est', noise: 'est' }, url: W + 'Type_093_submarine' },
+  mcm: { name: 'Dragaminas', kind: 'sea', role: 'dragaminas', kmh: 22, max: 28, h: 8, radarKm: 40, rcs: 500, alt: 12, sonarKm: 2, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est' } },
   // --- Civiles (tráfico neutral: hay que distinguirlos) ---
   avion: { name: 'Avión de pasajeros', kind: 'air', role: 'civil', kmh: 850, max: 900, h: 8, radarKm: 0, rcs: 50, alt: 11000, conf: { kmh: 'est' } },
   carguero: { name: 'Buque mercante', kind: 'sea', role: 'civil', kmh: 26, max: 40, h: 40, radarKm: 25, rcs: 8000, alt: 25, conf: { kmh: 'est' } },

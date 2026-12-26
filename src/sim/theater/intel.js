@@ -30,9 +30,9 @@ export function updateIntel(w, dt) {
 
 function makeReport(w, key) {
   const s = SOURCES[key];
-  const enemy = w.units.filter(u => u.side === 'cn' && !u.dead && platform(u).kind !== 'site'
+  const enemy = w.units.filter(u => u.side === 'cn' && !u.dead && platform(u).kind !== 'site' && (platform(u).kind !== 'sub' || key === 'aliado')
     && (key !== 'sigint' || u.radar) && (key !== 'sat' || platform(u).kind === 'sea')
-    && (key !== 'aliado' || w.us.sharing >= 3 || platform(u).kind === 'sea' || ['alerta temprana', 'bombardero'].includes(platform(u).role)));
+    && (key !== 'aliado' || w.us.sharing >= 3 || ['sea', 'sub'].includes(platform(u).kind) || ['alerta temprana', 'bombardero'].includes(platform(u).role)));
   if (!enemy.length) return;
   const truth = w.rng() < s.truth, ref = pick(w, enemy);
   const delay = between(w, s.delay) * 60 * (key === 'aliado' && w.us.sharing === 1 ? 4 : 1);

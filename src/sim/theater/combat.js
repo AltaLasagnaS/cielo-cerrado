@@ -7,7 +7,9 @@ import { WEAPONS, CIWS, SOFT_KILL } from '../../data/theater/weapons.js';
 import { platform, unitById, baseById, note, emit } from './world.js';
 import { goHome } from './orders.js';
 
-const SEEKER_KM = { sea: 15, air: 40 };
+const SEEKER_KM = { sea: 15, air: 40, sub: 6 };
+/** ¿Sirve el arma contra esa clase de contacto? */
+export const canHit = (wp, kind) => wp.cls === 'torp' ? wp.vs.includes(kind) : wp.cls === 'ashm' ? kind === 'sea' : ['aam', 'sam'].includes(wp.cls) && kind === 'air';
 
 /** Lanza n armas. target: {kind:'unit'|'base', id, lon, lat} */
 export function fire(w, { side, from, weapon, n, target }) {
@@ -19,7 +21,7 @@ export function fire(w, { side, from, weapon, n, target }) {
   return s;
 }
 
-const altitude = s => { const wp = WEAPONS[s.weapon]; return wp.ballistic ? 40000 : wp.cls === 'aam' || wp.cls === 'sam' ? 8000 : 30; };
+const altitude = s => { const wp = WEAPONS[s.weapon]; return wp.cls === 'torp' ? 0 : wp.ballistic ? 40000 : wp.cls === 'aam' || wp.cls === 'sam' ? 8000 : 30; };
 const inFlight = (w, side, targetId, cls) => w.salvos.some(s => s.side === side && s.target.id === targetId && (!cls || WEAPONS[s.weapon].cls === cls));
 const hostile = (tr, side) => tr.side === (side === 'tw' ? 'cn' : 'tw');
 
@@ -31,6 +33,7 @@ export function engage(w, u, trackId, weapon, n) {
   if (!(u.ammo[weapon] > 0)) return 'No queda munición.';
   if (distKm(u, tr) > wp.km) return 'Fuera de alcance.';
   if (wp.cls === 'sam' && !u.radar) return 'Con el radar apagado no puede guiar.';
+  if (!canHit(wp, tr.kind)) return 'Esa arma no sirve contra ese contacto.';
   const k = Math.min(n, u.ammo[weapon]);
   u.ammo[weapon] -= k;
   fire(w, { side: u.side, from: u, weapon, n: k, target: { kind: 'unit', id: trackId, lon: tr.lon, lat: tr.lat } });
@@ -49,17 +52,17 @@ function autoEngage(w, u) {
     const wantAir = wp.cls === 'aam' || wp.cls === 'sam';
     // la antiaérea guarda parte del cargador para los misiles que vengan
     if (wp.cls === 'sam' && left <= (u.full?.[weapon] ?? left) * 0.4) continue;
-    let best = null, bd = wp.km * (wp.cls === 'sam' ? 0.7 : 0.85);
+    let best = null, bd = wp.km * (wp.cls === 'sam' ? 0.7 : wp.cls === 'torp' ? 0.95 : 0.85);
     for (const [id, tr] of w.tracks[u.side]) {
-      if (!hostile(tr, u.side) || (tr.kind === 'air') !== wantAir || w.t - tr.seen > (wantAir ? 30 : 900)) continue;
+      if (!hostile(tr, u.side) || !canHit(wp, tr.kind) || w.t - tr.seen > (wantAir ? 30 : tr.kind === 'sub' ? 300 : 900)) continue;
       if (inFlight(w, u.side, id, wp.cls)) continue;
       const d = distKm(u, tr);
       if (d < bd) { bd = d; best = id; }
     }
     if (best === null) continue;
-    const salvo = wp.cls === 'ashm' ? (kind === 'air' ? left : Math.min(left, 4)) : 2 * Math.min(2, unitById(w, best)?.n || 1);
+    const salvo = wp.cls === 'torp' ? (kind === 'air' ? 1 : 2) : wp.cls === 'ashm' ? (kind === 'air' ? left : Math.min(left, 4)) : 2 * Math.min(2, unitById(w, best)?.n || 1);
     engage(w, u, best, weapon, salvo);
-    u.cool[weapon] = w.t + (wp.cls === 'ashm' ? 20 * 60 : 90);
+    u.cool[weapon] = w.t + (wp.cls === 'ashm' ? 20 * 60 : wp.cls === 'torp' ? 8 * 60 : 90);
     if (wp.cls === 'ashm' && kind === 'air') goHome(w, u);
   }
 }
@@ -89,12 +92,14 @@ function intercept(w, s) {
   }
 }
 
-function sink(w, u, by) {
+export function sink(w, u, by) {
   u.dead = true;
   const k = platform(u).kind;
   if (u.side === 'nt') { w.losses.civil++; note(w, `Se hundió o derribó un objetivo CIVIL (${platform(u).name}). Las consecuencias políticas son graves.`, 'alerta'); emit(w, 'perdida', 'Víctima civil', u.id); if (by === 'tw' && w.us.intent !== 'no') { w.us.intent = w.us.intent === 'entra' ? 'duda' : 'no'; } return; }
-  w.losses[u.side][k === 'sea' ? 'ships' : 'sites']++;
-  if (u.side === 'tw') { if (!u.convoy && k === 'sea') w.sunk.push(u.name); note(w, `Perdimos ${u.name}.`, 'alerta'); emit(w, 'perdida', u.name, u.id); }
+  w.losses[u.side][k === 'sea' || k === 'sub' ? 'ships' : 'sites']++;
+  if (u.type === 'mcm') w.losses.minesweepers = (w.losses.minesweepers || 0) + 1;
+  if (k === 'sub') w.stats.subsSunk[u.side] = (w.stats.subsSunk[u.side] || 0) + 1;
+  if (u.side === 'tw') { if (!u.convoy && (k === 'sea' || k === 'sub')) w.sunk.push(u.name); note(w, `Perdimos ${u.name}.`, 'alerta'); emit(w, 'perdida', u.name, u.id); }
   else {
     const tr = w.tracks.tw.get(u.id);
     if (tr) note(w, w.t - tr.seen < 300 ? `${tr.code} destruido, confirmado.` : `Se pierde ${tr.code} tras los impactos (sin confirmar).`, 'alerta');
@@ -125,6 +130,16 @@ function arrive(w, s) {
   if (!u || u.dead) return;
   const air = platform(u).kind === 'air';
   if (distKm(u, s.target) > SEEKER_KM[air ? 'air' : 'sea'] && distKm(u, s) > SEEKER_KM[air ? 'air' : 'sea']) return;
+  if (wp.cls === 'torp') {
+    const sub = platform(u).kind === 'sub';
+    let hits = 0; for (let i = 0; i < s.n; i++) if (w.rng() < wp.pk) hits++;
+    if (!hits) return;
+    u.hp -= hits * (sub ? 2 : wp.kg / 90);
+    if (u.side === 'tw') note(w, `${u.name}: impacto de torpedo.`, 'alerta');
+    else { const tr = w.tracks.tw.get(u.id); if (tr) note(w, `Explosión bajo el agua en ${tr.code}.`); }
+    if (u.hp <= 0) sink(w, u, s.side);
+    return;
+  }
   if (air) {
     let lost = 0;
     for (let i = 0; i < s.n && lost < u.n; i++) if (w.rng() < wp.pk * (u.type === 'j20' ? 0.5 : 1)) lost++;
@@ -167,7 +182,7 @@ export function runCombat(w, dt) {
     if (d <= step) { s.lon = s.target.lon; s.lat = s.target.lat; arrive(w, s); s.n = 0; }
     else Object.assign(s, destination(s, s.hdg, step));
     // se ven venir cuando algún radar propio los tiene en el horizonte
-    if (!s.seen && s.side === 'cn' && s.n > 0 && w.units.some(u => u.side === 'tw' && u.radar && distKm(u, s) < Math.min(platform(u).radarKm, horizonKm(u.alt || 3, altitude(s))))) {
+    if (!s.seen && s.side === 'cn' && wp.cls !== 'torp' && s.n > 0 && w.units.some(u => u.side === 'tw' && u.radar && distKm(u, s) < Math.min(platform(u).radarKm, horizonKm(u.alt || 3, altitude(s))))) {
       s.seen = true;
       if (wp.cls === 'ashm' || wp.cls === 'strike') { note(w, `Misiles entrantes: ${s.n} × ${wp.ballistic ? 'balístico' : 'crucero'}.`, 'alerta'); emit(w, 'misiles', 'Misiles entrantes', s.id); }
     }

@@ -87,7 +87,8 @@ export function steer(w, u) {
     const tr = w.tracks[u.side]?.get(o.target);
     if (!tr) { note(w, `${u.name} perdió el contacto que seguía.`, 'alerta'); u.order = null; if (platform(u).kind === 'air') goHome(w, u); return null; }
     // no se pega: un buque mantiene 4 km, un avión 8 km
-    return distKm(u, tr) < (platform(u).kind === 'air' ? 8 : 4) ? null : bearing(u, tr);
+    const near = tr.kind === 'sub' ? (platform(u).kind === 'air' ? 3 : 6) : platform(u).kind === 'air' ? 8 : 4;
+    return distKm(u, tr) < near ? null : bearing(u, tr);
   }
   if (o.kind === 'escoltar') {
     const t = unitById(w, o.target);

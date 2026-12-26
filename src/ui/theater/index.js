@@ -6,7 +6,7 @@ import { MISSIONS, FREE } from '../../data/theater/missions.js';
 import { clockText, platform, unitById, baseById, note } from '../../sim/theater/world.js';
 import { moveTo, patrol, shadow, escort, strike, goHome, launch, available, addPatrolMission, endMission, fuelState } from '../../sim/theater/orders.js';
 import { askForSharing } from '../../sim/theater/intel.js';
-import { engage } from '../../sim/theater/combat.js';
+import { engage, canHit } from '../../sim/theater/combat.js';
 import { WEAPONS, LOADS } from '../../data/theater/weapons.js';
 import { LEVELS } from '../../sim/theater/sensors.js';
 import { PLATFORMS } from '../../data/theater/platforms.js';
@@ -108,6 +108,7 @@ function onClick(e) {
   if (d.cmd === 'disparar') { const s = unitById(w, Number(d.unit)); if (s) { const err = engage(w, s, Number(d.id), d.weapon, Number(d.n)); if (err) note(w, err, 'alerta'); } }
   if (d.cmd === 'ataque') airStrike(Number(d.id));
   if (d.cmd === 'mision') setPending({ kind: 'mision', base: d.base, type: d.type, n: Number(d.n) });
+  if (d.cmd === 'retener' && w.convoy) { w.convoy.hold = !w.convoy.hold; T.html = {}; return; }
   if (d.cmd === 'finmision') endMission(w, Number(d.id));
   if (d.cmd === 'pedir') note(w, `Pedido a EE. UU.: ${askForSharing(w)}`, 'politica');
   if (d.cmd === 'investigar') { const r = w.reports.find(x => x.id === Number(d.id)); if (r) investigate(r); }
@@ -214,7 +215,7 @@ function drawAll() {
   for (const [id, tr] of w.tracks.tw) {
     if (distKm(focus, tr) > 90) continue;
     const real = unitById(w, id);
-    const type = tr.level > 0 && real ? real.type : tr.kind === 'air' ? 'avion' : 'milicia';
+    const type = tr.level > 0 && real ? real.type : tr.kind === 'air' ? 'avion' : tr.kind === 'sub' ? 'yuan' : 'milicia';
     items.push({ type, lon: tr.lon, lat: tr.lat, alt: tr.kind === 'air' ? (real?.alt || 9000) : 0, hdg: tr.hdg, kmh: tr.kmh, side: tr.side, label: tr.code });
   }
   for (const s of w.salvos) {
@@ -245,7 +246,7 @@ function unitPanel() {
       ${site ? '' : row('Rumbo', `${Math.round(p.hdg)}°`) + row('Velocidad', `${Math.round(p.kmh)} km/h`) + row('Autonomía', `${hm(f.left)} de ${hm(f.total)}`) + row('Orden', orders[p.order?.kind] || 'sin orden')}
       ${row('Radar', pl.radarKm ? (p.radar ? '<b class="am">emitiendo</b>' : 'apagado') : 'no tiene')}${row('Armas', ammoText(p))}${w.war && pl.kind !== 'air' ? row('Daño', p.hp >= (p.full_hp ??= p.hp) ? 'ninguno' : `<b class="cn">queda ${Math.round(100 * p.hp / p.full_hp)} %</b>`) : ''}</dl>
       <div class="th-grid">${site || p.convoy ? '' : btn('Mover', 'data-cmd="mover"', T.pending?.kind === 'mover') + btn('Patrullar', 'data-cmd="patrulla"', T.pending?.kind === 'patrulla') + btn('Seguir', 'data-cmd="seguir"', T.pending?.kind === 'seguir') + (pl.kind === 'sea' ? btn('Escoltar', 'data-cmd="escoltar"', T.pending?.kind === 'escoltar') : '') + btn(pl.kind === 'air' ? 'A la base' : 'A puerto', 'data-cmd="volver"')}${pl.radarKm && !p.convoy ? btn(p.radar ? 'Apagar radar' : 'Encender radar', 'data-cmd="radar"') : ''}</div>${p.convoy ? '<p>Mercante: sigue solo hacia puerto. Ponele una escolta.</p>' : ''}
-      <p class="th-dim">${conf(pl)} Con el radar encendido ves más, y ellos te oyen de más lejos.</p>`;
+      <p class="th-dim">${conf(pl)} ${pl.kind === 'sub' ? 'Cuanto más despacio va, más oye y menos se lo oye.' : 'Con el radar encendido ves más, y ellos te oyen de más lejos.'}</p>`;
   }
   if (s.type === 'base') {
     const rows = Object.entries(p.air).map(([type]) => {
@@ -257,7 +258,7 @@ function unitPanel() {
   }
   if (s.type === 'track') {
     const own = w.units.filter(u => u.side === 'tw' && platform(u).kind !== 'site').sort((a, b) => distKm(a, p) - distKm(b, p))[0];
-    return `<h5 class="${p.side === 'cn' ? 'cn' : 'unk'}">${p.code} · ${esc(p.label || (p.kind === 'air' ? 'aeronave' : 'buque'))}</h5><p class="th-dim">${LEVELS[p.level]}</p><dl>
+    return `<h5 class="${p.side === 'cn' ? 'cn' : 'unk'}">${p.code} · ${esc(p.label || (p.kind === 'air' ? 'aeronave' : p.kind === 'sub' ? 'submarino' : 'buque'))}</h5><p class="th-dim">${LEVELS[p.level]}</p><dl>
       ${row('Último dato', w.t - p.seen < 60 ? 'ahora' : `hace ${hm((w.t - p.seen) / 60)}`)}${row('Fuente', p.how)}${row('Error', `±${Math.max(1, Math.round(p.err))} km`)}${row('Rumbo', p.how === 'escucha' ? 'no se sabe' : `${Math.round(p.hdg)}°`)}${row('Velocidad', p.kmh == null ? 'no se sabe' : `${Math.round(p.kmh)} km/h`)}
       ${own ? row('Propia más cercana', `${esc(own.name.split(' (')[0])}: ${Math.round(distKm(own, p))} km, ${Math.round(bearing(own, p))}°`) : ''}</dl>
       ${w.war ? shooters(s.id, p) : ''}
@@ -268,17 +269,17 @@ function unitPanel() {
 
 /** Quién puede dispararle a este contacto desde donde está. */
 function shooters(id, tr) {
-  const air = tr.kind === 'air', out = [];
+  const surface = tr.kind === 'sea', out = [];
   for (const u of T.w.units) {
     if (u.side !== 'tw') continue;
     for (const [k, v] of Object.entries(u.ammo)) {
       const wp = WEAPONS[k];
-      if (v <= 0 || (air ? !['aam', 'sam'].includes(wp.cls) : wp.cls !== 'ashm') || distKm(u, tr) > wp.km) continue;
-      const n = Math.min(v, air ? 2 : 4);
+      if (v <= 0 || !canHit(wp, tr.kind) || distKm(u, tr) > wp.km) continue;
+      const n = Math.min(v, wp.cls === 'ashm' ? 4 : 2);
       out.push(btn(`${esc(u.name.split(' (')[0])}: ${n} ${wp.name}`, `data-cmd="disparar" data-unit="${u.id}" data-id="${id}" data-weapon="${k}" data-n="${n}"`));
     }
   }
-  return `<h5>Disparar</h5>${tr.side === 'cn' ? '' : '<p class="cn">No está identificado: podría ser civil o neutral.</p>'}<div class="th-grid">${out.join('') || '<span class="th-dim">Nadie lo tiene a tiro.</span>'}${air ? '' : btn('Mandar ataque aéreo', `data-cmd="ataque" data-id="${id}"`)}</div>`;
+  return `<h5>Disparar</h5>${tr.side === 'cn' ? '' : '<p class="cn">No está identificado: podría ser civil o neutral.</p>'}<div class="th-grid">${out.join('') || '<span class="th-dim">Nadie lo tiene a tiro.</span>'}${surface ? btn('Mandar ataque aéreo', `data-cmd="ataque" data-id="${id}"`) : ''}</div>`;
 }
 
 /** Parte de cierre: objetivos de la misión (o pérdidas, en la práctica libre). */
@@ -292,7 +293,7 @@ function report() {
     head = `<p><b class="${e.passed ? 'ok' : 'cn'}">${e.passed ? 'Misión cumplida.' : 'Misión no cumplida.'}</b></p>` + e.goals.map(([g, ok, now]) => `<div class="th-row"><span>${ok ? '✓' : '✗'} ${g}</span><span class="${ok ? 'ok' : 'cn'}">${now}</span></div>`).join('')
       + `<p>Reserva de gas: <b class="am">${T.camp.gas.toFixed(1)} días</b>. ${e.passed ? '' : 'Podés reintentar; las pérdidas quedan.'}</p>`;
     const next = Object.entries(MISSIONS).find(([, m]) => m.n === T.camp.next);
-    foot = (e.passed ? (next ? `<button class="th-btn on" data-mode="${next[0]}">Siguiente: ${next[1].title}</button>` : '<span class="ok">Terminaste el primer acto.</span>') : `<button class="th-btn on" data-mode="${w.mission}">Reintentar</button>`) + `<button class="th-btn" id="thOk">Ver el mapa</button><button class="th-btn" id="thMenu">Menú</button>`;
+    foot = (e.passed ? (next ? `<button class="th-btn on" data-mode="${next[0]}">Siguiente: ${next[1].title}</button>` : '<span class="ok">Terminaste lo que hay de la campaña.</span>') : `<button class="th-btn on" data-mode="${w.mission}">Reintentar</button>`) + `<button class="th-btn" id="thOk">Ver el mapa</button><button class="th-btn" id="thMenu">Menú</button>`;
   }
   q('#thModal').hidden = false;
   q('#thModal').innerHTML = `<div class="th-panel"><h4>Parte final</h4><div class="th-body">${head}<p class="th-dim">Celeste: Taiwán. Coral: China. Cifras reales, ya sin niebla de guerra.</p>
@@ -313,7 +314,7 @@ function tabBody() {
     const bases = w.bases.filter(b => b.side === 'tw');
     const def = MISSIONS[w.mission];
     const goals = def ? `<h5>${def.title}</h5>` + evaluate(w).goals.map(([g, ok, now]) => `<div class="th-row"><span>${g}</span><span class="${ok ? 'ok' : 'am'}">${now}</span></div>`).join('') + `<p class="th-dim">Quedan ${hm(Math.max(0, w.hours * 60 - w.t / 60))}. Reserva de gas: ${T.camp.gas.toFixed(1)} días.</p>` : '';
-    const autos = `<h5>Que se maneje solo</h5><div class="th-grid two">${btn('Alerta de reacción', 'data-auto="qra" title="Salen cazas solos a identificar lo que cruza la línea media"', w.auto.qra)}${btn('Escolta automática', 'data-auto="escort" title="Cada mercante recibe el buque libre más cercano"', w.auto.escort)}</div>`;
+    const autos = `<h5>Que se maneje solo</h5><div class="th-grid two">${btn('Alerta de reacción', 'data-auto="qra" title="Salen cazas solos a identificar lo que cruza la línea media"', w.auto.qra)}${btn('Escolta automática', 'data-auto="escort" title="Cada mercante recibe el buque libre más cercano"', w.auto.escort)}${btn('Caza antisubmarina', 'data-auto="asw" title="El medio con torpedos más cercano va a cada contacto submarino"', w.auto.asw)}${w.mission === 'm5' ? btn('Retener mercantes', 'data-cmd="retener" title="Esperan antes del campo minado"', w.convoy.hold) : ''}</div>`;
     return goals + autos + `<h5>Patrullas</h5><p class="th-dim">Una patrulla fija releva sola mientras la base tenga aviones y combustible.</p>` + w.missions.map(m => `<div class="th-row"><b>${esc(m.name)}</b><span class="${m.failed ? 'cn' : 'ok'}">${m.failed ? 'descubierta' : 'en marcha'}</span></div><div class="th-row"><span class="th-dim">${PLATFORMS[m.type].name} ×${m.n} desde ${esc(baseById(w, m.baseId).name)}</span>${btn('Terminar', `data-cmd="finmision" data-id="${m.id}"`)}</div>`).join('') +
       '<h5>Bases y puertos</h5>' + bases.map(b => `<div class="th-row"><button class="th-link" data-sel="base:${b.id}">${esc(b.name)}</button><span>${b.port ? 'puerto' : `${b.fuel} salidas`}</span></div>`).join('') +
       '<h5>Guardia</h5><dl>' + row('Cruces de la línea media', w.stats.intrusions) + row('Contactos chinos identificados', w.stats.identified) + row('Salidas voladas', w.stats.sorties) + row('Informes confirmados / falsos', `${w.stats.reportsTrue} / ${w.stats.reportsFalse}`) + '</dl>';
@@ -340,7 +341,7 @@ function help() {
   q('#thModal').hidden = false;
   q('#thModal').innerHTML = `<div class="th-panel"><h4>Estrecho 2027 · escenario ficticio</h4><div class="th-body">
     <p>Mandás las fuerzas de Taiwán. Tocá una <b>base</b> (triángulo) para despegar o armar patrullas, una <b>unidad</b> para darle órdenes y, en combate, un <b>contacto</b> para dispararle. Espacio pausa.</p>
-    <h5>Primer acto · reserva de gas ${c.gas.toFixed(1)} días</h5>${Object.entries(MISSIONS).map(card).join('')}
+    <h5>Zona gris y bloqueo · reserva de gas ${c.gas.toFixed(1)} días</h5>${Object.entries(MISSIONS).map(card).join('')}
     <h5>Práctica libre</h5><div class="th-grid two"><button class="th-btn" data-mode="gris">${FREE.gris.title}</button><button class="th-btn" data-mode="guerra">${FREE.guerra.title}</button></div>
     <button class="th-btn" id="thReset">Empezar la campaña de cero</button>
     <p class="th-dim">Cantidades simplificadas. Muchos alcances y todas las probabilidades de impacto son estimaciones. La campaña se guarda; una misión a medias, no.</p></div></div>`;

@@ -8,6 +8,7 @@ import { updateIntel } from './intel.js';
 import { createRed, runRed } from './red.js';
 import { runCombat } from './combat.js';
 import { setupMission, runMission } from './mission.js';
+import { runMines } from './mines.js';
 import { MEDIAN_LINE } from '../../data/theater/zona-gris.js';
 
 export const STEP = 10;
@@ -94,7 +95,13 @@ export function advance(w, seconds, stopOnEvent = false) {
     runRed(w);
     runMissions(w);
     if (w.war) runCombat(w, STEP);
-    for (const u of w.units) if (!u.dead) { move(w, u, STEP); burn(w, u, STEP); }
+    for (const u of w.units) {
+      if (u.dead) continue;
+      // los diésel sacan el snorkel 40 minutos cada 8 horas para recargar baterías
+      if (platform(u).snorkel) u.snorkeling = (w.t + u.id * 3700) % (8 * 3600) < 40 * 60;
+      move(w, u, STEP); burn(w, u, STEP);
+    }
+    if (w.mines.length) runMines(w, STEP);
     updateTracks(w, 'tw'); updateTracks(w, 'cn');
     updateIntel(w, STEP);
     intrusions(w);

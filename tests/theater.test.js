@@ -9,6 +9,8 @@ import { askForSharing } from '../src/sim/theater/intel.js';
 import { baseById, addUnit } from '../src/sim/theater/world.js';
 import { engage } from '../src/sim/theater/combat.js';
 import { WEAPONS, LOADS } from '../src/data/theater/weapons.js';
+import { sonarRange } from '../src/sim/theater/sensors.js';
+import { canHit } from '../src/sim/theater/combat.js';
 import { newCampaign, evaluate, carryOver } from '../src/sim/theater/mission.js';
 import { PLATFORMS } from '../src/data/theater/platforms.js';
 import { BASES } from '../src/data/theater/zona-gris.js';
@@ -164,4 +166,32 @@ test('campaña: aprobar avanza y suma gas; fallar no avanza', () => {
   assert.equal(ok.next, 3); assert.ok(ok.gas > camp.gas);
   const bad = carryOver(camp, play('m2', 2, false));
   assert.equal(bad.next, camp.next); assert.equal(bad.gas, camp.gas);
+});
+
+test('submarinos: despacio se oye más y con snorkel se lo oye más; el torpedo no pega a aviones', () => {
+  const w = newGame(1, 'm4', newCampaign());
+  const mine = w.units.find(u => u.type === 'hailung'), foe = w.units.find(u => u.type === 'yuan');
+  mine.kmh = 8; const quiet = sonarRange(mine, foe); mine.kmh = 37;
+  assert.ok(sonarRange(mine, foe) < quiet);
+  mine.kmh = 8; foe.snorkeling = true; assert.ok(sonarRange(mine, foe) > quiet);
+  assert.equal(canHit(WEAPONS.mk48, 'air'), false); assert.equal(canHit(WEAPONS.mk48, 'sub'), true);
+});
+
+test('misión 4: sin cazar submarinos se pierde el convoy; con aviones antisubmarinos mejora', () => {
+  const run = auto => {
+    const w = newGame(2, 'm4', newCampaign()); w.auto = { qra: false, escort: auto, asw: auto };
+    if (auto) for (const [lon, lat] of [[122.6, 24.2], [119.8, 21.7]]) addPatrolMission(w, { baseId: 'pingtung', type: 'p3c', n: 1, lon, lat });
+    while (!w.over) advance(w, 3600);
+    return evaluate(w).passed;
+  };
+  assert.equal(run(false), false); assert.equal(run(true), true);
+});
+
+test('misión 5: los dragaminas limpian el campo y los mercantes entran', () => {
+  const w = newGame(1, 'm5', newCampaign()); w.auto = { qra: false, escort: true, asw: true };
+  for (const u of w.units.filter(u => u.type === 'mcm')) patrol(u, w.mines[0], 3);
+  w.convoy.hold = true;
+  while (!w.over) { advance(w, 600); if (w.mines[0].density < 0.25) w.convoy.hold = false; }
+  assert.ok(w.mines[0].density < 0.25);
+  assert.equal(evaluate(w).passed, true);
 });

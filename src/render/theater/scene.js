@@ -36,6 +36,7 @@ function model(type) {
     return { faces, len: 18 * s };
   }
   if (type === 'misil') return { faces: [{ c: '#e8e4d0', p: [[5, 0, 0], [-4, -0.5, 0], [-4, 0.5, 0]] }, { c: '#c9c5b0', p: [[-2, 0, 0], [-4, -1.6, 0], [-4, 1.6, 0]] }], len: 9 };
+  if (p.kind === 'sub') return { faces: [...hull(70, 9, '#3f4a4d').map(f => ({ c: f.c, p: f.p.map(([x, y, z]) => [x, y, z * 0.35]) })), ...box(-6, 6, -2, 2, 2, 11, '#4b585b')], len: 70 };
   if (p.kind === 'site') return { faces: [...box(-20, 20, -20, 20, 0, 14, '#77745c'), ...box(-8, 8, -14, 14, 14, 34, GREY)], len: 40 };
   if (type === 'carguero') return { faces: [...hull(220, 32, '#7d8a8c'), ...box(-60, 60, -12, 12, 8, 20, '#8c5f45'), ...box(-95, -75, -12, 12, 8, 34, '#cfd2c8')], len: 220 };
   if (type === 'milicia') return { faces: [...hull(45, 9, '#6f6a58'), ...box(-14, -2, -3, 3, 8, 16, '#b8b09a')], len: 45 };
