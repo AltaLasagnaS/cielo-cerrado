@@ -122,7 +122,7 @@ function autoStrike(w) {
   if (w.t % 900 || w.units.filter(u => u.side === 'tw' && u.order?.kind === 'atacar').length >= 3) return;
   // solo cuando hay algo que salvar: un desembarco o un convoy; si no, cuida los aviones
   if (!w.landing && !w.convoy) return;
-  const seen = [...w.tracks.tw].filter(([, t]) => t.kind === 'sea' && t.side === 'cn' && w.t - t.seen < 600 && distKm(t, { lon: 121, lat: 24.8 }) < 220);
+  const seen = [...w.tracks.tw].filter(([, t]) => t.kind === 'sea' && t.side === 'cn' && !t.only && w.t - t.seen < 600 && distKm(t, { lon: 121, lat: 24.8 }) < 220);
   const list = seen.filter(([id]) => unitById(w, id)?.troops > 0);
   const [id, tr] = (list.length ? list : seen)[Math.floor(w.rng() * (list.length || seen.length))] || [];
   if (id === undefined) return;

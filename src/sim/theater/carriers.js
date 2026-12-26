@@ -55,7 +55,7 @@ function satellites(w) {
 /** El grupo aéreo cuando nadie lo maneja: un avión radar, una patrulla de caza y ataques con escolta electrónica. */
 function airWing(w, b) {
   const foe = b.side === 'tw' ? 'cn' : 'tw', up = w.units.filter(u => u.home === b.id && !u.dead && u.order?.kind !== 'volver');
-  const seen = [...w.tracks[b.side]].filter(([, t]) => t.kind === 'sea' && t.side === foe && w.t - t.seen < 2400).map(([id, t]) => ({ id, t, d: distKm(b, t) })).sort((x, y) => (/Portaaviones/.test(y.t.label || '') ? 400 : 0) - (/Portaaviones/.test(x.t.label || '') ? 400 : 0) + x.d - y.d);
+  const seen = [...w.tracks[b.side]].filter(([, t]) => t.kind === 'sea' && t.side === foe && !t.only && w.t - t.seen < 2400).map(([id, t]) => ({ id, t, d: distKm(b, t) })).sort((x, y) => (/Portaaviones/.test(y.t.label || '') ? 400 : 0) - (/Portaaviones/.test(x.t.label || '') ? 400 : 0) + x.d - y.d);
   const front = seen[0] ? bearing(b, seen[0].t) : b.side === 'tw' ? 280 : 90;
   const post = km => destination(b, front, km);
   for (const eye of ['e2d', 'kj600']) if (b.air[eye] && !up.some(u => u.type === eye)) { const u = launch(w, b.id, eye, 1); if (u) patrol(u, post(60), 30); }
@@ -65,7 +65,7 @@ function airWing(w, b) {
   const busy = new Set(up.map(u => u.order?.target));
   for (const [id, t] of w.tracks[b.side]) {
     if (up.filter(u => u.order?.kind === 'seguir').length >= 3) break;
-    if (t.kind !== 'air' || t.side !== foe || busy.has(id) || w.t - t.seen > 300 || distKm(b, t) > SCRAMBLE_KM) continue;
+    if (t.kind !== 'air' || t.only || t.side !== foe || busy.has(id) || w.t - t.seen > 300 || distKm(b, t) > SCRAMBLE_KM) continue;
     const type = FIGHTERS.find(k => available(w, b, k) >= 4), u = type && launch(w, b.id, type, 4);
     if (u) shadow(u, id);
   }

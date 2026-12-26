@@ -67,6 +67,10 @@ export function setupScenario(w, camp) {
     group(w, 'fujian', 'cn', 123.9, 22.4, ['t055', 't052d', 't054a']);
     put(w, 'virginia', 'tw', 126.2, 20.6, 40, { name: 'SSN de EE. UU.' }); put(w, 'shang', 'cn', 126.6, 21.8, 40);
     w.stock.df21d = m === 'c6' ? 24 : 8;
+    // el EA-37B viene de Guam; en el duelo, además, China usa el suyo
+    w.bases.push({ id: 'guam', side: 'tw', ally: true, name: 'Base de Andersen (Guam)', lon: 144.93, lat: 13.58, air: { ea37: 2 }, fuel: 40, turn: 90, ready: [], closedUntil: 0, hits: 0 });
+    if (m === 'c6') addPatrolMission(w, { baseId: 'guam', type: 'ea37', n: 1, lon: 128.6, lat: 20.6 }).foe = true;
+    else put(w, 'y9lg', 'cn', 123.6, 21.4, 25, { home: 'shantou', jam: true });   // ya en el aire: cruzar desde Shantou lo pondría sobre la antiaérea de la isla
   }
   if (m === 'c3') w.units = w.units.filter(u => u.type !== 'milicia' && u.type !== 'ccg');
   // si EE. UU. ya entró, hay un submarino suyo en el estrecho y ataques desde lejos

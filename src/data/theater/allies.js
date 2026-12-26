@@ -2,7 +2,7 @@
 // Aliados en la carta: aparecen si EE. UU. entró en la guerra y Japón y Filipinas prestan bases.
 // El despliegue de misiles antibuque en Batanes se ensayó en Balikatan 2026; las cantidades son del juego.
 export const ALLIED_BASES = [
-  { id: 'kadena', side: 'tw', ally: true, name: 'Kadena (Okinawa)', lon: 127.77, lat: 26.36, air: { f35: 12, p8: 4 }, fuel: 160, turn: 45 },
+  { id: 'kadena', side: 'tw', ally: true, name: 'Kadena (Okinawa)', lon: 127.77, lat: 26.36, air: { f35: 12, p8: 4, ea37: 2, ec2: 1 }, fuel: 160, turn: 45 },
 ];
 /** Escuadra japonesa (son buques en servicio; cantidad y posición, del juego). Japón tiene 8 destructores Aegis,
  *  ~26 más, una decena de Mogami y más de 20 submarinos: acá va lo que podría estar cubriendo Yonaguni. */

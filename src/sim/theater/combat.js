@@ -6,7 +6,7 @@ import { distKm, destination, bearing, horizonKm } from '../../physics/geo.js';
 import { WEAPONS, CIWS, SOFT_KILL, SHIP_DEFENSE as SD, RUNWAY, SHELTER, PARKED, HULL } from '../../data/theater/weapons.js';
 import { platform, unitById, baseById, note, emit } from './world.js';
 import { goHome } from './orders.js';
-import { jammers, jamFactor } from './ew.js';
+import { jammers, jamFactor, canUse } from './ew.js';
 import { deckHit } from './carriers.js';
 
 const TORP_AUTO_KM = 15;
@@ -37,6 +37,7 @@ export function engage(w, u, trackId, weapon, n) {
   const tr = w.tracks[u.side].get(trackId), wp = WEAPONS[weapon];
   if (!w.war) return 'No hay hostilidades.';
   if (!tr) return 'Ese contacto ya no está.';
+  if (!canUse(tr, u)) return 'Comunicaciones cortadas: esta unidad no recibe ese contacto.';
   if (!(u.ammo[weapon] > 0)) return 'No queda munición.';
   if (distKm(u, tr) > wp.km) return 'Fuera de alcance.';
   if (wp.cls === 'sam' && !u.radar) return 'Con el radar apagado no puede guiar.';
@@ -63,7 +64,7 @@ function autoEngage(w, u, noise) {
     // el torpedo corre más, pero de lejos el blanco lo oye venir y maniobra: solo se tira de cerca
     let best = null, bd = wp.cls === 'torp' ? Math.min(TORP_AUTO_KM, wp.km) : wp.km * (wp.cls === 'sam' ? SAM_AUTO : 0.85);
     for (const [id, tr] of w.tracks[u.side]) {
-      if (!hostile(tr, u.side) || !canHit(wp, tr.kind) || w.t - tr.seen > (wantAir ? 30 : tr.kind === 'sub' ? 300 : 900)) continue;
+      if (!canUse(tr, u) || !hostile(tr, u.side) || !canHit(wp, tr.kind) || w.t - tr.seen > (wantAir ? 30 : tr.kind === 'sub' ? 300 : 900)) continue;
       if (inFlight(w, u.side, id, wp.cls)) continue;
       const d = distKm(u, tr);
       // una batería interferida tiene que esperar a que el blanco se acerque
@@ -238,7 +239,7 @@ export function runCombat(w, dt) {
   for (const s of w.salvos) {
     const wp = WEAPONS[s.weapon];
     // con datalink, el misil corrige mientras su bando siga viendo al blanco
-    if (s.target.kind === 'unit') { const tr = w.tracks[s.side].get(s.target.id); if (tr && w.t - tr.seen < 60) { s.target.lon = tr.lon; s.target.lat = tr.lat; } }
+    if (s.target.kind === 'unit') { const tr = w.tracks[s.side].get(s.target.id); if (tr && w.t - tr.seen < 60 && (!tr.only || tr.only.includes(s.by))) { s.target.lon = tr.lon; s.target.lat = tr.lat; } }
     intercept(w, s);
     if (s.n <= 0) continue;
     const d = distKm(s, s.target), step = wp.kmh * dt / 3600;

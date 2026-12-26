@@ -6,6 +6,16 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### Estrecho: aviones que cortan comunicaciones
+- **[sim] Tres aviones nuevos:** EA-37B (EE. UU.), Y-9LG (China) y EC-2 (Japón). Los buques y aviones a su alcance siguen viendo y tirando, pero **no comparten contactos**. Los radares y baterías de tierra, con línea fija, no se ven afectados.
+- China usa el suyo en el desembarco y en el duelo del Pacífico; EE. UU., en la última misión china. El EA-37B y el EC-2 salen de Kadena si Japón presta bases.
+- Cada avión de guerra electrónica explica en su ficha qué hace, cuándo conviene y cómo se lo frena. El oficial de guardia avisa si te cortaron el enlace.
+- El alcance (250 km, igual para los tres) es una estimación: no está publicado. En las mediciones, el equilibrio de las misiones casi no cambia.
+- **Corregido:** un consejo decía que un caza «obliga al interferidor a irse»; en el juego hay que derribarlo.
+
+### Campaña de Kiev
+- **Deshacer y rehacer** también tienen botón mientras ubicás la defensa (aparecen al mover algo).
+
 ### Multitrayecto, segunda parte
 - **Puntería:** con «Reflejo en el mar» prendido, los misiles guiados desde tierra fallan más contra lo que vuela pegado al agua.
 - **El mapa de cobertura muestra las franjas** donde el radar no ve, y la Academia lo explica.

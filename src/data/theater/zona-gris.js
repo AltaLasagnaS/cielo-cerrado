@@ -16,7 +16,7 @@ export const BASES = [
   { id: 'suao', side: 'tw', name: 'Puerto de Su-ao', lon: 121.88, lat: 24.59, air: {}, fuel: 30, turn: 360, port: true },
   { id: 'fuzhou', side: 'cn', name: 'Base de Fuzhou', lon: 119.31, lat: 25.95, air: { j16: 24, j10: 24, j16d: 6 }, fuel: 600, turn: 40 },
   { id: 'longtian', side: 'cn', name: 'Base de Longtian', lon: 119.46, lat: 25.57, air: { j20: 8 }, fuel: 200, turn: 50 },
-  { id: 'shantou', side: 'cn', name: 'Base de Shantou', lon: 116.76, lat: 23.43, air: { j16: 24, h6: 8, y8: 6, kj500: 4 }, fuel: 500, turn: 60 },
+  { id: 'shantou', side: 'cn', name: 'Base de Shantou', lon: 116.76, lat: 23.43, air: { j16: 24, h6: 8, y8: 6, kj500: 4, y9lg: 2 }, fuel: 500, turn: 60 },
   { id: 'ningbo', side: 'cn', name: 'Puerto de Ningbo', lon: 121.9, lat: 29.9, air: {}, fuel: 200, turn: 300, port: true },
 ];
 

@@ -4,7 +4,7 @@ import { PLATFORMS } from './platforms.js';
 import { WEAPONS } from './weapons.js';
 
 /** Datos de cada plataforma que usa el motor. */
-export const FIELDS = { kmh: ['Velocidad de crucero', 'km/h'], max: ['Velocidad máxima', 'km/h'], h: ['Autonomía', ''], radarKm: ['Alcance de radar', 'km'], rcs: ['Eco de radar', 'm²'], sonarKm: ['Alcance de sonar', 'km'], jam: ['Alcance de interferencia', 'km'] };
+export const FIELDS = { kmh: ['Velocidad de crucero', 'km/h'], max: ['Velocidad máxima', 'km/h'], h: ['Autonomía', ''], radarKm: ['Alcance de radar', 'km'], rcs: ['Eco de radar', 'm²'], sonarKm: ['Alcance de sonar', 'km'], jam: ['Alcance de interferencia', 'km'], comms: ['Corta comunicaciones hasta', 'km'] };
 export const CONF_TXT = { pub: 'ficha pública', res: 'resumen, sin verificar al pie', est: 'estimación del juego' };
 
 /** Datos de una plataforma con su confianza: [clave, nombre, valor, unidad, confianza]. */
