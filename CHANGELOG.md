@@ -6,6 +6,25 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### Corregido
+- **Consejos del oficial de guardia (Estrecho 2027):** con un convoy en guerra ahora pide buscar submarinos desde el principio, no cuando ya apareció uno. Siguiendo sus consejos, la misión 4 pasa de ganarse 2 de 6 veces a 8 de 8, y la 5 de 1 de 6 a 8 de 8. El motor no cambia.
+- **Escenario limpio:** el cálculo de interferencia guardaba datos internos dentro del escenario; podían aparecer en el archivo guardado y en deshacer. Los resultados no cambian.
+
+### Estrecho 2027: manejo de comandante
+- **Selección múltiple:** recuadro con el botón izquierdo, o Mayúsculas y clic. El grupo se mueve en formación.
+- **Clic derecho da la orden:** en el mar mueve, sobre un contacto sigue (o ataca, en guerra), sobre un buque propio escolta. También se puede arrastrar una unidad a su destino. La carta se mueve con el botón derecho o, en pantalla táctil, con el dedo.
+- **Vista 3D sin saltos:** se dibuja la posición intermedia entre los cálculos del motor, que siguen siendo cada 10 s. Los resultados no cambian.
+- **Paneles ajustables:** el 3D va arriba, abajo, chico u oculto, y la barra del medio cambia el tamaño. Se recuerda.
+- **Tiempo más claro:** velocidad nueva de 10×, reloj con segundos y texto con la escala. Espacio arranca en 10×.
+- **Tutorial** de siete pasos que avanzan solos.
+
+### Menú único y pantalla más limpia
+- **Menú de entrada:** simulador, campaña de Odesa, Estrecho 2027, Academia y ayuda. Salir de Estrecho vuelve al menú. También se entra directo con `#ucrania`, `#odesa` o `#estrecho`.
+- **Mismo estilo en todo el juego:** el simulador usa los colores y la tipografía de Estrecho 2027.
+- **Menos cosas a la vista:** el resultado y el registro aparecen al iniciar; los contadores en cero no se muestran; secciones plegadas; anillos e interferencia apagados por defecto (se prenden en Capas); ayudas y archivo en el botón Más.
+- **Estrecho 2027 muestra sus fuentes:** la ficha de cada unidad dice qué dato es público y cuál es estimación. También figuran en el catálogo.
+- **Criterio único de datos** escrito en `docs/DATOS-Y-FUENTES.md`, con lo que falta.
+
 ### Fatiga de operadores y ayuda corregida
 - **[sim] Fatiga de operadores:** se elige en la pestaña Defensa (descansados por defecto) y alarga el tiempo de reacción 13% o 30%. En la campaña de Odesa sube con cada guardia; una guardia guardada a la mitad con la versión anterior puede retomarse con otro resultado.
 - **[sim]** El Monte Carlo con incertidumbre tiene parámetros nuevos: una misma semilla puede dar otro resultado.

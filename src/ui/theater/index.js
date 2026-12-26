@@ -12,7 +12,7 @@ import { sendReserve } from '../../sim/theater/landing.js';
 import { MISSIONS, FREE, CHINA } from '../../data/theater/missions.js';
 import { ENDINGS } from '../../data/theater/politics.js';
 import { clockText, platform, unitById, baseById, note, closedFor } from '../../sim/theater/world.js';
-import { moveTo, patrol, shadow, escort, strike, goHome, launch, available, addPatrolMission, endMission, fuelState, transfer } from '../../sim/theater/orders.js';
+import { moveGroup, ashmRange, patrol, shadow, escort, strike, goHome, launch, available, addPatrolMission, endMission, fuelState, transfer } from '../../sim/theater/orders.js';
 import { askForSharing } from '../../sim/theater/intel.js';
 import { deckOf } from '../../sim/theater/carriers.js';
 import { jamState } from '../../sim/theater/ew.js';
@@ -21,18 +21,23 @@ import { MAX_CELLS } from '../../data/theater/landing.js';
 import { WEAPONS, LOADS } from '../../data/theater/weapons.js';
 import { LEVELS } from '../../sim/theater/sensors.js';
 import { PLATFORMS } from '../../data/theater/platforms.js';
+import { dataOf, CONF_TXT } from '../../data/theater/confidence.js';
 import { SOURCES, SHARING } from '../../data/theater/intel.js';
 import { distKm, bearing } from '../../physics/geo.js';
+import { snapshot, between } from './smooth.js';
+import { STEPS, baseline } from './tutorial.js';
 import { drawMap, pickables, projector } from '../../render/theater/map.js';
 import { drawScene, LANDMARKS } from '../../render/theater/scene.js';
 import { esc } from '../../util/format.js';
 
-const RATES = [['❚❚', 0], ['1×', 1], ['1 min/s', 60], ['5 min/s', 300], ['30 min/s', 1800]];
+const RATES = [['❚❚', 0], ['1×', 1], ['10×', 10], ['1 min/s', 60], ['5 min/s', 300], ['30 min/s', 1800]];
+const PACE = { 1: 'tiempo real', 10: '1 s = 10 s', 60: '1 s = 1 min', 300: '1 s = 5 min', 1800: '1 s = 30 min' };
 const START_VIEW = { lon: 120.6, lat: 24.1, kmW: 900 };
 const HINTS = { mover: 'Tocá el destino en el mapa.', escoltar: 'Tocá el buque a escoltar.', patrulla: 'Tocá el centro de la patrulla.', seguir: 'Tocá el contacto a seguir.', mision: 'Tocá dónde patrullar: la base releva sola.' };
 
 /** @type {any} */
 const T = {
+  group: [], box: null, aim: null, tut: null, layout: 'arriba',
   w: null, rate: 0, autopause: true, tab: 'parte', sel: null, rings: false,
   view: { ...START_VIEW }, cam: { az: 320, el: 9, dist: 500 }, pending: null, open: false, carry: 0, last: 0, frame: 0, html: {},
 };
@@ -52,13 +57,13 @@ function saveCamp() { try { window.localStorage.setItem(KEY, JSON.stringify(T.ca
 const GAME = 'cc.estrecho.partida.v1', AUTOS = 'cc.estrecho.autos';
 const store = (k, v) => { try { if (v === null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
 const stored = k => { try { return window.localStorage.getItem(k); } catch { return null; } };
-function saveGame() { if (T.w && T.playing) store(GAME, T.w.over ? null : saveWorld(T.w)); }
+function saveGame() { if (T.w && T.playing && !T.tut) store(GAME, T.w.over ? null : saveWorld(T.w)); }
 function resume() {
   const w = loadWorld(stored(GAME));
   if (!w) return false;
-  T.w = w; T.seed = w.seed; T.playing = true;
+  T.w = w; T.seed = w.seed; T.playing = true; T.tut = null; T.group = []; T.carry = 0;
   Object.assign(T, { sel: null, html: {}, view: viewFor(w), tab: 'misiones', reported: false });
-  setPending(null); setRate(0); q('#thModal').hidden = true;
+  setPending(null); setRate(0); showTutorial(); q('#thModal').hidden = true;
   return true;
 }
 const viewFor = w => ({ ...(VIEWS[w.mission] || (w.landing ? VIEWS.landing : w.player === 'cn' ? START_CN : START_VIEW)) });
@@ -71,9 +76,10 @@ function start(mode) {
   if (MISSIONS[mode]?.n === T.camp.next && pendingDecision(T.camp)) return decision(mode);
   T.w = newGame(T.seed, mode, MISSIONS[mode] ? T.camp : null);
   if (T.w.player === 'tw') Object.assign(T.w.auto, autos());
+  T.tut = null; T.group = []; T.carry = 0;
   T.playing = true; T.seed++;   // reintentar no repite la misma suerte
   Object.assign(T, { sel: null, html: {}, view: viewFor(T.w), tab: 'misiones', reported: false });
-  setPending(null); setRate(0); q('#thModal').hidden = true;
+  setPending(null); setRate(0); showTutorial(); q('#thModal').hidden = true;
 }
 
 function decision(mode) {
@@ -90,35 +96,62 @@ function build() {
   root.id = 'theater'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Campaña Estrecho 2027');
   root.innerHTML = `
   <header class="th-top"><b class="th-title">Estrecho 2027</b><span class="th-sub" id="thAct"></span>
-    <span class="th-clock" id="thClock"></span><button class="th-btn" id="thRoe" hidden title="Con armas libres tus unidades disparan solas a lo hostil. La defensa contra misiles actúa siempre."></button><div class="th-rates" id="thRates"></div>
+    <span class="th-clock" id="thClock"></span><span class="th-dim" id="thPace"></span><button class="th-btn" id="thRoe" hidden title="Con armas libres tus unidades disparan solas a lo hostil. La defensa contra misiles actúa siempre."></button><div class="th-rates" id="thRates"></div>
     <label class="th-check"><input type="checkbox" id="thAuto" checked> Pausa con novedades</label>
-    <button class="th-btn" id="thSound" title="Avisos sonoros"></button><button class="th-btn" id="thHelp">Menú</button><button class="th-btn" id="thClose">Salir</button></header>
+    <button class="th-btn" id="thLayout" title="Cambiar dónde va la vista 3D"></button><button class="th-btn" id="thSound" title="Avisos sonoros"></button><button class="th-btn" id="thHelp">Misiones</button><button class="th-btn" id="thClose">Menú</button></header>
   <section class="th-panel th-3d"><h4>Vista 3D <span id="thFocus"></span></h4><canvas id="thScene" aria-label="Vista en perspectiva: arrastrá para girar, rueda para acercar"></canvas></section>
   <aside class="th-panel th-unit"><h4>Ficha</h4><div class="th-body" id="thUnit"></div></aside>
+  <div class="th-split" id="thSplit" role="separator" aria-orientation="horizontal" aria-label="Arrastrá para agrandar o achicar" title="Arrastrá para agrandar o achicar"></div>
   <section class="th-panel th-mini"><h4>Teatro <span>1ª · 2ª · 3ª cadena</span></h4><canvas id="thMini" aria-label="Mapa del teatro: tocá para mover la carta"></canvas></section>
   <section class="th-panel th-tac"><h4>Carta táctica <span><button class="th-mini-btn" id="thRings">Radares</button><button class="th-mini-btn" id="thIn" aria-label="Acercar">+</button><button class="th-mini-btn" id="thOut" aria-label="Alejar">−</button></span></h4><canvas id="thMap" aria-label="Carta táctica"></canvas><div class="th-hint" id="thHint" hidden></div></section>
   <aside class="th-panel th-side"><nav class="th-tabs" id="thTabs"></nav><div class="th-body" id="thTab"></div></aside>
-  <div class="th-modal" id="thModal" hidden></div>`;
+  <div class="th-tut" id="thTut" hidden></div><div class="th-modal" id="thModal" hidden></div>`;
   document.body.appendChild(root);
   q('#thRates').innerHTML = RATES.map(([n, v]) => `<button class="th-btn" data-rate="${v}">${n}</button>`).join('');
   root.addEventListener('click', onClick);
   q('#thAuto').onchange = e => { T.autopause = e.target.checked; };
-  bindMap(); bindScene();
+  bindMap(); bindScene(); bindLayout();
   window.addEventListener('pagehide', saveGame);
   window.addEventListener('keydown', e => {
     if (!T.open) return;
     e.stopPropagation();   // los atajos del simulador de abajo no deben actuar
-    if (e.key === 'Escape') { if (!q('#thModal').hidden && T.playing) q('#thModal').hidden = true; else if (T.pending) setPending(null); else close(); }
+    if (e.key === 'Escape') { if (!q('#thModal').hidden && T.playing) q('#thModal').hidden = true; else if (T.pending) setPending(null); else if (T.group.length) select(null); else close(); }
     if (!q('#thModal').hidden || /INPUT/.test(/** @type {any} */ (e.target).tagName)) return;
-    if (e.key === ' ') { e.preventDefault(); setRate(T.rate ? 0 : T.lastRate || 60); }
-    if (/^[1-4]$/.test(e.key)) setRate(Number(RATES[Number(e.key)][1]));
+    if (e.key === ' ') { e.preventDefault(); setRate(T.rate ? 0 : T.lastRate || 10); }
+    if (/^[1-5]$/.test(e.key)) setRate(Number(RATES[Number(e.key)][1]));
   }, true);
 }
 
-function setRate(v) { T.rate = v; if (v) T.lastRate = v; T.carry = 0; for (const b of root.querySelectorAll('[data-rate]')) b.classList.toggle('on', Number(/** @type {any} */ (b).dataset.rate) === v); }
+function setRate(v) { T.rate = v; if (v) T.lastRate = v; for (const b of root.querySelectorAll('[data-rate]')) b.classList.toggle('on', Number(/** @type {any} */ (b).dataset.rate) === v); }
 function setPending(p) { T.pending = p; const h = q('#thHint'); h.hidden = !p; h.textContent = p ? `${HINTS[p.kind]} (Esc cancela)` : ''; }
+/** Unidades propias que aceptan órdenes de movimiento: ni sitios fijos, ni mercantes, ni transportes con tropas. */
+const canOrder = u => u.side === me() && platform(u).kind !== 'site' && !u.convoy && u.troops === undefined;
+/** Las que reciben la orden: el grupo elegido o la unidad seleccionada. */
+const chosen = () => { const ids = T.group.length ? T.group : T.sel?.type === 'unit' ? [T.sel.id] : []; return T.w.units.filter(u => ids.includes(u.id) && canOrder(u)); };
+function selectGroup(ids) {
+  const list = [...new Set(ids)];
+  select(list.length ? { type: 'unit', id: list[0] } : null);
+  if (list.length > 1) T.group = list;
+}
+/** Clic derecho (o arrastrar una unidad): la orden depende de lo que haya ahí. */
+function contextOrder(x, y, width, height) {
+  const us = chosen(); if (!us.length) return;
+  const P = projector(T.view, width, height), hit = picks(P, x, y).find(h => h.type === 'track' || (h.type === 'unit' && !us.some(u => u.id === h.id)));
+  const tr = hit?.type === 'track' ? tracks().get(hit.id) : null, ally = hit?.type === 'unit' ? unitById(T.w, hit.id) : null;
+  if (tr) {
+    const hostile = T.w.war && tr.kind === 'sea' && tr.side && tr.side !== 'nt' && tr.side !== me();
+    for (const u of us) if (hostile && platform(u).kind === 'air' && ashmRange(u)) strike(u, hit.id); else shadow(u, hit.id);
+    note(T.w, `${us.length > 1 ? `${us.length} unidades` : us[0].name}: ${hostile ? 'van por' : 'siguen a'} ${tr.code}.`);
+  } else if (ally && platform(ally).kind === 'sea') for (const u of us) escort(u, ally.id);
+  else moveGroup(us, P.ll(x, y));
+  T.html = {};
+}
+const frac = () => Math.min(1, T.carry / STEP);
+/** Lo que hay bajo el puntero, de más cerca a más lejos, donde se lo ve dibujado. */
+const picks = (P, x, y) => between(T.w, frac(), () => pickables(T.w, P)).map(h => ({ ...h, d: Math.hypot(h.x - x, h.y - y) })).filter(h => h.d < 16).sort((a, b) => a.d - b.d || (a.type === 'unit' ? -1 : 1));
+
 function select(sel, center = false) {
-  T.sel = sel; T.html = {};
+  T.group = []; T.sel = sel; T.html = {};
   const p = position(sel);
   if (center && p) { T.view.lon = p.lon; T.view.lat = p.lat; }
 }
@@ -137,7 +170,7 @@ function onClick(e) {
   const d = b.dataset, w = T.w;
   if (d.rate !== undefined) return setRate(Number(d.rate));
   if (b.id === 'thClose') return close();
-  if (b.id === 'thResume') { if (!T.w?.over && T.playing) q('#thModal').hidden = true; else if (!resume()) help(); return; }
+  if (b.id === 'thResume') { if (!T.w?.over && T.playing && !T.tut) q('#thModal').hidden = true; else if (!resume()) help(); return; }
   if (b.id === 'thSound') { toggleSound(); T.html = {}; return; }
   if (d.decide !== undefined) { T.camp = decide(T.camp, Number(d.decide)); saveCamp(); return T.camp.ending ? help() : start(d.then); }
   if (d.mode) return start(d.mode);
@@ -147,6 +180,10 @@ function onClick(e) {
   if (d.auto) { w.auto[d.auto] = !w.auto[d.auto]; if (d.auto in DEFAULT_AUTOS) store(AUTOS, JSON.stringify(Object.fromEntries(Object.keys(DEFAULT_AUTOS).map(k => [k, !!w.auto[k]])))); T.html = {}; return; }
   if (b.id === 'thRoe') { w.roe[me()] = w.roe[me()] === 'libres' ? 'restringidas' : 'libres'; note(w, `Armas ${w.roe[me()]}.`, 'politica'); return; }
   if (b.id === 'thHelp') return help();
+  if (b.id === 'thTutGo') return tutorial();
+  if (b.id === 'thTutNext') { T.tut.i++; T.tut.base = baseline(T); return showTutorial(); }
+  if (b.id === 'thTutEnd') { T.tut = null; T.playing = false; showTutorial(); return help(); }
+  if (b.id === 'thLayout') return setLayout(LAYOUTS[(LAYOUTS.indexOf(T.layout) + 1) % LAYOUTS.length]);
   if (b.id === 'thOk') { q('#thModal').hidden = true; return; }
   if (b.id === 'thIn') { T.view.kmW = Math.max(150, T.view.kmW / 1.5); return; }
   if (b.id === 'thOut') { T.view.kmW = Math.min(9000, T.view.kmW * 1.5); return; }
@@ -155,7 +192,8 @@ function onClick(e) {
   if (d.sel) { const [type, id] = d.sel.split(':'); return select({ type, id: type === 'base' ? id : Number(id) }, true); }
   const u = T.sel?.type === 'unit' ? unitById(w, T.sel.id) : null;
   if (['mover', 'patrulla', 'seguir', 'escoltar'].includes(d.cmd)) setPending({ kind: d.cmd, unit: u?.id });
-  if (d.cmd === 'volver' && u) goHome(w, u);
+  if (d.cmd === 'volver' && u) for (const x of T.group.length ? chosen() : [u]) goHome(w, x);
+  if (d.cmd === 'gradar') { const g = w.units.filter(x => T.group.includes(x.id) && platform(x).radarKm && !x.radarOut); for (const x of g) { x.quiet = 0; x.radar = d.on === '1'; } note(w, `${g.length} radares ${d.on === '1' ? 'encendidos' : 'apagados'}.`); }
   if (d.cmd === 'radar' && u) { if (u.radarOut) return; u.quiet = 0; u.radar = !u.radar; note(w, `${u.name}: radar ${u.radar ? 'encendido' : 'apagado'}.`); }
   if (d.cmd === 'despegar') { const nu = launch(w, d.base, d.type, Number(d.n), d.role); if (nu) { select({ type: 'unit', id: nu.id }); setPending({ kind: 'patrulla', unit: nu.id }); } }
   if (d.cmd === 'disparar') { const s = unitById(w, Number(d.unit)); if (s) { const err = engage(w, s, Number(d.id), d.weapon, Number(d.n)); if (err) note(w, err, 'alerta'); } }
@@ -206,42 +244,100 @@ function investigate(r) {
   select({ type: 'unit', id: u.id });
 }
 
-function mapClick(x, y, width, height) {
+function mapClick(x, y, width, height, add = false) {
   const P = projector(T.view, width, height);
-  const hit = pickables(T.w, P).map(h => ({ ...h, d: Math.hypot(h.x - x, h.y - y) })).filter(h => h.d < 16).sort((a, b) => a.d - b.d || (a.type === 'unit' ? -1 : 1));
+  const hit = picks(P, x, y);
   const p = T.pending;
+  if (!p && add) { const u = hit.find(h => h.type === 'unit'); if (u) { const now = T.group.length ? T.group : T.sel?.type === 'unit' ? [T.sel.id] : []; selectGroup(now.includes(u.id) ? now.filter(i => i !== u.id) : [...now, u.id]); } return; }
   if (!p) { if (hit.length) select({ type: hit[0].type, id: hit[0].id }); else select(null); return; }
   const ll = P.ll(x, y);
   if (p.kind === 'mision') addPatrolMission(T.w, { baseId: p.base, type: p.type, n: p.n, ...ll, radius: 40 });
   else {
-    const u = unitById(T.w, p.unit);
-    if (u && p.kind === 'mover') moveTo(u, ll);
-    if (u && p.kind === 'patrulla') patrol(u, ll, platform(u).kind === 'air' ? 30 : 12);
-    if (u && p.kind === 'seguir') { const t = hit.find(h => h.type === 'track'); if (!t) return; shadow(u, t.id); }
-    if (u && p.kind === 'escoltar') { const t = hit.find(h => h.type === 'unit' && h.id !== u.id); if (!t) return; escort(u, t.id); }
+    const one = unitById(T.w, p.unit), us = T.group.length ? chosen() : one ? [one] : [];
+    const t = p.kind === 'seguir' ? hit.find(h => h.type === 'track') : hit.find(h => h.type === 'unit' && !us.some(u => u.id === h.id));
+    if ((p.kind === 'seguir' || p.kind === 'escoltar') && !t) return;
+    if (p.kind === 'mover' && us.length) moveGroup(us, ll);
+    for (const u of us) {
+      if (p.kind === 'patrulla') patrol(u, ll, platform(u).kind === 'air' ? 30 : 12);
+      if (p.kind === 'seguir') shadow(u, t.id);
+      if (p.kind === 'escoltar') escort(u, t.id);
+    }
   }
   setPending(null); T.html = {};
 }
 
 function bindMap() {
   const c = q('#thMap'), pts = new Map();
-  let moved = 0, pinch = 0;
-  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) moved = 0; pinch = 0; });
+  let moved = 0, pinch = 0, mode = 'pan', from = [0, 0];
+  // ratón: izquierdo elige (recuadro) o arrastra una unidad propia; derecho mueve la carta o da la orden. Dedo: mueve la carta.
+  const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.width, r.height]; };
+  c.addEventListener('contextmenu', e => e.preventDefault());
+  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) moved = 0; pinch = 0;
+    from = at(e); mode = 'pan';
+    if (e.pointerType === 'mouse' && e.button === 0 && !T.pending) {
+      const own = picks(projector(T.view, from[2], from[3]), from[0], from[1])[0], u = own?.type === 'unit' ? unitById(T.w, own.id) : null;
+      mode = u && canOrder(u) && !e.shiftKey ? 'orden' : 'recuadro';
+      if (mode === 'orden' && !T.group.includes(u.id) && T.sel?.id !== u.id) select({ type: 'unit', id: u.id });
+    }
+  });
   c.addEventListener('pointermove', e => {
     const prev = pts.get(e.pointerId); if (!prev) return;
     pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) T.view.kmW = Math.max(150, Math.min(9000, T.view.kmW * pinch / d)); pinch = d; moved = 99; return; }
     const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; moved += Math.abs(dx) + Math.abs(dy);
+    if (mode !== 'pan') { if (moved > 6) { const [x, y] = at(e); if (mode === 'recuadro') T.box = [from[0], from[1], x, y]; else T.aim = { ids: chosen().map(u => u.id), x, y }; } return; }
     const P = projector(T.view, c.clientWidth, c.clientHeight), o = P.ll(0, 0), n = P.ll(dx, dy);
     T.view.lon -= n.lon - o.lon; T.view.lat = Math.max(-5, Math.min(48, T.view.lat - (n.lat - o.lat)));
   });
-  const up = e => { if (!pts.delete(e.pointerId) || moved > 6 || pts.size) return; const r = c.getBoundingClientRect(); mapClick(e.clientX - r.left, e.clientY - r.top, r.width, r.height); };
-  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', e => pts.delete(e.pointerId));
+  const up = e => {
+    const had = pts.delete(e.pointerId), box = T.box, aim = T.aim; T.box = T.aim = null;
+    if (!had || pts.size) return;
+    const [x, y, width, height] = at(e);
+    if (aim) return contextOrder(x, y, width, height);
+    if (box) {
+      const P = projector(T.view, width, height), [x0, x1] = [Math.min(box[0], x), Math.max(box[0], x)], [y0, y1] = [Math.min(box[1], y), Math.max(box[1], y)];
+      const ids = between(T.w, frac(), () => pickables(T.w, P)).filter(h => h.type === 'unit' && h.x >= x0 && h.x <= x1 && h.y >= y0 && h.y <= y1 && canOrder(unitById(T.w, h.id))).map(h => h.id);
+      return selectGroup(e.shiftKey ? [...(T.group.length ? T.group : T.sel?.type === 'unit' ? [T.sel.id] : []), ...ids] : ids);
+    }
+    if (moved > 6) return;
+    if (e.button === 2) { if (T.pending) setPending(null); else contextOrder(x, y, width, height); return; }
+    mapClick(x, y, width, height, e.shiftKey);
+  };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', e => { pts.delete(e.pointerId); T.box = T.aim = null; });
   c.addEventListener('wheel', e => { e.preventDefault(); T.view.kmW = Math.max(150, Math.min(9000, T.view.kmW * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
   const mini = q('#thMini');
   mini.addEventListener('click', e => { const r = mini.getBoundingClientRect(), ll = projector(miniView(), r.width, r.height).ll(e.clientX - r.left, e.clientY - r.top); T.view.lon = ll.lon; T.view.lat = ll.lat; });
 }
 const miniView = () => ({ lon: 142, lat: 22, kmW: 8200 });
+
+// ---------------- disposición de los paneles ----------------
+const LAYOUTS = ['arriba', 'abajo', 'chico', 'oculto'], LAYOUT = 'cc.estrecho.paneles';
+/** Dónde va el 3D (arriba, abajo, chico al costado de la carta u oculto) y qué parte del alto ocupa la fila de arriba. */
+function setLayout(name, split = T.split) {
+  T.layout = LAYOUTS.includes(name) ? name : 'arriba'; T.split = Math.max(15, Math.min(85, Number(split) || 53));
+  root.dataset.layout = T.layout; root.style.setProperty('--a', `${T.split}fr`); root.style.setProperty('--b', `${100 - T.split}fr`);
+  q('#thLayout').textContent = `3D: ${T.layout}`; store(LAYOUT, JSON.stringify([T.layout, T.split]));
+}
+function bindLayout() {
+  let saved = []; try { saved = JSON.parse(stored(LAYOUT) || '[]'); } catch { /* lo guardado no sirve: disposición normal */ }
+  setLayout(saved[0], saved[1]);
+  const s = q('#thSplit'); let on = false;
+  s.addEventListener('pointerdown', e => { s.setPointerCapture(e.pointerId); on = true; });
+  s.addEventListener('pointermove', e => { if (!on) return; const top = q('.th-top').getBoundingClientRect().bottom, h = root.getBoundingClientRect().bottom - top; setLayout(T.layout, Math.round(100 * (e.clientY - top) / h)); });
+  s.addEventListener('pointerup', () => { on = false; }); s.addEventListener('pointercancel', () => { on = false; });
+}
+
+// ---------------- tutorial ----------------
+function tutorial() {
+  start('gris');
+  for (const k of Object.keys(T.w.auto)) T.w.auto[k] = false;   // nada se mueve solo mientras se aprende
+  T.tut = { i: 0, base: baseline(T) }; showTutorial();
+}
+function showTutorial() {
+  const el = q('#thTut'), s = T.tut && STEPS[T.tut.i]; el.hidden = !s; if (!s) return;
+  const last = T.tut.i === STEPS.length - 1;
+  el.innerHTML = `<h5>${T.tut.i + 1} de ${STEPS.length} · ${s.title}</h5><p>${s.text}</p><div class="th-row"><button class="th-btn${last ? ' on' : ''}" id="thTutEnd">${last ? 'Ir a las misiones' : 'Salir del tutorial'}</button>${last ? '' : '<button class="th-btn" id="thTutNext">Saltar paso</button>'}</div>`;
+}
 
 function bindScene() {
   const c = q('#thScene'); let last = null;
@@ -297,7 +393,8 @@ function drawAll() {
 function put(sel, html) { if (T.html[sel] === html) return; T.html[sel] = html; q(sel).innerHTML = html; }
 const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
 const btn = (label, attrs, on = false) => `<button class="th-btn${on ? ' on' : ''}" ${attrs}>${label}</button>`;
-const conf = p => Object.values(p.conf).includes('est') ? 'Algunos valores son estimaciones del juego.' : 'Valores de fichas públicas.';
+/** Datos de la unidad con su confianza y su fuente, plegados. */
+const dataSheet = id => `<details class="th-data"><summary>Datos y fuente</summary><dl>${dataOf(id).map(([, name, v, u, c]) => row(name, `${v.toLocaleString('es-AR')} ${u}<br><span class="th-dim">${CONF_TXT[c]}</span>`)).join('')}</dl>${PLATFORMS[id].url ? `<a href="${esc(PLATFORMS[id].url)}" target="_blank" rel="noopener">Ver la ficha pública</a>` : '<p class="th-dim">Unidad genérica, sin ficha: todo es estimación.</p>'}</details>`;
 const hm = min => min >= 90 ? `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')}` : `${Math.round(min)} min`;
 
 /** Filas de aviones de una base o de una cubierta, con sus botones de despegue. */
@@ -325,6 +422,13 @@ function unitPanel() {
   const w = T.w, s = T.sel;
   const p = position(s);
   if (!s || !p) return '<p class="th-dim">Tocá una unidad, base, contacto o informe en la carta.</p><p class="th-dim">Celeste: propias. Coral: chinas. Amarillo: sin identificar o informes.</p>';
+  if (T.group.length > 1) {
+    const us = w.units.filter(u => T.group.includes(u.id)), count = {};
+    for (const u of us) count[platform(u).name] = (count[platform(u).name] || 0) + 1;
+    return `<h5 class="${me()}">${us.length} unidades elegidas</h5><dl>${Object.entries(count).map(([n, k]) => row(n, k)).join('')}</dl>
+      <div class="th-grid">${[['mover', 'Mover'], ['patrulla', 'Patrullar'], ['seguir', 'Seguir'], ['escoltar', 'Escoltar']].map(([k, n]) => btn(n, `data-cmd="${k}"`, T.pending?.kind === k)).join('')}${btn('A la base', 'data-cmd="volver"')}${btn('Encender radares', 'data-cmd="gradar" data-on="1"')}${btn('Apagar radares', 'data-cmd="gradar" data-on="0"')}</div>
+      <p class="th-dim">Clic derecho: en el mar, van en formación; sobre un contacto, lo siguen (en guerra, los aviones con antibuque atacan buques); sobre un buque propio, lo escoltan.</p>`;
+  }
   if (s.type === 'unit') {
     const own = p.side === me() ? 'tw' : 'cn';
     const pl = platform(p), f = fuelState(w, p), site = pl.kind === 'site';
@@ -333,7 +437,7 @@ function unitPanel() {
       ${site ? '' : row('Rumbo', `${Math.round(p.hdg)}°`) + row('Velocidad', `${Math.round(p.kmh)} km/h`) + row('Autonomía', `${hm(f.left)} de ${hm(f.total)}`) + row('Orden', orders[p.order?.kind] || 'sin orden')}
       ${row('Radar', radarText(p, pl))}${pl.jam ? row('Interferencia', w.war ? p.jam ? '<b class="am">emitiendo</b>' : 'apagada' : 'solo en guerra') : ''}${row('Armas', ammoText(p))}${p.rearm ? row('Recarga', `lista en ${hm((p.rearm - w.t) / 60)}`) : ''}${w.war && pl.kind !== 'air' ? row('Daño', p.hp >= (p.full_hp ??= p.hp) ? 'ninguno' : `<b class="cn">queda ${Math.round(100 * p.hp / p.full_hp)} %</b>`) : ''}</dl>
       <div class="th-grid">${site || p.convoy || p.troops !== undefined ? '' : btn('Mover', 'data-cmd="mover"', T.pending?.kind === 'mover') + btn('Patrullar', 'data-cmd="patrulla"', T.pending?.kind === 'patrulla') + btn('Seguir', 'data-cmd="seguir"', T.pending?.kind === 'seguir') + (pl.kind === 'sea' ? btn('Escoltar', 'data-cmd="escoltar"', T.pending?.kind === 'escoltar') : '') + btn(pl.kind === 'air' ? 'A la base' : 'A puerto', 'data-cmd="volver"')}${pl.radarKm && !p.convoy ? btn(p.radar ? 'Apagar radar' : 'Encender radar', `data-cmd="radar" ${p.radarOut ? 'disabled' : ''}`) : ''}${pl.jam && w.war ? btn(p.jam ? 'Dejar de interferir' : 'Interferir', 'data-cmd="interferir"') : ''}</div>${deckOf(w, p) ? `<h5>Grupo aéreo</h5>${deckInfo(deckOf(w, p))}${airRows(deckOf(w, p))}` : ''}${p.convoy ? '<p>Mercante: sigue solo hacia puerto. Ponele una escolta.</p>' : ''}
-      <p class="th-dim">${conf(pl)} ${pl.kind === 'sub' ? 'Cuanto más despacio va, más oye y menos se lo oye.' : 'Con el radar encendido ves más, y ellos te oyen de más lejos.'}</p>`;
+      <p class="th-dim">${pl.kind === 'sub' ? 'Cuanto más despacio va, más oye y menos se lo oye.' : 'Con el radar encendido ves más, y ellos te oyen de más lejos.'}</p>${dataSheet(p.type)}`;
   }
   if (s.type === 'site') return `<h5 class="tw">${esc(p.name)}</h5><p class="th-dim">${PLATFORMS[p.type].role} · posición conocida</p><p>${p.type === 'costaTW' ? 'Les tira misiles a tus buques.' : p.type === 'samTW' ? 'Derriba tus aviones y parte de tus misiles.' : 'Le muestra tus aviones a Taiwán.'} Si la destruís, lo confirma el satélite en la pasada siguiente (cada 3 h).</p><h5>Lanzar misiles</h5><div class="th-grid">${missileButtons(`data-site="${p.id}"`)}</div>${p.type === 'costaTW' ? '' : `<h5>Cegarlo</h5><div class="th-grid">${btn('Mandar J-16D con antirradiación', `data-cmd="sead" data-site="${p.id}"`)}</div>`}`;
   if (s.type === 'base' && p.side !== me()) {
@@ -436,7 +540,9 @@ function renderPanels() {
   put('#thTabs', TABS.map(([k, n]) => btn(n, `data-tab="${k}"`, T.tab === k)).join(''));
   put('#thTab', tabBody());
   q('#thSound').textContent = soundOn() ? 'Sonido: sí' : 'Sonido: no';
-  q('#thClock').textContent = clockText(T.w.t);
+  const shown = Math.max(0, T.w.t - STEP + STEP * frac());
+  q('#thClock').textContent = clockText(shown) + (T.rate && T.rate <= 60 ? ':' + String(Math.floor(shown % 60)).padStart(2, '0') : '');
+  q('#thPace').textContent = T.rate ? PACE[T.rate] : 'en pausa';
   const def = MISSIONS[T.w.mission];
   q('#thAct').textContent = def ? `Misión ${def.n} · ${def.title}` : (FREE[T.w.mission] || CHINA[T.w.mission]).title;
   const roe = q('#thRoe'); roe.hidden = !T.w.war; roe.textContent = `Armas ${T.w.roe[me()]}`; roe.classList.toggle('on', T.w.roe[me()] === 'libres');
@@ -445,7 +551,7 @@ function renderPanels() {
 const ACTS = { 1: 'Zona gris', 3: 'Bloqueo', 6: 'Islas externas', 8: 'Golpe de misiles', 10: 'Desembarco', 13: 'Guerra ampliada' };
 /** Botón para volver a la misión en curso, si hay una. */
 function resumable() {
-  const w = T.playing && !T.w.over ? T.w : loadWorld(stored(GAME));
+  const w = T.playing && !T.w.over && !T.tut ? T.w : loadWorld(stored(GAME));
   if (!w) return '';
   const def = MISSIONS[w.mission] || CHINA[w.mission] || FREE[w.mission];
   return `<div class="th-row th-resume"><span><b class="am">En curso: ${def.title}</b><br><span class="th-dim">${clockText(w.t)}${w.hours ? ` · quedan ${hm(Math.max(0, w.hours * 60 - w.t / 60))}` : ''}</span></span><button class="th-btn on" id="thResume">Continuar</button></div>`;
@@ -457,7 +563,8 @@ function help() {
   q('#thModal').hidden = false;
   q('#thModal').innerHTML = `<div class="th-panel"><h4>Estrecho 2027 · escenario ficticio</h4><div class="th-body">
     <p>El <b>oficial de guardia</b> (pestaña Misiones) te dice qué conviene hacer y te deja el botón listo. Los automatismos arrancan prendidos: apagá el que quieras manejar vos.</p>
-    <p>Tocá una <b>base</b> (triángulo) para despegar o armar patrullas, una <b>unidad</b> para darle órdenes y, en combate, un <b>contacto</b> para dispararle. Espacio pausa; 1 a 4 cambian la velocidad.</p>
+    <p>Tocá una <b>base</b> (triángulo) para despegar o armar patrullas, una <b>unidad</b> para darle órdenes y, en combate, un <b>contacto</b> para dispararle. Espacio pausa; 1 a 5 cambian la velocidad.</p>
+    <p><button class="th-btn on" id="thTutGo">Tutorial: aprender en 5 minutos</button></p>
     <p class="am">Campaña: mandás las fuerzas de Taiwán.</p>${status()}${c.ending ? ending() : ''}${resumable()}${Object.entries(MISSIONS).map(card).join('')}
     <h5>Jugar como China</h5>${Object.entries(CHINA).map(china).join('')}
     <h5>Práctica libre</h5><div class="th-grid two"><button class="th-btn" data-mode="gris">${FREE.gris.title}</button><button class="th-btn" data-mode="guerra">${FREE.guerra.title}</button></div><div class="th-row"><span><b class="tw">${FREE.pacifico.title}</b><br><span class="th-dim">${FREE.pacifico.brief}<br>Objetivos: ${FREE.pacifico.goals.join(' · ')}</span></span><button class="th-btn" data-mode="pacifico">Jugar</button></div>
@@ -472,16 +579,22 @@ function loop(now) {
   if (T.rate && q('#thModal').hidden) {
     T.carry += dt * T.rate;
     if (T.carry >= STEP) {
-      const done = advance(T.w, T.carry, T.autopause);
-      T.carry -= done;
+      // el último paso va aparte para poder dibujar entre su principio y su final
+      const extra = (Math.floor(T.carry / STEP) - 1) * STEP;
+      let done = extra ? advance(T.w, extra, T.autopause) : 0;
+      if (!T.w.over && !(T.autopause && T.w.events.length)) { snapshot(T.w); done += advance(T.w, STEP, T.autopause); }
+      T.carry = Math.min(STEP, T.carry - done);
       if (T.w.events.length) play((T.w.events.find(e => e.kind === 'misiles' || e.kind === 'perdida') || T.w.events[0]).kind);
       if (T.autopause && T.w.events.length) { const ev = T.w.events[0]; setRate(0); if (ev.kind === 'contacto' || ev.kind === 'intrusion') select({ type: 'track', id: ev.ref }); else if (ev.kind === 'base') select({ type: 'base', id: ev.ref }); else if (ev.kind === 'desembarco') { T.tab = 'misiones'; T.html = {}; } }
       if (T.w.over && !T.reported) { T.reported = true; setRate(0); saveGame(); report(); }
       T.w.events.length = 0;
     }
+    if (T.group.length) T.group = T.group.filter(id => unitById(T.w, id));
+    if (T.group.length && !position(T.sel)) selectGroup(T.group);
     if (T.sel && !position(T.sel)) select(null);
   }
-  drawAll();
+  between(T.w, frac(), drawAll);
+  if (T.tut && STEPS[T.tut.i].done(T, T.tut.base)) { T.tut.i++; T.tut.base = baseline(T); showTutorial(); }
   if (T.frame % 8 === 0 || !T.html['#thUnit']) renderPanels();
   requestAnimationFrame(loop);
 }
@@ -489,12 +602,12 @@ function loop(now) {
 function restart(seed) {
   T.seed = seed ?? (Math.floor(Math.random() * 1e9) || 1);
   T.camp ||= loadCamp();
-  T.w = newGame(T.seed); T.playing = false;
+  T.w = newGame(T.seed); T.playing = false; T.tut = null; T.group = []; T.carry = 0; showTutorial();
   Object.assign(T, { sel: null, html: {}, view: { ...START_VIEW }, tab: 'parte', reported: false });
   setPending(null); setRate(0); help();
 }
 
-function close() { saveGame(); T.open = false; root.hidden = true; }
+function close() { saveGame(); T.open = false; root.hidden = true; onClosed(); }
 
 /** Abre la campaña. La primera vez crea la partida. */
 export function openTheater(seed) {
@@ -504,5 +617,8 @@ export function openTheater(seed) {
   T.last = performance.now(); T.html = {};
   requestAnimationFrame(loop);
 }
+let onClosed = () => { };
+/** Qué hacer al salir de la campaña (ui/home.js: volver al menú). */
+export function setTheaterClosed(fn) { onClosed = fn; }
 /** Acceso para pruebas en el navegador. */
 export const theaterDebug = { T, select, setRate };

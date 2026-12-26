@@ -5,10 +5,18 @@
 import { BANDS, JAMMERS, JAM_MODES, D, UNIT_DAMAGE, sideOf } from '../data/index.js';
 import { angDiff, azOf } from '../util/math.js';
 import { HORIZON_K } from './constants.js';
-import { surf, los } from './terrain.js';
+import { surf, los, MAP } from './terrain.js';
 import { rainGamma, rainRange, fogGamma } from './weather.js';
 import { PFA, noncoherentPd, integratedSnr50 } from './pulse-integration.js';
 import { clutterRcs } from './clutter.js';
+
+/** Línea de vista ya calculada de cada jammer. Vive fuera del objeto para no ensuciar el escenario que se guarda. */
+/** @type {WeakMap<object, { map: any, seen: Record<string, boolean> }>} */ const LOS = new WeakMap();
+function losOf(j) {
+  let c = LOS.get(j);
+  if (!c || c.map !== MAP) LOS.set(j, c = { map: MAP, seen: {} });
+  return c.seen;
+}
 
 /**
  * RCS (m²) de una amenaza en una banda, vista con aspecto ca (ver aspectFactor; 1 = de frente).
@@ -113,7 +121,7 @@ export function modeGain(j, u, r) {
  * más fuertes que entran por los lóbulos laterales (×SLC_RESIDUAL); contra uno en el lóbulo principal
  * no puede. El resultado se atenúa por el margen ECCM restante del radar (radar.eccm, dB:
  * procesamiento, compresión de pulso, operador).
- * La línea de vista radar-jammer se cachea en j._losMap (depende solo de las posiciones).
+ * La línea de vista radar-jammer se cachea aparte (losOf): depende solo de las posiciones y el relieve.
  */
 export function jamJ(u, az, list) {
   const r = D(u).radar; if (!r || r.band === 'ACU' || r.band === 'OPT') return 0;
@@ -124,9 +132,9 @@ export function jamJ(u, az, list) {
     // equipos cuyo rol puede cambiar; no asumimos fratricidio como efecto normal.
     if (JJ.side !== 'both' && sideOf(u) !== 'both' && JJ.side === sideOf(u)) continue;
     const key = u.id + '|' + u.x.toFixed(2) + '|' + u.y.toFixed(2) + '|' + j.x.toFixed(2) + '|' + j.y.toFixed(2) + '|' + (u.mast || 0) + '|' + (u.alt || 0) + '|' + (j.alt || 0);
-    j._losMap = j._losMap || {};
-    if (j._losMap[key] === undefined) { const p = jamPos(j); j._losMap[key] = los(p[0], p[1], p[2], u.x, u.y, uz); }
-    if (!j._losMap[key]) continue;
+    const seen = losOf(j);
+    if (seen[key] === undefined) { const p = jamPos(j); seen[key] = los(p[0], p[1], p[2], u.x, u.y, uz); }
+    if (!seen[key]) continue;
     const p = jamPos(j); const dkm = Math.hypot(p[0] - u.x, p[1] - u.y, (p[2] - uz) / 1000) + 1;
     const jaz = azOf(p[0] - u.x, p[1] - u.y), dd = angDiff(jaz, az);
     const main = dd <= bw;

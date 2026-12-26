@@ -11,7 +11,7 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort());
-  await page.goto(url);
+  await page.goto(url); await page.click('#simBtn');
   await page.waitForFunction(() => window.__dbg);
 
   await page.evaluate(() => {
@@ -218,7 +218,7 @@ try {
   // campaña de Odesa (sim/odesa/): asignar, pedir y cargar munición, jugar la
   // guardia en el mapa y llegar al parte de cierre y a la guardia siguiente
   page.on('dialog', d => d.accept());
-  await page.click('#campBtn'); await page.selectOption('#cLen', '3'); await page.click('#cCreate');
+  await page.click('#menuBtn'); await page.click('#campBtn'); await page.selectOption('#cLen', '3'); await page.click('#cCreate');
   assert.match(await page.locator('#sheet').innerText(), /Preparar la guardia/i);
   const camp = await page.$$eval('[data-order]', bs => bs.map(b => /** @type {HTMLElement} */ (b).dataset.order));
   for (const id of camp) { await page.fill('#cq-' + id, '2'); await page.click(`[data-order="${id}"]`); }
@@ -265,7 +265,7 @@ try {
   await page.evaluate(() => { for (let k = 0; k < 1200; k++) window.__dbg.campaignStep(); window.__S.running = false; });
   assert.equal(await page.evaluate(() => window.__S.orders.length), 2);
   const mid = await page.evaluate(() => JSON.stringify([window.__S.t, window.__S.stats, window.__S.units.map(u => u.magLeft)]));
-  await page.click('#campBtn');
+  await page.click('#menuBtn'); await page.click('#campBtn');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#cSaveMid')]);
   const saved = await dl.path();
   await page.locator('#sheet .x').click();

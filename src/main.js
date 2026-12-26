@@ -34,6 +34,7 @@ import { init3dUI } from './ui/view3d.js';
 import { openBriefing } from './ui/panels/scenario.js';
 import { startLoop } from './ui/loop.js';
 import { openCampaign, campaignBattle, campaignStep } from './ui/campaign.js';
+import { initHome } from './ui/home.js';
 import { openTheater, theaterDebug } from './ui/theater/index.js';
 
 // Acceso desde la consola del navegador (depuración y herramientas externas).
@@ -70,10 +71,9 @@ new ResizeObserver(() => { resize(); if (!fitted) { fitView(); fitted = true; } 
 // si cambia la densidad de píxeles (zoom del navegador, otro monitor) se rehace el canvas
 const watchDpr = () => matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener('change', () => { resize(); watchDpr(); }, { once: true });
 watchDpr();
-$('#campBtn').onclick = openCampaign;
-$('#theaterBtn').onclick = () => { if (S.running) { S.running = false; updatePlay(); } openTheater(); };
 loadScenario('mb_noche');
 resize(); fitView();
 startLoop();
+initHome();
 
 W.__S = S; W.__dbg = { flat: () => { MAP.data = new Int16Array(MAP.data.length); MAP.key = 'flat'; MAP.max = 0; MAP.min = 0; buildBase(); }, computeCov, draw, addDef, addSalvo, addJam, startSim, step, resetSim, loadScenario, renderAll, openDebrief, openMonteCarlo, loadFromObject, saveScenario, openCampaign, campaignStep, openTheater, theater: theaterDebug };

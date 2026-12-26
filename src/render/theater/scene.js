@@ -68,10 +68,13 @@ export function drawScene(ctx, W, H, focus, items, cam, coast, night) {
   sea.addColorStop(0, night ? '#101b22' : '#3b4e50'); sea.addColorStop(1, night ? '#05090c' : '#0d1a1d');
   ctx.fillStyle = sea; ctx.fillRect(0, Math.max(0, horizon), W, H);
   // olas fijas en el mundo, para que se note el movimiento
-  const step = Math.max(40, cam.dist / 8), ox = (focus.lon * 111200 * Math.cos(focus.lat * Math.PI / 180)) % step, oy = (focus.lat * 111200) % step;
+  const step = Math.max(40, 2 ** Math.round(Math.log2(cam.dist / 8)));
+  // cada ola tiene un lugar fijo: la escala este-oeste se toma por grado entero de latitud para que no se deslicen
+  const wx = focus.lon * 111200 * Math.cos(Math.round(focus.lat) * Math.PI / 180), wy = focus.lat * 111200;
+  const ox = wx % step, oy = wy % step, row = Math.floor(wy / step);
   ctx.strokeStyle = night ? '#6d8a9422' : '#b8d0cc2a'; ctx.lineWidth = 1;
   for (let i = -14; i <= 14; i++) for (let j = -14; j <= 14; j++) {
-    const v = view([i * step - ox + ((j * 7) % 3) * step * .3, j * step - oy, 0]); if (v[2] < 5) continue;
+    const v = view([i * step - ox + (((row + j) * 7) % 3) * step * .3, j * step - oy, 0]); if (v[2] < 5) continue;
     const [x, y] = scr(v), l = step * .25 * f / v[2]; ctx.beginPath(); ctx.moveTo(x - l / 2, y); ctx.lineTo(x + l / 2, y); ctx.stroke();
   }
   // costa a la vista: se dibuja sobre el horizonte según rumbo y distancia

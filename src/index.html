@@ -13,18 +13,17 @@
   <header class="top">
     <div class="brand"><i class="emblem" aria-hidden="true"></i><h1>Cielo Cerrado</h1><small>Defensa aérea · simulación educativa</small></div>
     <div class="topctl">
+      <button id="menuBtn" class="btn" title="Volver al menú: simulador, campañas y ayuda">Menú</button>
       <select id="scenario" class="sel" aria-label="Escenario"></select>
-      <details class="menu" id="fileMenu"><summary class="btn">Archivo</summary><div class="menubody">
+      <details class="menu" id="fileMenu"><summary class="btn">Más</summary><div class="menubody">
         <button id="saveScen" class="btn" title="Descargar el escenario armado como archivo .json">Guardar escenario</button>
         <label class="btn" for="loadScen" title="Abrir un escenario guardado (.json)">Cargar escenario</label>
         <label class="btn" for="hgt" title="Cargar un tile SRTM .hgt descomprimido">Cargar relieve .hgt</label>
+        <button id="hintsBtn" class="btn" aria-pressed="false" title="Mostrar las explicaciones de cada control">Ayudas</button>
+        <button id="helpBtn" class="btn">Cómo se usa</button>
       </div></details>
       <input id="loadScen" type="file" accept=".json,application/json" hidden>
       <input id="hgt" type="file" accept=".hgt" hidden>
-      <button id="theaterBtn" class="btn" title="Campaña de Taiwán (en desarrollo): mapa del Pacífico, patrullas, sensores e inteligencia">Estrecho 2027</button>
-      <button id="campBtn" class="btn" title="Campaña experimental: varias guardias seguidas con presupuesto, munición limitada y daño que se arrastra">Campaña</button>
-      <button id="hintsBtn" class="btn" aria-pressed="false" title="Mostrar las explicaciones de cada control">Ayudas</button>
-      <button id="helpBtn" class="btn">Cómo se usa</button>
     </div>
   </header>
   <div class="main">
@@ -52,8 +51,8 @@
           <details class="menu" id="layersMenu"><summary class="btn sm">Capas</summary><div class="menubody">
             <div class="relief" id="relief" role="group" aria-label="Lectura del relieve"><span>Relieve</span></div>
             <label class="check"><input type="checkbox" id="layCov" checked> Cobertura de radar</label>
-            <label class="check"><input type="checkbox" id="layRings" checked> Anillos de alcance</label>
-            <label class="check"><input type="checkbox" id="layStr" checked> Interferencia (strobes)</label>
+            <label class="check"><input type="checkbox" id="layRings"> Anillos de alcance</label>
+            <label class="check"><input type="checkbox" id="layStr"> Interferencia (strobes)</label>
             <label class="check"><input type="checkbox" id="layLegend"> Leyenda</label>
           </div></details></div>
       </div>
@@ -83,6 +82,13 @@
     </aside>
   </div>
 </div>
+<nav class="home" id="home" aria-label="Menú principal"><div class="homebox">
+  <header><i class="emblem" aria-hidden="true"></i><b>Cielo Cerrado</b><small>Simulación educativa con datos públicos aproximados</small></header>
+  <button data-go="ucrania" id="simBtn"><b>Defensa aérea · Ucrania</b><span>Armá la defensa y el ataque de una noche, o elegí un escenario. Cada sistema muestra sus datos y su incertidumbre.</span></button>
+  <button data-go="odesa" id="campBtn"><b>Campaña · Odesa</b><span>Dos o tres guardias seguidas con presupuesto, munición y daño que se arrastran.</span></button>
+  <button data-go="estrecho" id="theaterBtn"><b>Campaña · Estrecho 2027</b><span>Teatro del Pacífico: patrullas, inteligencia, bloqueo y desembarco. Escenario ficticio.</span></button>
+  <footer><button data-go="academia">Academia</button><button data-go="ayuda">Cómo se usa</button></footer>
+</div></nav>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
 <script type="module" src="./main.js"></script>
 </body>

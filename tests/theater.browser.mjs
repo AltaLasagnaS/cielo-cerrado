@@ -12,6 +12,27 @@ try {
   await page.goto(url);
   await page.waitForFunction(() => window.__dbg);
 
+  // tutorial, como lo haría un jugador: cada paso avanza solo al hacer lo que pide
+  const tut = () => page.evaluate(() => window.__dbg.theater.T.tut?.i);
+  const step = n => page.waitForFunction(i => window.__dbg.theater.T.tut?.i === i, n, { timeout: 20000 });
+  await page.click('#theaterBtn'); await page.click('#thTutGo'); assert.equal(await tut(), 0);
+  await page.uncheck('#thAuto'); await page.click('[data-rate="60"]'); await step(1); await page.click('[data-rate="0"]');
+  const box = await page.locator('#thMap').boundingBox(), drag = async (x0, y0, x1, y1, button) => { await page.mouse.move(box.x + x0, box.y + y0); await page.mouse.down({ button }); await page.mouse.move(box.x + x1, box.y + y1, { steps: 4 }); await page.mouse.up({ button }); };
+  await drag(300, 200, 360, 230, 'right'); await step(2);
+  await drag(2, 2, box.width - 3, box.height - 3, 'left'); await step(3);
+  assert.match(await page.locator('#thUnit').innerText(), /unidades elegidas/i);
+  await page.mouse.click(box.x + box.width - 40, box.y + 60, { button: 'right' }); await step(4);
+  await page.evaluate(() => window.__dbg.theater.select({ type: 'base', id: 'hualien' }, true));
+  await page.locator('[data-cmd="despegar"]:not([disabled])').first().click(); await page.click('#thMap', { position: { x: 60, y: 60 } }); await step(5);
+  await page.click('#thTutNext'); assert.equal(await page.locator('#thTutNext').count(), 0, 'el último paso no se saltea');
+  // paneles: el 3D cambia de lugar y de tamaño, y lo recuerda
+  const h0 = (await page.locator('.th-3d').boundingBox()).height, sp = await page.locator('#thSplit').boundingBox();
+  await page.mouse.move(sp.x + 300, sp.y + 2); await page.mouse.down(); await page.mouse.move(sp.x + 300, sp.y - 150, { steps: 4 }); await page.mouse.up();
+  assert.ok((await page.locator('.th-3d').boundingBox()).height < h0 - 100, 'el 3D se achica');
+  for (const l of ['abajo', 'chico', 'oculto', 'arriba']) { await page.click('#thLayout'); assert.equal(await page.locator('#theater').getAttribute('data-layout'), l); assert.equal(await page.locator('.th-3d').isVisible(), l !== 'oculto'); assert.ok((await page.locator('#thMap').boundingBox()).height > 150); }
+  await page.click('#thTutEnd'); await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#theater').isVisible(), false);
+
   // campaña «Estrecho 2027»: abre, arma una patrulla, corre el tiempo y cierra sin tocar el simulador
   const simT = await page.evaluate(() => window.__S.t);
   await page.click('#theaterBtn'); await page.click('[data-mode="gris"]');
@@ -23,6 +44,7 @@ try {
   assert.match(await page.locator('#thTab').innerText(), /Patrulla 1/);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#theater').isVisible(), false);
+  assert.equal(await page.locator('#home').isVisible(), true, 'al salir vuelve al menú');
   assert.equal(await page.evaluate(() => window.__S.t), simT, 'la campaña no mueve el simulador');
   await page.click('#theaterBtn'); await page.click('#thHelp');
   assert.match(await page.locator('#thResume').innerText(), /Continuar/, 'la práctica quedó en curso');

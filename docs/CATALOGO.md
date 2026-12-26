@@ -11,6 +11,7 @@ Cada parámetro numérico relevante tiene un **rango** (mínimo, probable, máxi
 - [Amenazas](#amenazas): Shahed, Geran-3, Gerbera, Kh-101, Kalibr, 9M728, Iskander-M, Kinzhal, UMPK, Kh-22, Oniks, Tsirkon, Storm Shadow, ATACMS, Neptune, Liutyi, Flamingo
 - [Defensas y sensores](#defensas-y-sensores): Patriot, Patriot GEM-T, SAMP/T, IRIS-T, NASAMS, S-300P, Buk-M1, Gepard, Grupo móvil, MANPADS, Interceptores, Hawk, S-125, S-200, Pantsir, Tor-M2, S-400, Radar 3D, Radar VHF, Acústico, Saab AEW, A-50U
 - [Guerra electrónica](#guerra-electrónica): Jammer aéreo, Krasukha-4, Krasukha-2, Pole-21, Pokrova, Lima, Bukovel-AD, F-16 ECM
+- [Estrecho 2027](#estrecho-2027)
 - [Bandas](#bandas) · [Objetivos](#objetivos) · [Calibración de Pk](#calibración-de-pk)
 
 ## Amenazas
@@ -1916,6 +1917,110 @@ El efecto depende del **rol**: los interferidores de radar degradan los radares 
 - [Defense Express: qué traen distinto los F-16 holandeses (ALQ-131, ECIPS)](https://en.defence-ua.com/news/ukraines_new_f_16s_from_the_netherlands_whats_different_from_danish_version-12107.html)
 - [Air & Space Forces Magazine: la USAF reprogramó la GE de los F-16 ucranianos (ago-2024)](https://www.airandspaceforces.com/ukraine-f-16-electronic-warfare-us-air-force/)
 - [TWZ: los F-16 ucranianos, en servicio con pods de autoprotección (ALQ-162(V)6)](https://www.twz.com/air/f-16-officially-in-ukrainian-service-self-protection-pods-included)
+
+## Estrecho 2027
+
+Este catálogo es más simple que el del simulador: un solo valor por dato, sin rango. De 258 datos de plataformas, 38 vienen de una ficha pública, 15 de un resumen sin verificar y **205 son estimaciones del juego**. Casi todas las fichas son de Wikipedia; reemplazarlas por fuentes primarias está pendiente (ver [DATOS-Y-FUENTES](DATOS-Y-FUENTES.md)).
+
+### Plataformas
+
+| Plataforma | Datos (confianza) | Fuente |
+|---|---|---|
+| F-16V | Velocidad de crucero: 900 km/h (estimación del juego)<br>Velocidad máxima: 2.100 km/h (estimación del juego)<br>Autonomía: 2 h (estimación del juego)<br>Alcance de radar: 150 km (estimación del juego)<br>Eco de radar: 3 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/General_Dynamics_F-16_Fighting_Falcon) |
+| F-CK-1 Ching-kuo | Velocidad de crucero: 850 km/h (estimación del juego)<br>Velocidad máxima: 2.220 km/h (ficha pública)<br>Autonomía: 1,3 h (estimación del juego)<br>Alcance de radar: 57 km (ficha pública)<br>Eco de radar: 4 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/AIDC_F-CK-1_Ching-kuo) |
+| E-2K Hawkeye | Velocidad de crucero: 474 km/h (resumen, sin verificar al pie)<br>Velocidad máxima: 650 km/h (resumen, sin verificar al pie)<br>Autonomía: 6 h (resumen, sin verificar al pie)<br>Alcance de radar: 450 km (estimación del juego)<br>Eco de radar: 25 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Northrop_Grumman_E-2_Hawkeye) |
+| P-3C Orion | Velocidad de crucero: 607 km/h (resumen, sin verificar al pie)<br>Velocidad máxima: 761 km/h (ficha pública)<br>Autonomía: 12 h (resumen, sin verificar al pie)<br>Alcance de radar: 300 km (estimación del juego)<br>Eco de radar: 40 m² (estimación del juego)<br>Alcance de sonar: 16 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Lockheed_P-3_Orion) |
+| Destructor clase Kee Lung | Velocidad de crucero: 37 km/h (ficha pública)<br>Velocidad máxima: 61 km/h (ficha pública)<br>Autonomía: 12 días (estimación del juego)<br>Alcance de radar: 370 km (estimación del juego)<br>Eco de radar: 5.000 m² (estimación del juego)<br>Alcance de sonar: 9 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Kidd-class_destroyer) |
+| Fragata clase Kang Ding | Velocidad de crucero: 28 km/h (ficha pública)<br>Velocidad máxima: 46 km/h (ficha pública)<br>Autonomía: 12 días (estimación del juego)<br>Alcance de radar: 180 km (estimación del juego)<br>Eco de radar: 1.500 m² (estimación del juego)<br>Alcance de sonar: 8 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Kang_Ding-class_frigate) |
+| Corbeta clase Tuo Chiang | Velocidad de crucero: 37 km/h (estimación del juego)<br>Velocidad máxima: 74 km/h (ficha pública)<br>Autonomía: 4 días (estimación del juego)<br>Alcance de radar: 80 km (estimación del juego)<br>Eco de radar: 200 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Tuo_Chiang-class_corvette) |
+| Radar de vigilancia en montaña | Alcance de radar: 450 km (estimación del juego)<br>Eco de radar: 100 m² (estimación del juego) | Genérica |
+| J-16 | Velocidad de crucero: 900 km/h (estimación del juego)<br>Velocidad máxima: 2.120 km/h (ficha pública)<br>Autonomía: 3 h (estimación del juego)<br>Alcance de radar: 160 km (estimación del juego)<br>Eco de radar: 5 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Shenyang_J-16) |
+| J-10C | Velocidad de crucero: 900 km/h (estimación del juego)<br>Velocidad máxima: 2.200 km/h (resumen, sin verificar al pie)<br>Autonomía: 2 h (estimación del juego)<br>Alcance de radar: 140 km (estimación del juego)<br>Eco de radar: 2 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Chengdu_J-10) |
+| J-20 | Velocidad de crucero: 950 km/h (estimación del juego)<br>Velocidad máxima: 2.100 km/h (resumen, sin verificar al pie)<br>Autonomía: 3,5 h (estimación del juego)<br>Alcance de radar: 200 km (estimación del juego)<br>Eco de radar: 0,05 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Chengdu_J-20) |
+| KJ-500 | Velocidad de crucero: 480 km/h (estimación del juego)<br>Velocidad máxima: 550 km/h (ficha pública)<br>Autonomía: 12 h (ficha pública)<br>Alcance de radar: 470 km (ficha pública)<br>Eco de radar: 40 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Shaanxi_KJ-500) |
+| Bombardero H-6 | Velocidad de crucero: 768 km/h (resumen, sin verificar al pie)<br>Velocidad máxima: 1.050 km/h (resumen, sin verificar al pie)<br>Autonomía: 7 h (estimación del juego)<br>Alcance de radar: 150 km (estimación del juego)<br>Eco de radar: 60 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Xian_H-6) |
+| KQ-200 (Y-8 antisubmarino) | Velocidad de crucero: 550 km/h (ficha pública)<br>Velocidad máxima: 660 km/h (ficha pública)<br>Autonomía: 10 h (estimación del juego)<br>Alcance de radar: 300 km (estimación del juego)<br>Eco de radar: 50 m² (estimación del juego)<br>Alcance de sonar: 12 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Shaanxi_Y-8) |
+| Destructor Tipo 055 | Velocidad de crucero: 33 km/h (estimación del juego)<br>Velocidad máxima: 56 km/h (ficha pública)<br>Autonomía: 20 días (estimación del juego)<br>Alcance de radar: 400 km (estimación del juego)<br>Eco de radar: 3.000 m² (estimación del juego)<br>Alcance de sonar: 12 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Type_055_destroyer) |
+| Destructor Tipo 052D | Velocidad de crucero: 33 km/h (estimación del juego)<br>Velocidad máxima: 56 km/h (ficha pública)<br>Autonomía: 15 días (estimación del juego)<br>Alcance de radar: 350 km (estimación del juego)<br>Eco de radar: 4.000 m² (estimación del juego)<br>Alcance de sonar: 11 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Type_052D_destroyer) |
+| Fragata Tipo 054A | Velocidad de crucero: 33 km/h (estimación del juego)<br>Velocidad máxima: 50 km/h (ficha pública)<br>Autonomía: 12 días (estimación del juego)<br>Alcance de radar: 250 km (estimación del juego)<br>Eco de radar: 2.000 m² (estimación del juego)<br>Alcance de sonar: 10 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Type_054A_frigate) |
+| Guardacostas chino | Velocidad de crucero: 28 km/h (estimación del juego)<br>Velocidad máxima: 46 km/h (ficha pública)<br>Autonomía: 30 días (estimación del juego)<br>Alcance de radar: 60 km (estimación del juego)<br>Eco de radar: 1.500 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Zhaotou-class_cutter) |
+| Guardacostas de Taiwán | Velocidad de crucero: 33 km/h (estimación del juego)<br>Velocidad máxima: 44 km/h (ficha pública)<br>Autonomía: 20 días (estimación del juego)<br>Alcance de radar: 60 km (estimación del juego)<br>Eco de radar: 1.200 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Chiayi-class_patrol_vessel) |
+| Pesquero de la milicia marítima | Velocidad de crucero: 18 km/h (estimación del juego)<br>Velocidad máxima: 25 km/h (estimación del juego)<br>Autonomía: 15 días (estimación del juego)<br>Alcance de radar: 30 km (estimación del juego)<br>Eco de radar: 100 m² (estimación del juego) | [Ficha](https://amti.csis.org/pulling-back-the-curtain-on-chinas-maritime-militia/) |
+| Radar costero | Alcance de radar: 400 km (estimación del juego)<br>Eco de radar: 100 m² (estimación del juego) | Genérica |
+| Batería antiaérea (Patriot y Tien Kung) | Alcance de radar: 170 km (estimación del juego)<br>Eco de radar: 100 m² (estimación del juego) | Genérica |
+| Batería THAAD | Alcance de radar: 600 km (estimación del juego)<br>Eco de radar: 100 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Terminal_High_Altitude_Area_Defense) |
+| Batería antiaérea HQ-9 | Alcance de radar: 200 km (estimación del juego)<br>Eco de radar: 100 m² (estimación del juego) | Genérica |
+| Batería costera antibuque | Alcance de radar: 60 km (estimación del juego)<br>Eco de radar: 50 m² (estimación del juego) | Genérica |
+| Submarino clase Hai Lung | Velocidad de crucero: 15 km/h (estimación del juego)<br>Velocidad máxima: 37 km/h (ficha pública)<br>Autonomía: 40 días (estimación del juego)<br>Eco de radar: 1 m² (estimación del juego)<br>Alcance de sonar: 30 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Hai_Lung-class_submarine) |
+| Submarino Tipo 039A (Yuan) | Velocidad de crucero: 15 km/h (estimación del juego)<br>Velocidad máxima: 37 km/h (resumen, sin verificar al pie)<br>Autonomía: 40 días (estimación del juego)<br>Eco de radar: 1 m² (estimación del juego)<br>Alcance de sonar: 30 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Type_039A/B/C_submarine) |
+| Submarino nuclear Tipo 093 (Shang) | Velocidad de crucero: 25 km/h (estimación del juego)<br>Velocidad máxima: 55 km/h (ficha pública)<br>Autonomía: 80 días (estimación del juego)<br>Eco de radar: 1 m² (estimación del juego)<br>Alcance de sonar: 35 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Type_093_submarine) |
+| Dragaminas | Velocidad de crucero: 22 km/h (estimación del juego)<br>Velocidad máxima: 28 km/h (ficha pública)<br>Autonomía: 8 días (estimación del juego)<br>Alcance de radar: 40 km (estimación del juego)<br>Eco de radar: 500 m² (estimación del juego)<br>Alcance de sonar: 2 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Yung_Feng-class_minehunter) |
+| Buque de asalto anfibio (Tipo 071/075) | Velocidad de crucero: 30 km/h (estimación del juego)<br>Velocidad máxima: 46 km/h (ficha pública)<br>Autonomía: 30 días (estimación del juego)<br>Alcance de radar: 150 km (estimación del juego)<br>Eco de radar: 6.000 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Type_071_amphibious_transport_dock) |
+| Buque de desembarco (Tipo 072) | Velocidad de crucero: 26 km/h (estimación del juego)<br>Velocidad máxima: 31 km/h (ficha pública)<br>Autonomía: 20 días (estimación del juego)<br>Alcance de radar: 60 km (estimación del juego)<br>Eco de radar: 2.000 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Type_072A_landing_ship) |
+| Transbordador requisado | Velocidad de crucero: 28 km/h (estimación del juego)<br>Velocidad máxima: 35 km/h (estimación del juego)<br>Autonomía: 20 días (estimación del juego)<br>Alcance de radar: 25 km (estimación del juego)<br>Eco de radar: 9.000 m² (estimación del juego) | Genérica |
+| Submarino de ataque de EE. UU. | Velocidad de crucero: 25 km/h (estimación del juego)<br>Velocidad máxima: 60 km/h (estimación del juego)<br>Autonomía: 90 días (estimación del juego)<br>Eco de radar: 1 m² (estimación del juego)<br>Alcance de sonar: 50 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Virginia-class_submarine) |
+| F-35A | Velocidad de crucero: 900 km/h (estimación del juego)<br>Velocidad máxima: 1.930 km/h (estimación del juego)<br>Autonomía: 2,5 h (estimación del juego)<br>Alcance de radar: 200 km (estimación del juego)<br>Eco de radar: 0,05 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Lockheed_Martin_F-35_Lightning_II) |
+| P-8A Poseidon | Velocidad de crucero: 815 km/h (estimación del juego)<br>Velocidad máxima: 907 km/h (estimación del juego)<br>Autonomía: 9 h (estimación del juego)<br>Alcance de radar: 350 km (estimación del juego)<br>Eco de radar: 40 m² (estimación del juego)<br>Alcance de sonar: 18 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Boeing_P-8_Poseidon) |
+| Batería antibuque Tipo 12 (Japón) | Alcance de radar: 60 km (estimación del juego)<br>Eco de radar: 50 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Type_12_surface-to-ship_missile) |
+| NMESIS (infantería de marina de EE. UU.) | Alcance de radar: 60 km (estimación del juego)<br>Eco de radar: 50 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Navy/Marine_Expeditionary_Ship_Interdiction_System) |
+| J-16D (guerra electrónica) | Velocidad de crucero: 900 km/h (estimación del juego)<br>Velocidad máxima: 2.120 km/h (ficha pública)<br>Autonomía: 3 h (estimación del juego)<br>Eco de radar: 5 m² (estimación del juego)<br>Alcance de interferencia: 250 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Shenyang_J-16) |
+| J-15 | Velocidad de crucero: 900 km/h (estimación del juego)<br>Velocidad máxima: 2.300 km/h (resumen, sin verificar al pie)<br>Autonomía: 2,6 h (estimación del juego)<br>Alcance de radar: 140 km (estimación del juego)<br>Eco de radar: 6 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Shenyang_J-15) |
+| J-15D (guerra electrónica) | Velocidad de crucero: 900 km/h (estimación del juego)<br>Velocidad máxima: 2.300 km/h (resumen, sin verificar al pie)<br>Autonomía: 2,6 h (estimación del juego)<br>Eco de radar: 6 m² (estimación del juego)<br>Alcance de interferencia: 250 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Shenyang_J-15) |
+| J-35 | Velocidad de crucero: 900 km/h (estimación del juego)<br>Velocidad máxima: 2.200 km/h (estimación del juego)<br>Autonomía: 2,4 h (estimación del juego)<br>Alcance de radar: 180 km (estimación del juego)<br>Eco de radar: 0,08 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Shenyang_J-35) |
+| KJ-600 | Velocidad de crucero: 480 km/h (estimación del juego)<br>Velocidad máxima: 693 km/h (ficha pública)<br>Autonomía: 2,6 h (ficha pública)<br>Alcance de radar: 400 km (estimación del juego)<br>Eco de radar: 25 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Xian_KJ-600) |
+| F/A-18E/F | Velocidad de crucero: 893 km/h (ficha pública)<br>Velocidad máxima: 1.908 km/h (ficha pública)<br>Autonomía: 2,6 h (estimación del juego)<br>Alcance de radar: 150 km (estimación del juego)<br>Eco de radar: 2 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Boeing_F/A-18E/F_Super_Hornet) |
+| EA-18G Growler | Velocidad de crucero: 893 km/h (estimación del juego)<br>Velocidad máxima: 1.900 km/h (ficha pública)<br>Autonomía: 2,6 h (estimación del juego)<br>Alcance de radar: 150 km (estimación del juego)<br>Eco de radar: 3 m² (estimación del juego)<br>Alcance de interferencia: 300 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Boeing_EA-18G_Growler) |
+| E-2D Hawkeye | Velocidad de crucero: 474 km/h (resumen, sin verificar al pie)<br>Velocidad máxima: 650 km/h (resumen, sin verificar al pie)<br>Autonomía: 6 h (resumen, sin verificar al pie)<br>Alcance de radar: 470 km (estimación del juego)<br>Eco de radar: 25 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Northrop_Grumman_E-2_Hawkeye) |
+| Portaaviones Shandong | Velocidad de crucero: 37 km/h (estimación del juego)<br>Velocidad máxima: 57 km/h (ficha pública)<br>Autonomía: 30 días (estimación del juego)<br>Alcance de radar: 300 km (estimación del juego)<br>Eco de radar: 20.000 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Chinese_aircraft_carrier_Shandong) |
+| Portaaviones Fujian | Velocidad de crucero: 37 km/h (estimación del juego)<br>Velocidad máxima: 56 km/h (ficha pública)<br>Autonomía: 30 días (estimación del juego)<br>Alcance de radar: 350 km (estimación del juego)<br>Eco de radar: 22.000 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Chinese_aircraft_carrier_Fujian) |
+| Portaaviones de EE. UU. | Velocidad de crucero: 37 km/h (estimación del juego)<br>Velocidad máxima: 56 km/h (ficha pública)<br>Autonomía: 90 días (estimación del juego)<br>Alcance de radar: 350 km (estimación del juego)<br>Eco de radar: 25.000 m² (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Nimitz-class_aircraft_carrier) |
+| Destructor clase Arleigh Burke | Velocidad de crucero: 37 km/h (ficha pública)<br>Velocidad máxima: 56 km/h (ficha pública)<br>Autonomía: 15 días (estimación del juego)<br>Alcance de radar: 400 km (estimación del juego)<br>Eco de radar: 3.500 m² (estimación del juego)<br>Alcance de sonar: 12 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Arleigh_Burke-class_destroyer) |
+| Avión de pasajeros | Velocidad de crucero: 850 km/h (estimación del juego)<br>Velocidad máxima: 900 km/h (estimación del juego)<br>Autonomía: 8 h (estimación del juego)<br>Eco de radar: 50 m² (estimación del juego) | Genérica |
+| Destructor Aegis clase Maya | Velocidad de crucero: 37 km/h (estimación del juego)<br>Velocidad máxima: 56 km/h (ficha pública)<br>Autonomía: 15 días (estimación del juego)<br>Alcance de radar: 400 km (estimación del juego)<br>Eco de radar: 3.500 m² (estimación del juego)<br>Alcance de sonar: 12 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Maya-class_destroyer) |
+| Fragata clase Mogami | Velocidad de crucero: 33 km/h (estimación del juego)<br>Velocidad máxima: 56 km/h (ficha pública)<br>Autonomía: 12 días (estimación del juego)<br>Alcance de radar: 200 km (estimación del juego)<br>Eco de radar: 400 m² (estimación del juego)<br>Alcance de sonar: 11 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Mogami-class_frigate) |
+| Submarino clase Taigei | Velocidad de crucero: 15 km/h (estimación del juego)<br>Velocidad máxima: 37 km/h (ficha pública)<br>Autonomía: 60 días (estimación del juego)<br>Eco de radar: 1 m² (estimación del juego)<br>Alcance de sonar: 38 km (estimación del juego) | [Ficha](https://en.wikipedia.org/wiki/Taigei-class_submarine) |
+| Buque mercante | Velocidad de crucero: 26 km/h (estimación del juego)<br>Velocidad máxima: 40 km/h (estimación del juego)<br>Autonomía: 40 días (estimación del juego)<br>Alcance de radar: 25 km (estimación del juego)<br>Eco de radar: 8.000 m² (estimación del juego) | Genérica |
+
+### Armas
+
+Todas las probabilidades de derribo son estimaciones del juego.
+
+| Arma | Alcance (km) | Velocidad (km/h) | Alcance y velocidad según | Fuente |
+|---|---:|---:|---|---|
+| AIM-120C | 90 | 4900 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/AIM-120_AMRAAM) |
+| AIM-9X | 30 | 3000 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/AIM-9_Sidewinder) |
+| Tien Chien II | 100 | 4900 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/Sky_Sword_II) |
+| PL-15 | 150 | 5500 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/PL-15) |
+| PL-10 | 20 | 3000 | estimación del juego | [Ficha](https://en.wikipedia.org/wiki/PL-10) |
+| SM-2MR | 150 | 3700 | estimación del juego | [Ficha](https://en.wikipedia.org/wiki/RIM-66_Standard) |
+| SM-6 | 240 | 4300 | estimación del juego | [Ficha](https://en.wikipedia.org/wiki/RIM-174_Standard_ERAM) |
+| TC-2N | 30 | 3500 | estimación del juego | [Ficha](https://en.wikipedia.org/wiki/Sky_Sword_II) |
+| HHQ-9 | 120 | 4900 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/HQ-9) |
+| HQ-16 | 40 | 3500 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/HQ-16) |
+| Patriot PAC-3 | 80 | 6170 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/MIM-104_Patriot) |
+| THAAD | 200 | 10000 | estimación del juego | [Ficha](https://en.wikipedia.org/wiki/Terminal_High_Altitude_Area_Defense) |
+| Tien Kung III | 200 | 8500 | estimación del juego | [Ficha](https://en.wikipedia.org/wiki/Sky_Bow) |
+| Harpoon | 124 | 864 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/Harpoon_(missile)) |
+| Hsiung Feng II | 160 | 1040 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/Hsiung_Feng_II) |
+| Hsiung Feng III | 150 | 3500 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/Hsiung_Feng_III) |
+| YJ-83 | 180 | 1100 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/YJ-83) |
+| YJ-18 | 400 | 1000 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/YJ-18) |
+| YJ-12 | 460 | 3200 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/YJ-12) |
+| Torpedo Mk 48 | 27 | 100 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/Mark_48_torpedo) |
+| Torpedo Tipo 89 | 39 | 100 | estimación del juego | [Ficha](https://en.wikipedia.org/wiki/Type_89_torpedo) |
+| Torpedo Yu-6 | 45 | 100 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/Yu-6_torpedo) |
+| Torpedo liviano Mk 46 | 11 | 74 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/Mark_46_torpedo) |
+| NSM | 185 | 1000 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/Naval_Strike_Missile) |
+| Tipo 12 | 200 | 1100 | estimación del juego | [Ficha](https://en.wikipedia.org/wiki/Type_12_surface-to-ship_missile) |
+| Tipo 17 | 300 | 1100 | estimación del juego | [Ficha](https://en.wikipedia.org/wiki/Type_12_surface-to-ship_missile) |
+| LRASM | 600 | 900 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/AGM-158C_LRASM) |
+| DF-26 | 4000 | 12000 | estimación del juego | [Ficha](https://en.wikipedia.org/wiki/DF-26) |
+| DF-21D | 1500 | 12000 | estimación del juego | [Ficha](https://en.wikipedia.org/wiki/DF-21) |
+| YJ-91 | 120 | 4300 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/YJ-91) |
+| DF-15 | 700 | 6500 | estimación del juego | [Ficha](https://en.wikipedia.org/wiki/DF-15) |
+| DF-16 | 900 | 8000 | estimación del juego | [Ficha](https://en.wikipedia.org/wiki/Dongfeng_(missile)) |
+| PCH-191 | 500 | 5000 | estimación del juego | [Ficha](https://www.stimson.org/2026/runway-trap-how-chinese-missiles-and-rockets-could-neutralize-taiwans-air-force/) |
+| CJ-10 | 1500 | 850 | ficha pública | [Ficha](https://en.wikipedia.org/wiki/CJ-10_(missile)) |
 
 ## Bandas
 

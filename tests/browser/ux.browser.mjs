@@ -9,7 +9,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.route(/^https?:\/\//, route => route.request().url().startsWith(server.url + '/') ? route.continue() : route.abort());
-  await page.goto(server.url); await page.waitForFunction(() => window.__dbg);
+  await page.goto(server.url); await page.waitForFunction(() => window.__dbg); await page.click('#simBtn');
   const select = async kind => page.evaluate(kind => {
     window.__dbg.loadScenario('mb_noche');
     const S = window.__S, key = { def: 'defs', obj: 'objs', salvo: 'salvos', jam: 'jams' }[kind];
@@ -46,6 +46,7 @@ try {
   const c2 = await page.evaluate(() => window.__S.c2);
   await page.locator('#sLink').uncheck(); assert.equal(await page.evaluate(() => window.__S.c2), c2);
   assert.match(await page.locator('#selCard').innerText(), /Conserva su sensor propio/);
+  await page.locator('#tab-def .grp h3', { hasText: 'Mando y control' }).click({ position: { x: 20, y: 8 } });   // arranca plegado
   await page.locator('#optC2').selectOption('desconectada');
   assert.equal(await page.locator('#sLink').isChecked(), false, 'C2 no enciende el datalink');
 

@@ -188,7 +188,7 @@ export function drawMap(ctx, width, height, w, view, ui) {
   }
   for (const u of w.units) {
     if (u.side !== w.player) continue;
-    const [x, y] = P.xy(u.lon, u.lat), sel = ui.sel?.type === 'unit' && ui.sel.id === u.id;
+    const [x, y] = P.xy(u.lon, u.lat), sel = (ui.sel?.type === 'unit' && ui.sel.id === u.id) || !!ui.group?.includes(u.id);
     symbol(ctx, x, y, u.side, platform(u).kind, u.hdg, sel);
     if (labels && (sel || platform(u).kind === 'sea' || view.kmW < 700)) names.push([sel ? 0 : 2, u.name.split(' (')[0], x, y, mine]);
     L.block(x, y, 6);
@@ -213,10 +213,12 @@ export function drawMap(ctx, width, height, w, view, ui) {
     if (labels && WEAPONS[s.weapon].cls !== 'aam' && WEAPONS[s.weapon].cls !== 'sam') ctx.fillText(`${s.n}`, x + 4, y - 3);
   }
   for (const b of w.bases) if ((b.ship ? b.side === w.player : b.side === 'tw' || w.player === 'cn') && b.closedUntil > w.t) { const [x, y] = P.xy(b.lon, b.lat); ctx.strokeStyle = COLORS.cn; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6); ctx.stroke(); }
+  // recuadro de selección y orden que se está arrastrando
+  if (ui.box) { const [x0, y0, x1, y1] = ui.box; ctx.fillStyle = '#f2b84b22'; ctx.strokeStyle = COLORS.amber; ctx.lineWidth = 1; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); }
+  if (ui.aim) for (const u of w.units) if (ui.aim.ids.includes(u.id)) { const [x, y] = P.xy(u.lon, u.lat); ctx.strokeStyle = COLORS.amber; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ui.aim.x, ui.aim.y); ctx.stroke(); ctx.setLineDash([]); }
   scaleBar(ctx, P, height);
   return P;
 }
-
 
 function scaleBar(ctx, P, height) {
   const km = [10, 25, 50, 100, 200, 500, 1000, 2000].find(v => v * P.k > 60) || 2000;
