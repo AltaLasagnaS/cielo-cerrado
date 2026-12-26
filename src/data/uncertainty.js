@@ -11,7 +11,7 @@ export const PL = {
   v: ['Velocidad de crucero', 'm/s'], vDive: ['Velocidad terminal (picada)', 'm/s'], vLow: ['Velocidad rasante final', 'm/s'],
   agl: ['Altura de vuelo', 'm AGL'], launchDist: ['Distancia de lanzamiento', 'km'], seekerKm: ['Ventana que corrige el buscador terminal', 'km'], cruiseAlt: ['Altura de crucero', 'm'], apogee: ['Apogeo', 'km'],
   rcs: ['RCS frontal (X/S)', 'm²'], rcsSide: ['RCS lateral (X/S)', 'm²'], rcsRear: ['RCS de cola (X/S)', 'm²'], rcsVHF: ['RCS en VHF', 'm²'], cep: ['CEP', 'm'], cost: ['Costo unitario', 'M US$'],
-  decoys: ['Señuelos por misil', ''], manPk: ['Efecto de su maniobra terminal sobre la Pk', '×'],
+  decoys: ['Señuelos por misil', ''], reactMul: ['Tiempo de reacción de la dotación', '×'], manPk: ['Efecto de su maniobra terminal sobre la Pk', '×'],
   'info.rangeKm': ['Alcance', 'km'], 'info.warheadKg': ['Ojiva', 'kg'],
   'radar.R1': ['Radar: detección contra 1 m²', 'km'], 'radar.sector': ['Radar: sector de búsqueda', '°'], 'radar.scan': ['Radar: refresco', 's'], 'radar.altMax': ['Altura máxima detectable', 'm'], 'radar.discrim': ['Radar: discriminación de señuelos (×, divide el τ de su banda)', '×'], 'radar.tracks': ['Radar: blancos que puede seguir a la vez', ''], 'sam.pkHoj': ['Pk de un disparo home-on-jam contra un jammer aéreo', ''], 'sam.hFull': ['Altura hasta la que maniobra con toda su aceleración a velocidad máxima', 'm'],
   'sam.maxR': ['Alcance vs aeronaves/crucero', 'km'], 'sam.maxRtbm': ['Alcance vs balísticos', 'km'], 'sam.altMax': ['Techo', 'm'], 'sam.altMin': ['Altura mínima de enfrentamiento', 'm'],
@@ -526,6 +526,11 @@ export const UNC = {
       windTop: U(500, 1000, 2000, 'media', S_('wp:Planetary_boundary_layer'), 'tope típico de la capa límite: cientos de metros de noche, 1–2 km de día'),
       optDay: U(1, 1.3, 2, 'baja', [], 'est: de día se suma la vista al visor térmico; sin dato público de alcances por hora')
     }
+  },
+  // fatiga de operadores (data/crew.js)
+  crew: {
+    cansados: { reactMul: U(1.05, 1.13, 1.3, 'baja', S_('pvt_noche'), 'el estudio midió +13% en médicos al final de un turno de noche; llevarlo al tiempo de reacción de una batería es una extrapolación') },
+    agotados: { reactMul: U(1.13, 1.3, 1.8, 'baja', [], 'est de juego: varias noches seguidas acumulan deuda de sueño; sin medición en defensa aérea') }
   },
   // pasarelas entre familias de enlaces (data/datalinks.js#GATEWAYS)
   gw: {

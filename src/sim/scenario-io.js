@@ -8,7 +8,7 @@
 // objetivos que existan en el catálogo, mapa conocido, posiciones dentro del mapa, números
 // finitos y en rango, y blancos de las salvas que existan. Solo se copian los campos conocidos.
 // Formato: ver docs/ARQUITECTURA.md § "Archivo de escenario".
-import { DEFENSES, THREATS, JAMMERS, TARGET_TYPES, TERRAIN, SCENARIOS, C2_LEVELS, c2FromNet, WEATHER, CRPA_SIZES, JAM_MODES, TIMES_OF_DAY, GATEWAYS, UNIT_TARGET } from '../data/index.js';
+import { DEFENSES, THREATS, JAMMERS, TARGET_TYPES, TERRAIN, SCENARIOS, C2_LEVELS, c2FromNet, WEATHER, CRPA_SIZES, JAM_MODES, TIMES_OF_DAY, FATIGUE, GATEWAYS, UNIT_TARGET } from '../data/index.js';
 import { MAP } from '../physics/terrain.js';
 import { S } from './state.js';
 import { addObj, addDef, addSalvo, addJam } from './setup.js';
@@ -50,7 +50,7 @@ export function exportScenario(now = new Date()) {
   return {
     format: FORMAT, version: VERSION, saved: now.toISOString(),
     map: mapRef(),
-    rules: { c2: S.c2, doctrine: S.doctrine, weather: S.weather, tod: S.tod, wxPlan: S.wxPlan.map(c => ({ ...c })), wxZones: (S.wxZones || []).map(z => ({ ...z })), gateways: [...S.gateways], wind: { ...S.wind }, ignoreDecoys: S.ignoreDecoys, fireRange: S.fireRange },
+    rules: { c2: S.c2, doctrine: S.doctrine, weather: S.weather, tod: S.tod, fatigue: S.fatigue, wxPlan: S.wxPlan.map(c => ({ ...c })), wxZones: (S.wxZones || []).map(z => ({ ...z })), gateways: [...S.gateways], wind: { ...S.wind }, ignoreDecoys: S.ignoreDecoys, fireRange: S.fireRange },
     scenario: S.scen ? { base: baseKey(S.scen), ...pick(S.scen, META_KEYS) } : null,
     setup: {
       objs: s.objs.map(g => pick(g, OBJ_KEYS)),
@@ -215,6 +215,7 @@ export function validateScenario(raw) {
     else { for (const k of r.gateways) if (!known(GATEWAYS, k)) err(`rules.gateways: "${String(k)}" no es una pasarela conocida (${Object.keys(GATEWAYS).join(', ')}).`); rules.gateways = r.gateways.filter(k => known(GATEWAYS, k)); }
   }
   if (r.tod !== undefined) { if (!known(TIMES_OF_DAY, r.tod)) err(`rules.tod: "${String(r.tod)}" no es un momento del día válido (${Object.keys(TIMES_OF_DAY).join(', ')}).`); else rules.tod = r.tod; }
+  if (r.fatigue !== undefined) { if (!known(FATIGUE, r.fatigue)) err(`rules.fatigue: "${String(r.fatigue)}" no es un nivel de fatiga válido (${Object.keys(FATIGUE).join(', ')}).`); else rules.fatigue = r.fatigue; }
   if (r.wxPlan !== undefined) {
     if (!Array.isArray(r.wxPlan) || r.wxPlan.length > 10) err('rules.wxPlan: tiene que ser una lista de hasta 10 cambios { t, weather } (segundos y clima).');
     else rules.wxPlan = r.wxPlan.map((c, i) => {
@@ -300,7 +301,7 @@ export function loadScenarioData(data) {
   if (data.rules.c2) S.c2 = data.rules.c2;
   S.weather = data.rules.weather || 'despejado';
   S.wind = { v: data.rules.wind?.v ?? 0, from: data.rules.wind?.from ?? 0 };
-  S.tod = data.rules.tod || 'noche';
+  S.tod = data.rules.tod || 'noche'; S.fatigue = data.rules.fatigue || 'descansados';
   S.gateways = data.rules.gateways || [];
   S.wxPlan = data.rules.wxPlan || [];
   S.wxZones = data.rules.wxZones || [];

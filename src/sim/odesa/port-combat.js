@@ -1,4 +1,4 @@
-import { DEFENSES, SCENARIOS } from '../../data/index.js';
+import { DEFENSES, SCENARIOS, campaignFatigue } from '../../data/index.js';
 import { S } from '../state.js';
 import { startSim, step, resetState } from '../engine.js';
 import { applyScenario, addDef } from '../setup.js';
@@ -28,6 +28,7 @@ export function startPortCombat(operation, seed = 1) {
   S.c2 = 'coordinada'; S.doctrine = 'salva'; S.weather = 'despejado'; S.tod = 'noche'; S.wxPlan = [];
   S.gateways = []; S.wind = { v: 0, from: 0 }; S.ignoreDecoys = false; S.fireRange = 1;
   applyScenario(scenario);
+  S.fatigue = campaignFatigue(operation.history.length);   // el cansancio se acumula de una guardia a la otra
   S.setup.defs = [];
   for (const a of mission.assets.filter(a => a.kind === 'unit' && a.hp > 0)) {
     if (!DEFENSES[a.engineType]) throw Error('Tipo de defensa desconocido');

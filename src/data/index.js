@@ -7,6 +7,7 @@
 // applyProbable() lo escribe sobre THREATS/DEFENSES/JAMMERS al importar este módulo.
 // min/max los usa el modo Monte Carlo (applySample, ver sim/montecarlo.js).
 // RCS y Pk siguen siendo estimaciones: no hay mediciones públicas confiables (ver notas de cada parámetro).
+import { FATIGUE } from './crew.js';
 import { THREATS } from './threats.js';
 import { DEFENSES } from './defenses.js';
 import { JAMMERS } from './jammers.js';
@@ -30,6 +31,7 @@ export { DATALINKS, GATEWAYS, gatewaysInto, datalinksOf, commonDatalinks, canSha
 export { WEATHER, WEATHER_DEFAULT } from './weather.js';
 export { CLUTTER } from './clutter.js';
 export { ENV, TIMES_OF_DAY, TOD_DEFAULT } from './environment.js';
+export { FATIGUE, FATIGUE_DEFAULT, campaignFatigue } from './crew.js';
 export { TARGET_TYPES, TARGET_STATUS, DAMAGED_AT, DAMAGE, UNIT_TARGET, UNIT_DAMAGE, UNIT_COMP_AT } from './targets.js';
 export { TERRAIN } from './terrain/index.js';
 
@@ -48,7 +50,7 @@ export function getPath(o, path) { return path.split('.').reduce((a, k) => (a ==
 export function setPath(o, path, v) { const ks = path.split('.'); let a = o; for (let i = 0; i < ks.length - 1; i++) { if (a[ks[i]] == null) a[ks[i]] = {}; a = a[ks[i]]; } a[ks[ks.length - 1]] = v; }
 
 /** Qué catálogo corresponde a cada sección de UNC. */
-export const CAT_OF = { thr: THREATS, def: DEFENSES, jam: JAMMERS, c2: C2_LEVELS, clu: CLUTTER, gw: GATEWAYS, env: ENV };
+export const CAT_OF = { thr: THREATS, def: DEFENSES, jam: JAMMERS, c2: C2_LEVELS, clu: CLUTTER, gw: GATEWAYS, env: ENV, crew: FATIGUE };
 
 /** Escribe el valor probable (u.p) de cada parámetro con incertidumbre sobre el catálogo. */
 export function applyProbable() {

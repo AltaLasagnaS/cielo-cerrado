@@ -398,6 +398,10 @@ La dirección del blanco sale de su posición 0,5 s antes del punto evaluado (3D
 
 ---
 
+### Fatiga de operadores
+
+`S.fatigue` (`data/crew.js`) multiplica `sam.react` de todas las defensas: descansados ×1, cansados ×1,13, agotados ×1,3. El 1,13 es lo que subió el tiempo de reacción de 15 médicos al final de un turno de noche (291,7 → 330,1 ms, PLoS One 2021); llevarlo a una batería es una extrapolación, porque `react` también incluye tiempos de la máquina. El 1,3 es estimación de juego. En la campaña de Odesa sube un nivel por guardia y no se recupera. No modela lapsos, errores de identificación ni relevos.
+
 ## §7 Probabilidad de derribo
 
 ```

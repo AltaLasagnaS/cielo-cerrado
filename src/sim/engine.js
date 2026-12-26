@@ -4,7 +4,7 @@
 // Cada paso: lanzamientos → movimiento/señuelos/GNSS → barridos de sensores → decisiones de tiro
 // → resolución de interceptores → fin de corrida. Ver docs/ARQUITECTURA.md.
 import { liveRules, playOrders } from './orders.js';
-import { D, JAMMERS, JAM_MODES, TARGET_STATUS, UNIT_TARGET, UNIT_DAMAGE, UNIT_COMP_AT, datalinksOf } from '../data/index.js';
+import { D, JAMMERS, JAM_MODES, TARGET_STATUS, UNIT_TARGET, UNIT_DAMAGE, FATIGUE, UNIT_COMP_AT, datalinksOf } from '../data/index.js';
 import { classify, classifyGain, classifyTau } from '../physics/decoys.js';
 import { money } from '../util/format.js';
 import { nextId } from '../util/ids.js';
@@ -259,7 +259,7 @@ function canEngage(u, th, t, c2, probe) {
   if (!trackOK(u, th, t, c2, S.gateways)) { if (!probe) delete u.avail[th.id]; return no('track'); }
   let av = u.avail[th.id];
   if (av === undefined) { av = reactionStart(th, t, c2, u); if (!probe) u.avail[th.id] = av; }
-  if (t - av < sm.react * (u.dmgRadar ? UNIT_DAMAGE.react : 1)) return no('reaction');   // radar de tiro dañado: reacción más lenta
+  if (t - av < sm.react * (u.dmgRadar ? UNIT_DAMAGE.react : 1) * FATIGUE[S.fatigue].reactMul) return no('reaction');   // radar de tiro dañado: reacción más lenta
   const flying = (th.fly || []).filter(i => !i.done);
   if (C2_LEVELS[c2].deconf ? flying.some(i => cpOf(i.u) === cpOf(u)) : flying.some(i => i.u === u)) return no('taken');   // la coordinación es dentro del puesto de mando
   // doctrina de señuelos: la de la unidad (u.decoyDoc) o, si hereda, la general; decide con la clasificación

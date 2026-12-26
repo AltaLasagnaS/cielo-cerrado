@@ -6,6 +6,13 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### Fatiga de operadores y ayuda corregida
+- **[sim] Fatiga de operadores:** se elige en la pestaña Defensa (descansados por defecto) y alarga el tiempo de reacción 13% o 30%. En la campaña de Odesa sube con cada guardia; una guardia guardada a la mitad con la versión anterior puede retomarse con otro resultado.
+- **[sim]** El Monte Carlo con incertidumbre tiene parámetros nuevos: una misma semilla puede dar otro resultado.
+- **Ayuda corregida:** decía que la recarga no se modela, y sí se modela. Explica qué es el multitrayecto.
+- **Investigación:** cómo se agregaría el multitrayecto ([docs/investigacion/multitrayecto.md](docs/investigacion/multitrayecto.md)). Todavía no está en el juego.
+- **Investigación:** interferidores de ataque de China, Taiwán, Estados Unidos, Japón, Rusia y Ucrania ([docs/investigacion/interferidores-por-bando.md](docs/investigacion/interferidores-por-bando.md)). Tampoco agrega nada al juego.
+
 ### «Estrecho 2027»: fuentes nuevas y armada japonesa
 - **Japón:** destructor Aegis Maya, fragata Mogami y submarino Taigei. Aparecen desde la misión 8 si EE. UU. entró en la guerra y Japón prestó bases; un Maya acompaña al portaaviones en la práctica del Pacífico.
 - **Pistas:** cada corte lleva 8 h (antes 4 h en Taiwán). Con uno despegan los cazas pero no los aviones grandes; con dos, nadie.

@@ -714,6 +714,15 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
 <script>
 (() => {
+  // src/data/crew.js
+  var FATIGUE = {
+    descansados: { name: "Descansados", reactMul: 1, desc: "Tiempos de reacción del catálogo." },
+    cansados: { name: "Cansados (fin de una guardia de noche)", reactMul: 1.13, desc: "La dotación tarda más en reaccionar. El +13% sale de un estudio con médicos al terminar un turno de noche; aplicarlo a una batería es una estimación." },
+    agotados: { name: "Agotados (varias noches seguidas)", reactMul: 1.3, desc: "Varias noches sin recuperar el sueño. Es una estimación de juego: no se encontró una medición en defensa aérea." }
+  };
+  var FATIGUE_DEFAULT = "descansados";
+  var campaignFatigue = (n2) => ["descansados", "cansados", "agotados"][Math.min(2, Math.max(0, n2))];
+
   // src/data/sources.js
   var WP = (s) => ["Wikipedia: " + s.replace(/_/g, " "), "https://en.wikipedia.org/wiki/" + s];
   var SRC = {
@@ -771,6 +780,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     gs_kh101: ["GlobalSecurity: Kh-101", "https://www.globalsecurity.org/wmd/world/russia/kh-101.htm"],
     twz_flares: ["TWZ: Kh-101 filmado lanzando bengalas", "https://www.twz.com/russian-kh-101-cruise-missile-filmed-firing-off-decoy-flares"],
     twz_2wh: ["TWZ: Kh-101 con dos ojivas", "https://www.twz.com/air/russia-now-firing-kh-101-cruise-missiles-modified-with-two-warheads-at-ukraine"],
+    pvt_noche: ["Anvekar et al., PLoS One 2021: 15 médicos, turnos de noche de ~12 h; tiempo de reacción mediano 291,7 → 330,1 ms (+13%)", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7808639"],
     ep_sp504: ["Ukrainska Pravda (MoD Ucrania, may-2026): Kh-101 con SP-504", "https://www.pravda.com.ua/eng/news/2026/05/11/8034192/"],
     csis_kalibr: ["CSIS Missile Threat: SS-N-30A (3M-14 Kalibr)", "https://missilethreat.csis.org/missile/ss-n-30a/"],
     // balísticos rusos
@@ -1787,6 +1797,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     cep: ["CEP", "m"],
     cost: ["Costo unitario", "M US$"],
     decoys: ["Señuelos por misil", ""],
+    reactMul: ["Tiempo de reacción de la dotación", "×"],
     manPk: ["Efecto de su maniobra terminal sobre la Pk", "×"],
     "info.rangeKm": ["Alcance", "km"],
     "info.warheadKg": ["Ojiva", "kg"],
@@ -2339,6 +2350,11 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
         windTop: U(500, 1e3, 2e3, "media", S_("wp:Planetary_boundary_layer"), "tope típico de la capa límite: cientos de metros de noche, 1–2 km de día"),
         optDay: U(1, 1.3, 2, "baja", [], "est: de día se suma la vista al visor térmico; sin dato público de alcances por hora")
       }
+    },
+    // fatiga de operadores (data/crew.js)
+    crew: {
+      cansados: { reactMul: U(1.05, 1.13, 1.3, "baja", S_("pvt_noche"), "el estudio midió +13% en médicos al final de un turno de noche; llevarlo al tiempo de reacción de una batería es una extrapolación") },
+      agotados: { reactMul: U(1.13, 1.3, 1.8, "baja", [], "est de juego: varias noches seguidas acumulan deuda de sueño; sin medición en defensa aérea") }
     },
     // pasarelas entre familias de enlaces (data/datalinks.js#GATEWAYS)
     gw: {
@@ -3381,7 +3397,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     }
     a[ks[ks.length - 1]] = v;
   }
-  var CAT_OF = { thr: THREATS, def: DEFENSES, jam: JAMMERS, c2: C2_LEVELS, clu: CLUTTER, gw: GATEWAYS, env: ENV };
+  var CAT_OF = { thr: THREATS, def: DEFENSES, jam: JAMMERS, c2: C2_LEVELS, clu: CLUTTER, gw: GATEWAYS, env: ENV, crew: FATIGUE };
   function applyProbable() {
     for (const [kind, set] of Object.entries(UNC)) for (const [k, params] of Object.entries(set)) {
       const obj = CAT_OF[kind][k];
@@ -3543,6 +3559,10 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     fireRange: 1,
     weather: "despejado",
     tod: "noche",
+    fatigue: (
+      /** @type {'descansados'|'cansados'|'agotados'} */
+      "descansados"
+    ),
     wxPlan: (
       /** @type {any[]} */
       []
@@ -5703,7 +5723,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       av = reactionStart(th, t, c2, u);
       if (!probe) u.avail[th.id] = av;
     }
-    if (t - av < sm.react * (u.dmgRadar ? UNIT_DAMAGE.react : 1)) return no("reaction");
+    if (t - av < sm.react * (u.dmgRadar ? UNIT_DAMAGE.react : 1) * FATIGUE[S.fatigue].reactMul) return no("reaction");
     const flying = (th.fly || []).filter((i) => !i.done);
     if (C2_LEVELS[c2].deconf ? flying.some((i) => cpOf(i.u) === cpOf(u)) : flying.some((i) => i.u === u)) return no("taken");
     const ign = u.decoyDoc === "ignorar" ? true : u.decoyDoc === "tirar" ? false : S.ignoreDecoys;
@@ -6069,6 +6089,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     S.wind = { v: sc2.rules?.wind?.v ?? 0, from: sc2.rules?.wind?.from ?? 0 };
     S.gateways = (sc2.rules?.gateways || []).filter((k) => GATEWAYS[k]);
     S.tod = TIMES_OF_DAY[sc2.rules?.tod] ? sc2.rules.tod : TOD_DEFAULT;
+    S.fatigue = FATIGUE[sc2.rules?.fatigue] ? sc2.rules.fatigue : FATIGUE_DEFAULT;
     S.wxPlan = (sc2.rules?.wxPlan || []).filter((c) => WEATHER[c.weather]).map((c) => ({ t: c.t, weather: c.weather }));
     S.wxZones = (sc2.rules?.wxZones || []).filter((z) => WEATHER[z.weather]).map((z) => ({ x: z.x, y: z.y, r: z.r, weather: z.weather }));
     S.ignoreDecoys = !!sc2.rules?.ignoreDecoys;
@@ -8729,6 +8750,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     S.ignoreDecoys = false;
     S.fireRange = 1;
     applyScenario(scenario);
+    S.fatigue = campaignFatigue(operation2.history.length);
     S.setup.defs = [];
     for (const a of mission.assets.filter((a2) => a2.kind === "unit" && a2.hp > 0)) {
       if (!DEFENSES[a.engineType]) throw Error("Tipo de defensa desconocido");
@@ -9200,6 +9222,13 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       <p>Los factores ópticos y acústicos son estimaciones de juego (el manual de CMO dice que la lluvia deja lo visual en 1–5% y degrada mucho el IR). El <b>viento</b> (${code("S.wind")}) cambia la velocidad sobre el suelo de drones y misiles de crucero en cada tramo de su ruta: ${code("Vg = W·u + √(v² − (W×u)²)")} (corrigen la deriva). Con 10 m/s de frente, un Shahed tarda un 24% más y un Kalibr un 4%. No se modela el día y la noche. La lluvia y el mar también devuelven eco (clutter): ver Detección.</p>`
     },
     {
+      id: "fatiga",
+      group: "Enfrentamiento",
+      title: "Fatiga de los operadores",
+      body: () => `<p>Una batería la maneja gente. Después de una noche en vela se reacciona más lento y aparecen lapsos de atención. En un estudio con 15 médicos, el tiempo de reacción subió de 292 a 330 milésimas al final del turno de noche: un 13% más.</p><p>No encontramos mediciones públicas en defensa aérea, así que usar ese 13% para una batería es una aproximación.</p>`,
+      engine: () => `<p>Multiplica ${code("sam.react")} de todas las defensas: ${Object.values(FATIGUE).map((f) => esc(f.name) + " ×" + n(f.reactMul, 2)).join(", ")}. Se elige en la pestaña Defensa. En la campaña de Odesa sube sola: primera guardia descansados, segunda cansados, tercera agotados. No cambia la puntería ni hace perder pistas.</p>`
+    },
+    {
       id: "saturation",
       group: "Enfrentamiento",
       title: "Saturación y canales simultáneos",
@@ -9541,6 +9570,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     if (gnss.length) out.push(`${gnss.length} arma(s) fueron desviadas por interferencia GNSS (${list4(gnss)}).`);
     if (lostL.length) out.push(`${lostL.length} arma(s) quedaron "perdidas localmente": el engaño GNSS las desvió más de ${LOST_M / 1e3} km (${list4(lostL)}). Ojo al comparar con las cifras oficiales ucranianas: esa categoría real también incluye señuelos y fallas.`);
     const hurt = S2.units.filter((u) => u.alive && (u.dmgRadar || u.dmgLauncher));
+    if (S2.fatigue !== "descansados") out.push(`Operadores ${S2.fatigue}: las baterías tardaron ${Math.round((FATIGUE[S2.fatigue].reactMul - 1) * 100)}% más en reaccionar.`);
     if (hurt.length) out.push(`Unidades dañadas por explosiones cercanas: ${hurt.map((u) => u.name + " (" + [u.dmgRadar ? "radar" : "", u.dmgLauncher ? "lanzador" : ""].filter(Boolean).join(" y ") + ")").join(", ")}. Un radar dañado ve menos y reacciona más lento; un lanzador dañado no dispara aunque le queden misiles.`);
     if (S2.units.some((u) => !u.alive)) out.push(`Unidades perdidas: ${S2.units.filter((u) => !u.alive).map((u) => u.name).join(", ")}. Una batería destruida deja un hueco de cobertura para lo que viene después.`);
     if (st.killed) out.push(`Economía: la defensa gastó US$${st.defCost.toFixed(1)} M y el ataque US$${st.atkCost.toFixed(1)} M. ${st.defCost > st.atkCost ? "Defender costó más que atacar: es la lógica de los drones baratos y los señuelos." : "Defender costó menos que atacar."}`);
@@ -9910,6 +9940,10 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     const v = operationView(operation);
     const goals = v.briefing.objectives.map((g) => `<li>${esc(g.text)}</li>`).join("");
     let body = `<p><b>${esc(v.title)}</b> · ${PHASE[v.phase] || v.phase} · Fondos: <b>${v.resources.balance}</b> créditos · Tiempo de campaña: ${hms(v.atSeconds)}</p><ul>${goals}</ul>`;
+    if (v.phase === "planning") {
+      const F = FATIGUE[campaignFatigue(operation.history.length)];
+      body += `<p class="hint">Dotaciones: <b>${esc(F.name)}</b>${F.reactMul > 1 ? ` · tardan ${Math.round((F.reactMul - 1) * 100)}% más en reaccionar` : ""}. El cansancio se acumula de una guardia a la otra.</p>`;
+    }
     if (v.phase === "planning") body += planning(v);
     if (v.debrief) body += `<h3>Parte de cierre</h3><p><b>${RESULT[v.debrief.result] || esc(v.debrief.result)}</b>. ${esc(v.debrief.summary || "")}</p><ul>${v.assets.map((a) => `<li>${esc(a.engineName)}: ${a.hp}/${a.maxHp} HP</li>`).join("")}</ul>`;
     const btns = [];
@@ -11108,6 +11142,8 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       <p class="hint" id="wxInfo">${esc(WEATHER[S.weather].desc)}</p>
       <div class="field"><label for="optTod">Momento</label><select id="optTod" class="sel">${Object.entries(TIMES_OF_DAY).map(([k, D2]) => `<option value="${k}" ${S.tod === k ? "selected" : ""}>${esc(D2.name)}</option>`).join("")}</select></div>
       <p class="hint" id="todInfo">${esc(TIMES_OF_DAY[S.tod].desc)}</p>
+      <div class="field"><label for="optFat">Operadores ${infoBtn("fatiga")}</label><select id="optFat" class="sel">${Object.entries(FATIGUE).map(([k, F]) => `<option value="${k}" ${S.fatigue === k ? "selected" : ""}>${esc(F.name)}</option>`).join("")}</select></div>
+      <p class="hint" id="fatInfo">${esc(FATIGUE[S.fatigue].desc)}</p>
       <div class="field" title="El tiempo puede cambiar durante la noche: a los minutos indicados pasa al estado elegido (por ejemplo, entra una tormenta)."><label for="optWx2">Después cambia a</label><select id="optWx2" class="sel"><option value="">(no cambia)</option>${Object.entries(WEATHER).map(([k, W4]) => `<option value="${k}" ${S.wxPlan[0]?.weather === k ? "selected" : ""}>${esc(W4.name)}</option>`).join("")}</select></div>
       <div class="field"><label for="optWxT">A los (minutos)</label><input id="optWxT" class="inp" type="number" min="1" max="600" value="${Math.round((S.wxPlan[0]?.t ?? 1800) / 60)}"></div>
       <div class="field" title="Viento en superficie (a 10 m), igual en todo el mapa; arriba sopla más (≈1,9 veces a 1.000 m). Los drones y misiles de crucero vuelan a su velocidad respecto del aire: con viento de frente tardan más y con viento de cola llegan antes. A un Shahed (≈185 km/h) le pesa mucho; a un misil de crucero, poco. No afecta a balísticos ni planeadoras."><label for="optWind">Viento ${infoBtn("clima")}</label><span class="val" id="windVal">${windTxt()}</span><input type="range" id="optWind" min="0" max="30" step="1" value="${S.wind.v}"></div>
@@ -11186,6 +11222,15 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       S.tod = e.target.value;
       $("#todInfo").textContent = TIMES_OF_DAY[S.tod].desc;
       schedCov();
+    };
+    $("#optFat").onchange = (e) => {
+      if (S.started) {
+        toast("Reiniciá para cambiar el cansancio de los operadores.");
+        e.target.value = S.fatigue;
+        return;
+      }
+      S.fatigue = e.target.value;
+      $("#fatInfo").textContent = FATIGUE[S.fatigue].desc;
     };
     const setPlan = () => {
       const w = $("#optWx2").value, m = +$("#optWxT").value;
@@ -11766,9 +11811,10 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     <li><b>Relieve propio:</b> "Archivo → Cargar relieve .hgt" acepta tiles SRTM descomprimidos (por ejemplo N50E030.hgt para Kyiv), de 1201×1201 o 3601×3601 muestras.</li>
   </ul>
   <h3>Qué modela y qué no</h3>
-  <p>Línea de vista radar sobre el relieve con refracción estándar (Tierra 4/3); ecuación del radar simplificada (R ∝ σ<sup>¼</sup>); RCS por banda; sectores de antena; interferencia de ruido con lóbulo principal/lateral y margen ECCM; red de mando integrada o baterías autónomas; tiempo de reacción, canales de tiro, emisiones para guiar, munición, cinemática de intercepción y Pk por clase con modificadores; señuelos; desvío por GNSS; costos estimados.</p>
+  <p>Línea de vista radar sobre el relieve con refracción estándar (Tierra 4/3); ecuación del radar simplificada (R ∝ σ<sup>¼</sup>); RCS por banda; sectores de antena; interferencia de ruido con lóbulo principal/lateral y margen ECCM; red de mando integrada o baterías autónomas; tiempo de reacción, canales de tiro, emisiones para guiar, munición y recarga desde la reserva, fatiga de operadores, cinemática de intercepción y Pk por clase con modificadores; señuelos; desvío por GNSS; costos estimados.</p>
   <p>Datos: cada parámetro del catálogo tiene un rango (mín / probable / máx) con nivel de confianza y fuentes; la simulación usa el probable. Las Pk están calibradas contra tasas reportadas en Ucrania (pestaña Catálogo → Calibración de Pk).</p>
-  <p>No modela: multitrayecto, fatiga de operadores, recarga, ni guerra electrónica ofensiva contra buscadores. Es un juego educativo con datos públicos aproximados, no una herramienta de planificación.</p>
+  <p><b>Fatiga de operadores:</b> alarga el tiempo de reacción. Se elige en la pestaña Defensa y en la campaña de Odesa se acumula sola.</p>
+  <p><b>No modela:</b> multitrayecto (el eco de un blanco muy bajo que rebota en el suelo o el mar y le llega duplicado al radar). La guerra electrónica contra los buscadores de los misiles está muy simplificada: un descuento por bengalas, otro por interferencia y los señuelos. Es un juego educativo con datos públicos aproximados, no una herramienta de planificación.</p>
 </div>`, () => $("#helpBtn").click());
   }
 
@@ -11837,7 +11883,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       version: VERSION,
       saved: now.toISOString(),
       map: mapRef(),
-      rules: { c2: S.c2, doctrine: S.doctrine, weather: S.weather, tod: S.tod, wxPlan: S.wxPlan.map((c) => ({ ...c })), wxZones: (S.wxZones || []).map((z) => ({ ...z })), gateways: [...S.gateways], wind: { ...S.wind }, ignoreDecoys: S.ignoreDecoys, fireRange: S.fireRange },
+      rules: { c2: S.c2, doctrine: S.doctrine, weather: S.weather, tod: S.tod, fatigue: S.fatigue, wxPlan: S.wxPlan.map((c) => ({ ...c })), wxZones: (S.wxZones || []).map((z) => ({ ...z })), gateways: [...S.gateways], wind: { ...S.wind }, ignoreDecoys: S.ignoreDecoys, fireRange: S.fireRange },
       scenario: S.scen ? { base: baseKey(S.scen), ...pick(S.scen, META_KEYS) } : null,
       setup: {
         objs: s.objs.map((g) => pick(g, OBJ_KEYS)),
@@ -12075,6 +12121,10 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       if (!known2(TIMES_OF_DAY, r.tod)) err(`rules.tod: "${String(r.tod)}" no es un momento del día válido (${Object.keys(TIMES_OF_DAY).join(", ")}).`);
       else rules.tod = r.tod;
     }
+    if (r.fatigue !== void 0) {
+      if (!known2(FATIGUE, r.fatigue)) err(`rules.fatigue: "${String(r.fatigue)}" no es un nivel de fatiga válido (${Object.keys(FATIGUE).join(", ")}).`);
+      else rules.fatigue = r.fatigue;
+    }
     if (r.wxPlan !== void 0) {
       if (!Array.isArray(r.wxPlan) || r.wxPlan.length > 10) err("rules.wxPlan: tiene que ser una lista de hasta 10 cambios { t, weather } (segundos y clima).");
       else rules.wxPlan = r.wxPlan.map((c, i) => {
@@ -12172,6 +12222,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     S.weather = data.rules.weather || "despejado";
     S.wind = { v: data.rules.wind?.v ?? 0, from: data.rules.wind?.from ?? 0 };
     S.tod = data.rules.tod || "noche";
+    S.fatigue = data.rules.fatigue || "descansados";
     S.gateways = data.rules.gateways || [];
     S.wxPlan = data.rules.wxPlan || [];
     S.wxZones = data.rules.wxZones || [];

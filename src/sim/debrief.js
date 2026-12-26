@@ -3,7 +3,7 @@
 // Análisis de una corrida terminada: qué pasó con cada objetivo, el ataque, el daño, la defensa,
 // una línea de tiempo y, sobre todo, POR QUÉ pasó (detección tardía, saturación, señuelos, Pk...).
 // Es puro: arma un objeto de datos a partir de S; la ventana está en ui/debrief.js.
-import { THREATS, DEFENSES } from '../data/index.js';
+import { THREATS, DEFENSES, FATIGUE } from '../data/index.js';
 import { evaluateGoals } from './goals.js';
 
 const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
@@ -78,6 +78,7 @@ function explain(S, arrivals, decoys) {
   if (gnss.length) out.push(`${gnss.length} arma(s) fueron desviadas por interferencia GNSS (${list(gnss)}).`);
   if (lostL.length) out.push(`${lostL.length} arma(s) quedaron "perdidas localmente": el engaño GNSS las desvió más de ${LOST_M / 1000} km (${list(lostL)}). Ojo al comparar con las cifras oficiales ucranianas: esa categoría real también incluye señuelos y fallas.`);
   const hurt = S.units.filter(u => u.alive && (u.dmgRadar || u.dmgLauncher));
+  if (S.fatigue !== 'descansados') out.push(`Operadores ${S.fatigue}: las baterías tardaron ${Math.round((FATIGUE[S.fatigue].reactMul - 1) * 100)}% más en reaccionar.`);
   if (hurt.length) out.push(`Unidades dañadas por explosiones cercanas: ${hurt.map(u => u.name + ' (' + [u.dmgRadar ? 'radar' : '', u.dmgLauncher ? 'lanzador' : ''].filter(Boolean).join(' y ') + ')').join(', ')}. Un radar dañado ve menos y reacciona más lento; un lanzador dañado no dispara aunque le queden misiles.`);
   if (S.units.some(u => !u.alive)) out.push(`Unidades perdidas: ${S.units.filter(u => !u.alive).map(u => u.name).join(', ')}. Una batería destruida deja un hueco de cobertura para lo que viene después.`);
   if (st.killed) out.push(`Economía: la defensa gastó US$${st.defCost.toFixed(1)} M y el ataque US$${st.atkCost.toFixed(1)} M. ${st.defCost > st.atkCost ? 'Defender costó más que atacar: es la lógica de los drones baratos y los señuelos.' : 'Defender costó menos que atacar.'}`);
