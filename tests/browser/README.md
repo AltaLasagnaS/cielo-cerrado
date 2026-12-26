@@ -21,7 +21,7 @@ Algunas instalaciones administradas de Chromium bloquean `file://`. En ese caso 
 
 ## Qué ejecuta
 
-1. El runner inicia su propio servidor de sólo lectura en loopback y puerto efímero para `src/`, sin watcher. Ejecuta **la prueba existente** `tests/ui.browser.mjs`: campos numéricos, atajos, bloqueo del juego durante Monte Carlo, comparativa con el motor nativo y finalización/error de la serie. No la reemplaza por un smoke más pequeño.
+1. El runner inicia su propio servidor de sólo lectura en loopback y puerto efímero para `src/`, sin watcher. Ejecuta **la prueba existente** `tests/ui.browser.mjs`: campos numéricos, atajos, bloqueo del juego durante Monte Carlo, comparativa con el motor nativo y finalización/error de la serie. No la reemplaza por un smoke más pequeño. A la vez corre `tests/theater.browser.mjs`, la campaña «Estrecho 2027».
 2. Abre el `index.html` versionado directamente con `file://` y red bloqueada. Comprueba arranque/mapa, pestañas, ficha/Academia, modales, briefing y selector, cantidades, Guardar/Cargar JSON por descarga/input, rechazo de importación inválida sin mutar preparación, iniciar/pausar/reiniciar y controles visuales. No intenta importar `/sim` desde el archivo autocontenido: eso crearía una instancia de estado distinta o no funcionaría con el archivo descargado.
 
 El runner cierra sólo el servidor que creó. Propaga fallas, señales y timeouts como salida no cero. Las pruebas no arrancan ni detienen un servidor del usuario, no editan `src` ni actualizan golden.

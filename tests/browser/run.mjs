@@ -36,7 +36,12 @@ async function run(script, extraEnv, name) {
 try {
   // Reutiliza la prueba existente sin cambiarla: sus imports nativos usan el mismo S del juego.
   server = await startSourceServer(repoRoot);
-  await run(join(repoRoot, 'tests/ui.browser.mjs'), { TEST_URL: server.url }, 'ui-native');
+  const native = await Promise.allSettled([
+    run(join(repoRoot, 'tests/ui.browser.mjs'), { TEST_URL: server.url }, 'ui-native'),
+    run(join(repoRoot, 'tests/theater.browser.mjs'), { TEST_URL: server.url }, 'theater'),
+  ]);
+  const failed = native.filter(r => r.status === 'rejected');
+  if (failed.length) throw new Error(failed.map(r => r.reason.message).join('; '));
   await run(join(packageRoot, 'ux.browser.mjs'), {}, 'ux');
   // El archivo descargable no puede usar imports /sim; se prueba por separado como file://.
   await run(join(packageRoot, 'standalone.browser.mjs'), process.env.STANDALONE_HTTP === '1'
