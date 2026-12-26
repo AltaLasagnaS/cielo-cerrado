@@ -97,7 +97,7 @@ export const cases = [
   }),
   c('targetunit-damage-equivalence', 'F02', 'P1', 'src/sim/engine.js#impact/damageUnits', 'Designación no cambia HP ni supervivencia de una explosión equivalente.', () => {
     function fall(designated) {
-      clean(); const u = addDef('nasams', 40, 40); const sv = addSalvo({ type: 'shahed', pts: [[40, 39], [40, 40]], targetUnit: designated ? u.id : null });
+      clean(); const u = addDef('nasams', 40, 40); addSalvo({ type: 'shahed', pts: [[40, 39], [40, 40]], targetUnit: designated ? u.id : null });
       start(); const th = S.pending[0]; th.T = tiny; th.alive = true; th.targetUnit = designated ? S.units[0].id : null;
       setRandom(seeded(7)); impact(th); return { hp: S.units[0].hp, alive: S.units[0].alive, explosion: S.impacts[0] };
     }

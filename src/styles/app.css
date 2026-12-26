@@ -326,6 +326,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
 .th-tabs{display:flex;flex-wrap:wrap;gap:2px;padding:3px;background:#302d23}.th-tabs .th-btn{flex:1;padding:3px 4px}
 .th-log{margin:0 0 3px}.th-log b{color:#f2b84b;font-weight:400}.th-log.alerta{color:#ff9a80}.th-log.intel{color:#f2d98a}.th-log.politica{color:#c9c2ff}
 #theater .tw{color:#63d8cf}#theater .cn{color:#ff7a59}#theater .unk{color:#f2d98a}#theater .am{color:#f2b84b}#theater .ok{color:#8fd48a}.th-dim{color:#8f8872}
+.th-advice{border-left:3px solid #f2b84b;padding:4px 0 4px 8px;background:#2d2a21}.th-advice .th-btn{flex:none;max-width:48%}.th-resume{border:1px solid #f2b84b;padding:6px 8px}
 .th-hint{position:absolute;left:8px;top:26px;background:#f2b84b;color:#1a1710;padding:3px 8px;font-weight:700;pointer-events:none}
 .th-modal{position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:2}
 .th-modal .th-panel{max-width:640px;max-height:100%}.th-modal .th-row{margin:8px 0;align-items:flex-start}.th-modal ul{padding-left:18px}

@@ -6,6 +6,19 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### Mejoras de «Estrecho 2027»
+- **Guardado:** la misión en curso se guarda sola en el navegador y se retoma desde el menú con «Continuar».
+- **China con plan:** misiles de crucero y balísticos que llegan juntos, bombarderos y cazas coordinados contra buques, cazas que buscan a los aviones radar, escoltas que no abandonan a los transportes. Decide con lo que ve.
+- **Munición:** depósito compartido que se gasta y se arrastra entre misiones; los buques recargan en puerto y las baterías en su lugar.
+- **Aliados en la carta:** con EE. UU. en la guerra y bases en Japón, F-35A y P-8A en Kadena y baterías antibuque en Ishigaki y Batanes. China también les tira.
+- **Guam:** batería THAAD y pista dispersa en Tinian.
+- **Desembarco:** fuego de costa sobre los buques que descargan, submarinos propios cerca de las playas y tropas helitransportadas en el puerto.
+- **Oficial de guardia:** hasta tres consejos con el botón listo. Los automatismos arrancan prendidos y se recuerda lo que apagaste.
+- **Parte final** con qué causó cada pérdida y qué probar la próxima vez.
+- **Jugando como China** se ven y se atacan las baterías y radares conocidos; las baterías móviles se delatan al tirar y el satélite confirma los daños.
+- Avisos sonoros (se apagan desde la barra), rótulos que no se pisan, teclas 1 a 4 para la velocidad.
+- Misiones 6, 7 y 10: se tolera un buque de guerra perdido más, porque China ataca mejor.
+
 ### Limpieza del repositorio
 - La lógica de la campaña de Odesa pasó de `experimentos/` a `src/sim/odesa/` y `src/data/odesa/`, y sus pruebas corren con `npm test`.
 - Se retiraron demos, evidencias de auditorías, lectores de bases de otro juego, mediciones crudas y dos flujos de CI que ya no hacían falta. Siguen en el historial (commit `db447cf`).

@@ -24,8 +24,10 @@ export function launch(w, baseId, type, n = 2, role) {
   const b = baseById(w, baseId);
   if (!b || available(w, b, type) < n || b.fuel < n || b.closedUntil > w.t) return null;
   const loads = LOADS[type] || {}, load = loads[role || 'aire'] || Object.values(loads)[0] || {};
+  // los Harpoon de los aviones salen del depósito (vuelven si no se tiran)
+  if (w.war && b.side === 'tw' && !b.ally && load.harpoon) { if (w.depot.harpoon < load.harpoon * n) return null; w.depot.harpoon -= load.harpoon * n; }
   b.air[type] -= n; b.fuel -= n;
-  const u = addUnit(w, type, b.side, b, { n, home: b.id, hdg: b.side === 'tw' ? 270 : 110, ammo: Object.fromEntries(Object.entries(load).map(([k, v]) => [k, v * n])), role: role || Object.keys(loads)[0] || 'aire' });
+  const u = addUnit(w, type, b.side, b, { n, home: b.id, ally: !!b.ally, hdg: b.side === 'tw' ? 270 : 110, ammo: Object.fromEntries(Object.entries(load).map(([k, v]) => [k, v * n])), role: role || Object.keys(loads)[0] || 'aire' });
   u.name = `${platform(u).name} ×${n} (${b.name})`;
   if (b.side === 'tw') w.stats.sorties += n;
   return u;

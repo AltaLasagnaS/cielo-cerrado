@@ -1,0 +1,75 @@
+// @ts-check
+// El oficial de guardia: qué conviene hacer ahora, con lo que el jugador sabe (nunca con la verdad oculta).
+// Cada consejo trae, si se puede, el botón que lo ejecuta (data-* de la consola).
+import { distKm } from '../../physics/geo.js';
+import { platform, unitById } from './world.js';
+import { available } from './orders.js';
+import { ammoLeft } from './logistics.js';
+
+/** @typedef {{text:string, label?:string, data?:Record<string,string|number>}} Advice */
+
+/** @param {any} w @returns {Advice[]} hasta tres, lo más urgente primero */
+export function advice(w) {
+  /** @type {Advice[]} */ const out = [];
+  const add = (text, label, data) => { out.push({ text, label, data }); };
+  const own = w.units.filter(u => u.side === w.player && !u.dead);
+  const tracks = [...w.tracks[w.player]].filter(([, t]) => w.t - t.seen < 1800);
+  if (w.player === 'cn') return china(w, own, add, out);
+  const merchants = (w.convoy?.ids || []).map(id => unitById(w, id)).filter(Boolean);
+
+  // --- desembarco ---
+  if (w.landing) {
+    const L = w.landing, hot = L.beaches.filter(b => b.cn > b.tw * 0.7).sort((a, b) => b.cn / (b.tw + 1) - a.cn / (a.tw + 1))[0];
+    if (hot && L.reserve >= 2 && !w.auto.reserve && !L.moving.some(m => m.beach === hot.id)) add(`${hot.name} está apretada: China tiene ${hot.cn.toFixed(0)} batallones contra ${hot.tw.toFixed(0)}.`, 'Mandar 2 de reserva', { cmd: 'reserva', beach: hot.id });
+    if (tracks.some(([, t]) => t.kind === 'sea' && t.side === 'cn') && !w.auto.strike) add('La flota está a la vista. Cada transporte hundido antes de descargar son tropas que no llegan.', 'Ataque antibuque solo', { auto: 'strike' });
+  }
+  // --- minas ---
+  const field = w.mines.find(f => f.side === 'cn' && f.density > 0.02);
+  if (field) {
+    const sweepers = own.filter(u => u.type === 'mcm');
+    if (sweepers.length && !sweepers.some(u => u.order)) add('Los dragaminas están quietos. Sin barrer el campo no entra nadie.', 'Barrer el campo', { cmd: 'barrer' });
+    if (w.convoy && field.density > 0.25 && !w.convoy.hold) add(`El campo todavía tiene ${Math.round(field.density * 100)} % de las minas.`, 'Retener mercantes', { cmd: 'retener' });
+    if (w.convoy?.hold && field.density <= 0.25) add('El paso está casi limpio.', 'Dejar entrar', { cmd: 'retener' });
+  } else if (w.convoy?.hold) add('No quedan minas y los mercantes siguen esperando.', 'Dejar entrar', { cmd: 'retener' });
+  // --- convoyes ---
+  const held = merchants.find(m => m.held > 0 && !own.some(u => !u.convoy && platform(u).kind === 'sea' && distKm(u, m) < 12));
+  if (held) add(`Están inspeccionando a ${held.name}. Con un buque propio al lado desisten.`, 'Verlo', { sel: `unit:${held.id}` });
+  if (merchants.length && !w.auto.escort && merchants.some(m => !own.some(u => u.order?.kind === 'escoltar' && u.order.target === m.id))) add('Hay mercantes navegando sin escolta.', 'Escolta automática', { auto: 'escort' });
+  const sub = tracks.find(([id, t]) => t.kind === 'sub' && !own.some(u => u.order?.kind === 'seguir' && u.order.target === id));
+  if (sub && !w.auto.asw) add(`${sub[1].code} es un submarino y nadie lo persigue.`, 'Caza antisubmarina', { auto: 'asw' });
+  // --- aviones en tierra bajo los misiles ---
+  if (w.rules.strikes) {
+    const refuge = w.bases.find(b => b.id === w.refuge);
+    const full = w.bases.filter(b => b.side === 'tw' && !b.port && !b.ally && b.id !== w.refuge && b.closedUntil <= w.t)
+      .map(b => ({ b, type: ['f16v', 'fck1'].find(t => available(w, b, t) >= 2) })).filter(x => x.type).sort((a, b) => b.b.air[b.type] - a.b.air[a.type])[0];
+    if (refuge && full) add(`${full.b.name} tiene ${full.b.air[full.type]} cazas al aire libre. En ${refuge.name} están más seguros.`, 'Trasladar 4', { cmd: 'trasladar', base: full.b.id, type: full.type, n: Math.min(4, available(w, full.b, full.type)) });
+  }
+  // --- munición ---
+  const dry = w.war && own.find(u => platform(u).kind === 'sea' && !u.convoy && !u.ally && u.type !== 'mcm' && u.full && ammoLeft(u) < 0.2 && u.order?.kind !== 'volver' && !u.rearm);
+  if (dry) add(`${dry.name} se está quedando sin munición. En puerto recarga en 8 horas.`, 'Ver el buque', { sel: `unit:${dry.id}` });
+  if (w.war && w.depot.harpoon < 8) add('Casi no quedan Harpoon en el depósito: los próximos ataques aéreos tienen que valer la pena.');
+  // --- ver ---
+  if (!w.auto.qra && w.rules.raids && !w.war && w.stats.intrusions > w.stats.intrudersId) add('Hay aviones que cruzaron la línea media sin identificar.', 'Alerta de reacción', { auto: 'qra' });
+  const eye = w.bases.find(b => b.id === 'pingtung');
+  if (eye && !own.some(u => u.type === 'e2k') && !w.missions.some(m => m.type === 'e2k') && available(w, eye, 'e2k') >= 1 && eye.closedUntil <= w.t) add('No hay ningún avión radar en el aire: ves mucho menos lejos.', 'Patrulla de E-2K', { cmd: 'ojos' });
+  const rep = w.reports.find(r => r.arrived && r.status === 'sin confirmar' && r.priority && w.t - r.at < 3600);
+  if (rep && !w.landing && !w.convoy) add('Llegó un informe importante sin confirmar. Puede ser falso.', 'Ver el informe', { sel: `report:${rep.id}` });
+  if (w.us.sharing < 3 && (!w.us.asked || w.t - w.us.asked >= 4 * 3600)) add('Podés pedirle a EE. UU. que comparta más datos.', 'Pedir', { cmd: 'pedir' });
+  if (!out.length) add('Todo en orden. Podés acelerar el tiempo: se frena solo si pasa algo.');
+  return out.slice(0, 3);
+}
+
+function china(w, own, add, out) {
+  if (w.mission === 'c1' && !w.auto.inspect) add('Los guardacostas necesitan estar al lado de un mercante 40 minutos.', 'Inspección sola', { auto: 'inspect' });
+  const battery = w.known?.find(k => k.type === 'costaTW' && !w.salvos.some(s => s.target.id === k.id));
+  if (w.landing && battery && w.stock.df15 >= 4) add(`${battery.name} les tira a los transportes.`, 'Atacarla', { cmd: 'misil', site: battery.id, weapon: 'df15' });
+  if (w.mission === 'c3' || w.mission === 'c2') {
+    const open = w.bases.filter(b => b.side === 'tw' && !b.port && b.closedUntil <= w.t);
+    if (open[0] && w.stock.df15 >= 4) add(`${open[0].name} tiene la pista operativa.`, 'Verla', { sel: `base:${open[0].id}` });
+  }
+  if (w.landing && !w.missions.length) add('La flota navega sin cobertura aérea.', 'Cubrir la flota', { cmd: 'cobertura' });
+  if (w.landing && own.some(u => ['t052d', 't054a', 't055'].includes(u.type)) && [...w.tracks.cn.values()].some(t => t.kind === 'sub' && w.t - t.seen < 1800)) add('Hay un submarino cerca de los transportes.', 'Ver', { sel: `track:${[...w.tracks.cn].find(([, t]) => t.kind === 'sub')[0]}` });
+  if (!own.some(u => u.type === 'kj500') && w.mission !== 'c1') add('Sin un KJ-500 en el aire no ves venir los ataques.', 'Patrulla de KJ-500', { cmd: 'ojos' });
+  if (!out.length) add('Todo en orden. Podés acelerar el tiempo: se frena solo si pasa algo.');
+  return out.slice(0, 3);
+}

@@ -3,6 +3,7 @@
 import { addUnit } from './world.js';
 import { addPatrolMission } from './orders.js';
 import { setupLanding } from './landing.js';
+import { ALLIED_BASES, ALLIED_SITES } from '../../data/theater/allies.js';
 
 const put = (w, type, side, lon, lat, radius = 20, extra = {}) => addUnit(w, type, side, { lon, lat }, { home: side === 'cn' ? 'ningbo' : 'zuoying', order: { kind: 'patrulla', lon, lat, radius }, ...extra });
 
@@ -26,8 +27,11 @@ export function setupScenario(w, camp) {
   }
   if (m === 'm13') { put(w, 'kidd', 'tw', 123.2, 19.8, 8, { name: 'DDG aliado' }); put(w, 'kang', 'tw', 123.5, 19.4, 8, { name: 'FFG aliada' }); put(w, 'yuan', 'cn', 121.9, 20.3, 30); put(w, 'virginia', 'tw', 122.4, 20.0, 30, { name: 'SSN aliado' }); }
   if (m === 'm14') {
+    w.refuge = 'tinian';
+    w.bases.push({ id: 'tinian', side: 'tw', name: 'Tinian (pista dispersa)', lon: 145.63, lat: 15.0, air: {}, fuel: 60, turn: 60, ready: [], closedUntil: 0, hits: 0 });
+    put(w, 'thaad', 'tw', 144.88, 13.58, 0, { name: 'THAAD de Guam', order: null, ally: true });
     w.bases.push({ id: 'guam', side: 'tw', name: 'Base de Andersen (Guam)', lon: 144.93, lat: 13.58, air: { f16v: 24, p3c: 8 }, fuel: 200, turn: 45, ready: [], closedUntil: 0, hits: 0 });
-    put(w, 'samTW', 'tw', 144.9, 13.55, 0, { name: 'Defensa antimisil de Guam', order: null });
+    put(w, 'samTW', 'tw', 144.9, 13.55, 0, { name: 'Defensa antimisil de Guam', order: null, ally: true });
   }
   if (m === 'c1') {
     w.units = w.units.filter(u => u.side !== 'cn' || u.type === 'ccg' || u.type === 'radarCN' || u.type === 'samCN').filter(u => !['kidd', 'tuo', 'kang'].includes(u.type));
@@ -37,7 +41,11 @@ export function setupScenario(w, camp) {
   if (m === 'c3') w.units = w.units.filter(u => u.type !== 'milicia' && u.type !== 'ccg');
   // si EE. UU. ya entró, hay un submarino suyo en el estrecho y ataques desde lejos
   if (camp?.usIn && w.n >= 8 && m !== 'm14') {
-    w.allies = { next: 2 * 3600, every: (camp.japan ? 4 : 6) * 3600, n: camp.japan ? 8 : 5 };
+    w.allies = { next: 2 * 3600, every: 6 * 3600, n: 5 };
+    if (camp.japan) {
+      for (const b of ALLIED_BASES) w.bases.push({ ...b, air: { ...b.air }, ready: [], closedUntil: 0, hits: 0 });
+      for (const s of ALLIED_SITES) addUnit(w, s.type, 'tw', s, { name: s.name, ally: true, ...(s.alt ? { alt: s.alt } : {}) });
+    }
     if (w.landing) put(w, 'virginia', 'tw', 120.2, 24.9, 20, { name: 'SSN de EE. UU.' });
   }
   // aviones dispersados de antemano: parte empieza en los refugios

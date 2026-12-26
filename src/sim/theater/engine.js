@@ -1,5 +1,6 @@
 // @ts-check
 // Bucle del teatro: paso fijo de 10 s. Movimiento, combustible y abastecimiento, sensores, informes, IA.
+import { watchSites } from './plan.js';
 import { distKm, destination } from '../../physics/geo.js';
 import { platform, baseById, note, emit, createWorld } from './world.js';
 import { steer, goHome, runMissions, fuelState } from './orders.js';
@@ -10,6 +11,7 @@ import { runCombat } from './combat.js';
 import { setupMission, runMission } from './mission.js';
 import { runMines } from './mines.js';
 import { runLanding } from './landing.js';
+import { runLogistics } from './logistics.js';
 import { MEDIAN_LINE } from '../../data/theater/zona-gris.js';
 
 export const STEP = 10;
@@ -59,7 +61,7 @@ function arrive(w, u, o) {
       if (alt) { u.home = alt.id; u.order = { kind: 'volver', base: alt.id, lon: alt.lon, lat: alt.lat }; if (u.side === w.player) note(w, `${u.name}: pista cortada en ${b.name}, va a ${alt.name}.`, 'alerta'); return; }
     }
     u.dead = true;
-    if (b) { b.air[u.type] = (b.air[u.type] || 0) + u.n; b.ready.push({ type: u.type, n: u.n, at: w.t + b.turn * 60 }); }
+    if (b) { b.air[u.type] = (b.air[u.type] || 0) + u.n; b.ready.push({ type: u.type, n: u.n, at: w.t + b.turn * 60 }); if (u.side === 'tw' && !b.ally && u.ammo.harpoon) w.depot.harpoon += u.ammo.harpoon; }
   } else { u.fuel = 1; if (u.side === w.player) note(w, `${u.name} en puerto, reabastecido.`); }
 }
 // un avión que llega a su destino queda orbitando
@@ -96,6 +98,8 @@ export function advance(w, seconds, stopOnEvent = false) {
     runRed(w);
     runMissions(w);
     if (w.war) runCombat(w, STEP);
+    watchSites(w);
+    runLogistics(w);
     for (const u of w.units) {
       if (u.dead) continue;
       // los diésel sacan el snorkel 40 minutos cada 8 horas para recargar baterías

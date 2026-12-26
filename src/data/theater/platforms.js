@@ -34,6 +34,7 @@ export const PLATFORMS = {
   milicia: { name: 'Pesquero de la milicia marítima', kind: 'sea', role: 'pesquero', kmh: 18, max: 25, h: 15, radarKm: 30, rcs: 100, alt: 10, conf: { kmh: 'est', max: 'est', h: 'est' } },
   radarCN: { name: 'Radar costero', kind: 'site', role: 'radar terrestre', kmh: 0, max: 0, h: 0, radarKm: 400, rcs: 100, alt: 900, esm: true, conf: { radarKm: 'est' } },
   samTW: { name: 'Batería antiaérea (Patriot y Tien Kung)', kind: 'site', role: 'antiaérea', kmh: 0, max: 0, h: 0, radarKm: 170, rcs: 100, alt: 100, conf: { radarKm: 'est' } },
+  thaad: { name: 'Batería THAAD', kind: 'site', role: 'antiaérea', kmh: 0, max: 0, h: 0, radarKm: 600, rcs: 100, alt: 100, conf: { radarKm: 'est' }, url: W + 'Terminal_High_Altitude_Area_Defense' },
   samCN: { name: 'Batería antiaérea HQ-9', kind: 'site', role: 'antiaérea', kmh: 0, max: 0, h: 0, radarKm: 200, rcs: 100, alt: 200, conf: { radarKm: 'est' } },
   costaTW: { name: 'Batería costera antibuque', kind: 'site', role: 'antibuque', kmh: 0, max: 0, h: 0, radarKm: 60, rcs: 50, alt: 200, conf: { radarKm: 'est' } },
   // --- Submarinos (sonarKm = contra un blanco de ruido 1; noise = ruido propio navegando despacio) ---
@@ -46,6 +47,10 @@ export const PLATFORMS = {
   lst: { name: 'Buque de desembarco (Tipo 072)', kind: 'sea', role: 'desembarco', kmh: 26, max: 33, h: 20, radarKm: 60, rcs: 2000, alt: 20, cap: 1, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est', cap: 'est' } },
   ferry: { name: 'Transbordador requisado', kind: 'sea', role: 'transbordador', kmh: 28, max: 35, h: 20, radarKm: 25, rcs: 9000, alt: 25, cap: 2, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est', cap: 'est' } },
   virginia: { name: 'Submarino de ataque de EE. UU.', kind: 'sub', role: 'submarino nuclear', kmh: 25, max: 60, h: 90, radarKm: 0, rcs: 1, alt: 0, sonarKm: 50, noise: 0.3, conf: { kmh: 'est', max: 'est', h: 'est', sonarKm: 'est', noise: 'est' } },
+  f35: { name: 'F-35A', kind: 'air', role: 'caza furtivo', kmh: 900, max: 1930, h: 2.5, radarKm: 200, rcs: 0.05, alt: 10500, esm: true, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est', rcs: 'est' }, url: W + 'Lockheed_Martin_F-35_Lightning_II' },
+  p8: { name: 'P-8A Poseidon', kind: 'air', role: 'patrulla marítima', kmh: 815, max: 907, h: 9, radarKm: 350, rcs: 40, alt: 8000, esm: true, sonarKm: 18, conf: { kmh: 'est', max: 'est', h: 'est', radarKm: 'est' }, url: W + 'Boeing_P-8_Poseidon' },
+  costaJP: { name: 'Batería antibuque Tipo 12 (Japón)', kind: 'site', role: 'antibuque', kmh: 0, max: 0, h: 0, radarKm: 60, rcs: 50, alt: 200, conf: { radarKm: 'est' }, url: W + 'Type_12_surface-to-ship_missile' },
+  nmesis: { name: 'NMESIS (infantería de marina de EE. UU.)', kind: 'site', role: 'antibuque', kmh: 0, max: 0, h: 0, radarKm: 60, rcs: 50, alt: 200, conf: { radarKm: 'est' }, url: W + 'Navy/Marine_Expeditionary_Ship_Interdiction_System' },
   // --- Civiles (tráfico neutral: hay que distinguirlos) ---
   avion: { name: 'Avión de pasajeros', kind: 'air', role: 'civil', kmh: 850, max: 900, h: 8, radarKm: 0, rcs: 50, alt: 11000, conf: { kmh: 'est' } },
   carguero: { name: 'Buque mercante', kind: 'sea', role: 'civil', kmh: 26, max: 40, h: 40, radarKm: 25, rcs: 8000, alt: 25, conf: { kmh: 'est' } },

@@ -21,7 +21,7 @@ export function runMines(w, dt) {
       u.hp -= 2;
       f.density = Math.max(0, f.density - 0.03);
       note(w, `¡Mina! ${u.name} ${u.hp > 0 ? 'queda dañado' : 'se hunde'}.`, 'alerta');
-      if (u.hp <= 0) sink(w, u, f.side);
+      if (u.hp <= 0) sink(w, u, f.side, 'mina');
     }
   }
 }

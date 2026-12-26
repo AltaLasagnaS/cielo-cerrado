@@ -2,14 +2,17 @@
 // Travesía, descarga y frente terrestre por casillas. Modelo de diseño: cada bando pierde en proporción
 // a la fuerza enemiga (el defensor algo menos) y la cabecera avanza si el atacante sostiene ventaja.
 import { distKm } from '../../physics/geo.js';
-import { BEACHES, STAGING, FLEET, UNLOAD_H, PORT_UNLOAD_H, DEFENDERS, RESERVE, RESERVE_H, MAX_CELLS } from '../../data/theater/landing.js';
+import { BEACHES, STAGING, FLEET, UNLOAD_H, PORT_UNLOAD_H, DEFENDERS, RESERVE, RESERVE_H, MAX_CELLS, SHORE_FIRE, SHORE_BATTERIES, AIRMOBILE } from '../../data/theater/landing.js';
 import { PLATFORMS } from '../../data/theater/platforms.js';
 import { addUnit, platform, note, emit } from './world.js';
 import { moveTo } from './orders.js';
+import { sink } from './combat.js';
 
 export function setupLanding(w, kind, extraReserve = 0) {
   const beaches = BEACHES[kind].map(b => ({ ...b, cn: 0, tw: DEFENDERS, cells: 0, push: 0, landed: false }));
-  w.landing = { beaches, reserve: RESERVE + extraReserve, moving: [], ashore: 0, sunk: 0, staging: STAGING };
+  // sobre el puerto cae primero una fuerza helitransportada
+  for (const b of beaches) if (b.port) Object.assign(b, { cn: AIRMOBILE, cells: 1, landed: true });
+  w.landing = { beaches, reserve: (w.player === 'cn' ? 15 : RESERVE) + extraReserve, moving: [], ashore: 0, sunk: 0, staging: STAGING };
   let i = 0;
   for (const [type, n] of /** @type {[string,number][]} */ (FLEET)) for (let k = 0; k < n; k++, i++) {
     const beach = beaches[i % beaches.length];
@@ -17,8 +20,11 @@ export function setupLanding(w, kind, extraReserve = 0) {
     moveTo(u, beach);
   }
   // para cuando llegan, los misiles del primer día ya pegaron en la defensa costera: queda la mitad
-  addUnit(w, 'costaTW', 'tw', { lon: 121.42, lat: 25.1 }, { name: 'Costera de Linkou' });
+  for (const [name, lon, lat] of /** @type {[string,number,number][]} */ (SHORE_BATTERIES)) addUnit(w, 'costaTW', 'tw', { lon, lat }, { name, mobile: true });
   for (const u of w.units) if (u.type === 'costaTW') u.ammo = { hf3: 9, harpoon: 16 };
+  // jugando como China, la aviación y los misiles ya trabajaron unos días sobre la isla
+  if (w.player === 'cn') Object.assign(w.depot, { harpoon: 40, hf3: 10, pac3: 16, tk3: 24 });
+  for (const [name, home, lon, lat] of /** @type {[string,string,number,number][]} */ ([['SS Hai Lung', 'suao', 120.75, 25.5], ['SS Hai Kun', 'zuoying', 120.35, 25.05]])) addUnit(w, 'hailung', 'tw', { lon, lat }, { name, home, order: { kind: 'patrulla', lon, lat, radius: 12 } });
   for (const b of beaches) w.mines.push({ lon: b.lon - 0.05, lat: b.lat + 0.07, r: 5, density: 0.3, side: 'tw' });
 }
 
@@ -40,6 +46,8 @@ function ships(w, dt) {
       if (distKm(u, beach) > 4) { if (!u.order) moveTo(u, beach); continue; }
       u.order = null;
       const hours = beach.port && beach.cells >= 3 ? PORT_UNLOAD_H : UNLOAD_H[u.type];
+      // al alcance de la artillería y los drones de la playa mientras descarga
+      if (w.t % 600 === 0) { u.hp -= SHORE_FIRE / 6 * Math.min(1.5, beach.tw / DEFENDERS) * 2 * w.rng(); if (u.hp <= 0) { sink(w, u, 'tw', 'fuego de la costa'); continue; } }
       u.unload += dt;
       if (u.unload < hours * 3600) continue;
       u.unload = 0; u.troops--; beach.cn++; L.ashore++;

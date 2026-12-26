@@ -117,3 +117,10 @@ Tensiones útiles para la campaña: cuánto tarda EE. UU. en entrar, si Japón d
 
 - Costas: [Natural Earth](https://naturalearthdata.com/) (dominio público). Probado en el boceto.
 - Profundidad del mar: [GEBCO](https://www.gebco.net/data-products/gridded-bathymetry-data) (dominio público; revisar condiciones antes de incluirlo).
+
+## 8. Munición y aliados (para la segunda tanda)
+
+- **Antibuque de Taiwán:** la prensa estima unos 1.850 misiles para 2029, con más de 1.000 Hsiung Feng II y III, y 400 Harpoon costeros comprados para 2028, de los que llegaron los primeros 100 [B]: [gCaptain/Reuters](https://gcaptain.com/taiwan-beefs-up-anti-ship-missile-arsenal-to-counter-threat-of-chinese-invasion/), [Taipei Times](https://www.taipeitimes.com/News/front/archives/2026/03/11/2003853607), [Eurasian Times](https://www.eurasiantimes.com/taiwan-receives-first-shipment-of-harpoon/). El depósito del juego es una **fracción de diseño**, no el arsenal real.
+- **Batanes:** en Balikatan 2026 se desplegó el lanzador antibuque NMESIS (~185 km) [B]: [Naval News](https://www.navalnews.com/naval-news/2026/05/u-s-missile-surge-reach-showcased-at-philippine-balikatan-drills/), [Interaksyon](https://interaksyon.philstar.com/politics-issues/2026/05/04/312853/us-philippines-deploy-anti-ship-missile-system-in-batanes-near-taiwan-for-war-games/). Que se use en una guerra es un supuesto del juego.
+- **Cómo abriría China:** los análisis públicos describen un golpe conjunto de misiles que busca primero la antiaérea y los radares [B]: [CIMSEC](https://cimsec.org/island-blitz-a-campaign-analysis-of-a-taiwan-takeover-by-the-pla/), [War on the Rocks](https://warontherocks.com/logistics-interdiction-for-taiwan-unification-campaigns/), [NDU, *Crossing the Strait*](https://ndupress.ndu.edu/Portals/68/Documents/books/crossing-the-strait/crossing-the-strait.pdf). De ahí sale el orden de blancos de `sim/theater/plan.js`.
+- **Valores de diseño, sin fuente:** horas de recarga, reposición entre misiones, fuego de costa, cantidad de aviones en Kadena y todas las probabilidades de impacto.
