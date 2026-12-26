@@ -15,7 +15,8 @@ import { clockText, platform, unitById, baseById, note, closedFor } from '../../
 import { moveGroup, ashmRange, patrol, shadow, escort, strike, goHome, launch, available, addPatrolMission, endMission, fuelState, transfer } from '../../sim/theater/orders.js';
 import { askForSharing } from '../../sim/theater/intel.js';
 import { deckOf } from '../../sim/theater/carriers.js';
-import { jamState } from '../../sim/theater/ew.js';
+import { EW_GUIDE } from '../../data/theater/ew-guide.js';
+import { jamState, cutters, cutBy } from '../../sim/theater/ew.js';
 import { engage, canHit } from '../../sim/theater/combat.js';
 import { MAX_CELLS } from '../../data/theater/landing.js';
 import { WEAPONS, LOADS } from '../../data/theater/weapons.js';
@@ -396,19 +397,23 @@ const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
 const btn = (label, attrs, on = false) => `<button class="th-btn${on ? ' on' : ''}" ${attrs}>${label}</button>`;
 /** Datos de la unidad con su confianza y su fuente, plegados. */
 const dataSheet = id => `<details class="th-data"><summary>Datos y fuente</summary><dl>${dataOf(id).map(([, name, v, u, c]) => row(name, `${v.toLocaleString('es-AR')} ${u}<br><span class="th-dim">${CONF_TXT[c]}</span>`)).join('')}</dl>${PLATFORMS[id].url ? `<a href="${esc(PLATFORMS[id].url)}" target="_blank" rel="noopener">Ver la ficha pública</a>` : '<p class="th-dim">Unidad genérica, sin ficha: todo es estimación.</p>'}</details>`;
+/** Para qué sirve un avión de guerra electrónica: qué hace, cuándo y cómo se lo frena. */
+const ewGuide = id => { const g = EW_GUIDE[id]; return g ? `<details class="th-data"><summary>Para qué sirve el ${esc(PLATFORMS[id].name.split(' (')[0])}</summary><p><b>Qué hace:</b> ${g.what}</p><p><b>Cuándo:</b> ${g.when}</p><p><b>Cómo se lo frena:</b> ${g.weak}</p></details>` : ''; };
 const hm = min => min >= 90 ? `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')}` : `${Math.round(min)} min`;
 
 /** Filas de aviones de una base o de una cubierta, con sus botones de despegue. */
 function airRows(p) {
   const w = T.w;
   return Object.entries(p.air).map(([type]) => {
-    const free = available(w, p, type), shut = closedFor(p, type) > w.t, one = ['e2k', 'p3c', 'e2d', 'kj600', 'kj500'].includes(type) ? 1 : 2, off = free < one || shut ? 'disabled' : '';
+    const free = available(w, p, type), shut = closedFor(p, type) > w.t, one = ['e2k', 'p3c', 'e2d', 'kj600', 'kj500', 'ea37', 'y9lg', 'ec2'].includes(type) ? 1 : 2, off = free < one || shut ? 'disabled' : '';
     const anti = w.war && LOADS[type]?.antibuque ? btn('Despegar antibuque', `data-cmd="despegar" data-base="${p.id}" data-type="${type}" data-n="${one}" data-role="antibuque" ${off}`) : '';
-    return `<div class="th-row"><b>${PLATFORMS[type].name}</b><span>${free} listos${shut && p.closedUntil <= w.t ? ', pista corta' : ''}</span></div><div class="th-grid two">${btn(`Despegar ${one}`, `data-cmd="despegar" data-base="${p.id}" data-type="${type}" data-n="${one}" ${off}`)}${btn('Patrulla fija', `data-cmd="mision" data-base="${p.id}" data-type="${type}" data-n="${one}" ${off}`)}${anti}${p.side === 'tw' && !p.port && !p.road && p.id !== w.refuge && !p.ally && ['f16v', 'fck1'].includes(type) ? btn(w.refuge === 'tinian' ? 'Trasladar a Tinian' : 'Trasladar a Hualien', `data-cmd="trasladar" data-base="${p.id}" data-type="${type}" data-n="${Math.min(4, free)}" ${off}`) : ''}</div>`;
+    return `<div class="th-row"><b>${PLATFORMS[type].name}</b><span>${free} listos${shut && p.closedUntil <= w.t ? ', pista corta' : ''}</span></div><div class="th-grid two">${btn(`Despegar ${one}`, `data-cmd="despegar" data-base="${p.id}" data-type="${type}" data-n="${one}" ${off}`)}${btn('Patrulla fija', `data-cmd="mision" data-base="${p.id}" data-type="${type}" data-n="${one}" ${off}`)}${anti}${p.side === 'tw' && !p.port && !p.road && p.id !== w.refuge && !p.ally && ['f16v', 'fck1'].includes(type) ? btn(w.refuge === 'tinian' ? 'Trasladar a Tinian' : 'Trasladar a Hualien', `data-cmd="trasladar" data-base="${p.id}" data-type="${type}" data-n="${Math.min(4, free)}" ${off}`) : ''}</div>${ewGuide(type)}`;
   }).join('');
 }
 const until = (b, w) => b.closedUntil === Infinity ? 'cerrada por daños' : `cerrada ${hm((b.closedUntil - w.t) / 60)}`;
 const deckInfo = p => `<dl>${p.closedUntil > T.w.t ? row(p.ship ? 'Cubierta' : 'Pista', `<b class="cn">${until(p, T.w)}</b>`) : ''}${p.closedUntil <= T.w.t && (p.cutUntil || 0) > T.w.t ? row('Pista', `<b class="am">dañada ${hm((p.cutUntil - T.w.t) / 60)}: solo cazas</b>`) : ''}${p.port ? '' : row('Combustible y repuestos', `${Math.max(0, p.fuel)} salidas`) + row('Entre salidas', `${p.turn} min`)}${Object.entries(p.arms || {}).map(([k, v]) => row(`${WEAPONS[k].name} en pañoles`, v)).join('')}</dl>`;
+/** Enlace de una unidad: solo se muestra si está cortado. */
+const linkText = p => { const c = T.w.war && cutBy(cutters(T.w, me() === 'tw' ? 'cn' : 'tw'), p); return c ? row('Enlace', '<b class="cn">cortado: ve y tira sola</b>') : ''; };
 /** Radar de una unidad: apagado, dañado o interferido. */
 function radarText(p, pl) {
   if (!pl.radarKm) return 'no tiene';
@@ -436,9 +441,9 @@ function unitPanel() {
     const orders = { mover: 'en tránsito', patrulla: 'patrullando', seguir: 'siguiendo un contacto', escoltar: 'escoltando', atacar: 'atacando', sead: 'atacando un radar', volver: 'volviendo' };
     return `<h5 class="${p.side}">${esc(p.name)}</h5><p class="th-dim">${pl.role}${p.troops !== undefined ? ` · ${p.troops} batallones a bordo` : ''}</p><dl data-own="${own}">
       ${site ? '' : row('Rumbo', `${Math.round(p.hdg)}°`) + row('Velocidad', `${Math.round(p.kmh)} km/h`) + row('Autonomía', `${hm(f.left)} de ${hm(f.total)}`) + row('Orden', orders[p.order?.kind] || 'sin orden')}
-      ${row('Radar', radarText(p, pl))}${pl.jam ? row('Interferencia', w.war ? p.jam ? '<b class="am">emitiendo</b>' : 'apagada' : 'solo en guerra') : ''}${row('Armas', ammoText(p))}${p.rearm ? row('Recarga', `lista en ${hm((p.rearm - w.t) / 60)}`) : ''}${w.war && pl.kind !== 'air' ? row('Daño', p.hp >= (p.full_hp ??= p.hp) ? 'ninguno' : `<b class="cn">queda ${Math.round(100 * p.hp / p.full_hp)} %</b>`) : ''}</dl>
-      <div class="th-grid">${site || p.convoy || p.troops !== undefined ? '' : btn('Mover', 'data-cmd="mover"', T.pending?.kind === 'mover') + btn('Patrullar', 'data-cmd="patrulla"', T.pending?.kind === 'patrulla') + btn('Seguir', 'data-cmd="seguir"', T.pending?.kind === 'seguir') + (pl.kind === 'sea' ? btn('Escoltar', 'data-cmd="escoltar"', T.pending?.kind === 'escoltar') : '') + btn(pl.kind === 'air' ? 'A la base' : 'A puerto', 'data-cmd="volver"')}${pl.radarKm && !p.convoy ? btn(p.radar ? 'Apagar radar' : 'Encender radar', `data-cmd="radar" ${p.radarOut ? 'disabled' : ''}`) : ''}${pl.jam && w.war ? btn(p.jam ? 'Dejar de interferir' : 'Interferir', 'data-cmd="interferir"') : ''}</div>${deckOf(w, p) ? `<h5>Grupo aéreo</h5>${deckInfo(deckOf(w, p))}${airRows(deckOf(w, p))}` : ''}${p.convoy ? '<p>Mercante: sigue solo hacia puerto. Ponele una escolta.</p>' : ''}
-      <p class="th-dim">${pl.kind === 'sub' ? 'Cuanto más despacio va, más oye y menos se lo oye.' : 'Con el radar encendido ves más, y ellos te oyen de más lejos.'}</p>${dataSheet(p.type)}`;
+      ${row('Radar', radarText(p, pl))}${pl.jam || pl.comms ? row(pl.comms ? 'Corta comunicaciones' : 'Interferencia', w.war ? p.jam ? '<b class="am">emitiendo</b>' : 'apagada' : 'solo en guerra') : ''}${linkText(p)}${row('Armas', ammoText(p))}${p.rearm ? row('Recarga', `lista en ${hm((p.rearm - w.t) / 60)}`) : ''}${w.war && pl.kind !== 'air' ? row('Daño', p.hp >= (p.full_hp ??= p.hp) ? 'ninguno' : `<b class="cn">queda ${Math.round(100 * p.hp / p.full_hp)} %</b>`) : ''}</dl>
+      <div class="th-grid">${site || p.convoy || p.troops !== undefined ? '' : btn('Mover', 'data-cmd="mover"', T.pending?.kind === 'mover') + btn('Patrullar', 'data-cmd="patrulla"', T.pending?.kind === 'patrulla') + btn('Seguir', 'data-cmd="seguir"', T.pending?.kind === 'seguir') + (pl.kind === 'sea' ? btn('Escoltar', 'data-cmd="escoltar"', T.pending?.kind === 'escoltar') : '') + btn(pl.kind === 'air' ? 'A la base' : 'A puerto', 'data-cmd="volver"')}${pl.radarKm && !p.convoy ? btn(p.radar ? 'Apagar radar' : 'Encender radar', `data-cmd="radar" ${p.radarOut ? 'disabled' : ''}`) : ''}${(pl.jam || pl.comms) && w.war ? btn(p.jam ? 'Dejar de interferir' : 'Interferir', 'data-cmd="interferir"') : ''}</div>${deckOf(w, p) ? `<h5>Grupo aéreo</h5>${deckInfo(deckOf(w, p))}${airRows(deckOf(w, p))}` : ''}${p.convoy ? '<p>Mercante: sigue solo hacia puerto. Ponele una escolta.</p>' : ''}
+      <p class="th-dim">${pl.kind === 'sub' ? 'Cuanto más despacio va, más oye y menos se lo oye.' : 'Con el radar encendido ves más, y ellos te oyen de más lejos.'}</p>${ewGuide(p.type)}${dataSheet(p.type)}`;
   }
   if (s.type === 'site') return `<h5 class="tw">${esc(p.name)}</h5><p class="th-dim">${PLATFORMS[p.type].role} · posición conocida</p><p>${p.type === 'costaTW' ? 'Les tira misiles a tus buques.' : p.type === 'samTW' ? 'Derriba tus aviones y parte de tus misiles.' : 'Le muestra tus aviones a Taiwán.'} Si la destruís, lo confirma el satélite en la pasada siguiente (cada 3 h).</p><h5>Lanzar misiles</h5><div class="th-grid">${missileButtons(`data-site="${p.id}"`)}</div>${p.type === 'costaTW' ? '' : `<h5>Cegarlo</h5><div class="th-grid">${btn('Mandar J-16D con antirradiación', `data-cmd="sead" data-site="${p.id}"`)}</div>`}`;
   if (s.type === 'base' && p.side !== me()) {
@@ -452,7 +457,7 @@ function unitPanel() {
   if (s.type === 'track') {
     const own = w.units.filter(u => u.side === me() && platform(u).kind !== 'site').sort((a, b) => distKm(a, p) - distKm(b, p))[0];
     return `<h5 class="${p.side && p.side !== me() ? 'cn' : 'unk'}">${p.code} · ${esc(p.label || (p.kind === 'air' ? 'aeronave' : p.kind === 'sub' ? 'submarino' : 'buque'))}</h5><p class="th-dim">${LEVELS[p.level]}</p><dl>
-      ${row('Último dato', w.t - p.seen < 60 ? 'ahora' : `hace ${hm((w.t - p.seen) / 60)}`)}${row('Fuente', p.how)}${row('Error', `±${Math.max(1, Math.round(p.err))} km`)}${row('Rumbo', p.how === 'escucha' ? 'no se sabe' : `${Math.round(p.hdg)}°`)}${row('Velocidad', p.kmh == null ? 'no se sabe' : `${Math.round(p.kmh)} km/h`)}
+      ${row('Último dato', w.t - p.seen < 60 ? 'ahora' : `hace ${hm((w.t - p.seen) / 60)}`)}${row('Fuente', p.how)}${p.only ? row('Enlace', '<b class="cn">cortado: solo le tira quien lo ve</b>') : ''}${row('Error', `±${Math.max(1, Math.round(p.err))} km`)}${row('Rumbo', p.how === 'escucha' ? 'no se sabe' : `${Math.round(p.hdg)}°`)}${row('Velocidad', p.kmh == null ? 'no se sabe' : `${Math.round(p.kmh)} km/h`)}
       ${own ? row('Propia más cercana', `${esc(own.name.split(' (')[0])}: ${Math.round(distKm(own, p))} km, ${Math.round(bearing(own, p))}°`) : ''}</dl>
       ${w.war ? shooters(s.id, p) : ''}
       <p class="th-dim">Para identificarlo, una unidad propia tiene que acercarse a la vista (unos 20 km).</p>`;

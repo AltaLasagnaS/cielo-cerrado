@@ -7,7 +7,7 @@ import { PLACES, CHAINS, MEDIAN_LINE } from '../../data/theater/zona-gris.js';
 import { destination, distKm } from '../../physics/geo.js';
 import { platform } from '../../sim/theater/world.js';
 import { radarRange } from '../../sim/theater/sensors.js';
-import { isJamming, jamState } from '../../sim/theater/ew.js';
+import { isJamming, isCutting, cutters, cutBy, jamState } from '../../sim/theater/ew.js';
 import { WEAPONS } from '../../data/theater/weapons.js';
 
 export const COLORS = { sea: '#0c1a1d', land: '#3a3a28', coast: '#8a8660', grid: '#17302f', tw: '#63d8cf', cn: '#ff7a59', unk: '#f2d98a', nt: '#b9b6a8', amber: '#f2b84b', jam: '#c99bff', mute: '#8f8872' };
@@ -186,6 +186,7 @@ export function drawMap(ctx, width, height, w, view, ui) {
     if (tr.how === 'escucha') ring(ctx, P, tr, tr.err, '#ff7a5944', [2, 3]);
     ctx.globalAlpha = 1;
   }
+  const cuts = cutters(w, w.player === 'tw' ? 'cn' : 'tw');
   for (const u of w.units) {
     if (u.side !== w.player) continue;
     const [x, y] = P.xy(u.lon, u.lat), sel = (ui.sel?.type === 'unit' && ui.sel.id === u.id) || !!ui.group?.includes(u.id);
@@ -193,8 +194,8 @@ export function drawMap(ctx, width, height, w, view, ui) {
     if (labels && (sel || platform(u).kind === 'sea' || view.kmW < 700)) names.push([sel ? 0 : 2, u.name.split(' (')[0], x, y, mine]);
     L.block(x, y, 6);
     // interferencia: arco violeta para el que la emite, punto violeta para el radar que la sufre
-    if (w.war && isJamming(u)) { ctx.strokeStyle = COLORS.jam; ctx.lineWidth = 1.4; for (const r of [11, 15]) { ctx.beginPath(); ctx.arc(x, y, r, -0.6, 0.6); ctx.stroke(); } }
-    else if (w.war && u.radar && (jamState(w, u)?.left ?? 1) < 0.6) { ctx.fillStyle = COLORS.jam; ctx.fillRect(x + 6, y + 4, 5, 5); }
+    if (w.war && (isJamming(u) || isCutting(u))) { ctx.strokeStyle = COLORS.jam; ctx.lineWidth = 1.4; for (const r of [11, 15]) { ctx.beginPath(); ctx.arc(x, y, r, -0.6, 0.6); ctx.stroke(); } }
+    else if (w.war && u.radar && (jamState(w, u)?.left ?? 1) < 0.6 || cutBy(cuts, u)) { ctx.fillStyle = COLORS.jam; ctx.fillRect(x + 6, y + 4, 5, 5); }
     if (sel && u.order) {
       const o = u.order, to = o.kind === 'seguir' ? w.tracks[w.player].get(o.target) : o;
       if (to) line(ctx, P, [[u.lon, u.lat], [to.lon, to.lat]], mine, [4, 4]);

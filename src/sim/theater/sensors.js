@@ -4,7 +4,7 @@
 //   pero con una posición muy imprecisa. Identificación: cerca y con radar, o a la vista.
 import { distKm, horizonKm, destination } from '../../physics/geo.js';
 import { platform, note, emit, clockText } from './world.js';
-import { jammers, jamFactor, isJamming } from './ew.js';
+import { jammers, jamFactor, isJamming, isCutting, cutters, cutBy } from './ew.js';
 
 const SWEEP_AIR_M = 3;   // altura mínima de un blanco de superficie para el horizonte
 export const LEVELS = ['sin identificar', 'clasificado', 'identificado'];
@@ -20,7 +20,7 @@ export function radarRange(s, t) {
 export function esmRange(s, t) {
   const ps = platform(s), pt = platform(t);
   // un interferidor se delata: se lo oye desde más lejos que a un radar
-  const loud = isJamming(t) ? 450 : t.radar ? pt.radarKm * 1.3 : 0;
+  const loud = isJamming(t) || isCutting(t) ? 450 : t.radar ? pt.radarKm * 1.3 : 0;
   if (!ps.esm || !loud) return 0;
   return Math.min(loud, horizonKm(s.alt || SWEEP_AIR_M, t.alt || SWEEP_AIR_M) * 1.15);
 }
@@ -67,10 +67,16 @@ export function updateTracks(w, side) {
   const tracks = w.tracks[side];
   const noise = jammers(w, side === 'tw' ? 'cn' : 'tw');
   const sensors = w.units.filter(u => u.side === side && !u.dead && (platform(u).radarKm > 0 || platform(u).sonarKm || platform(u).esm));
+  // sin enlace: lo que ven esas unidades no llega a las demás
+  const cuts = cutters(w, side === 'tw' ? 'cn' : 'tw'), alone = cuts.length ? sensors.filter(s => cutBy(cuts, s)) : [];
+  const linked = alone.length ? sensors.filter(s => !alone.includes(s)) : sensors;
   for (const t of w.units) {
     if (t.side === side || t.dead || platform(t).kind === 'site') continue;
-    const o = observe(w, side, sensors, t, noise);
-    let tr = tracks.get(t.id);
+    let o = observe(w, side, linked, t, noise), tr = tracks.get(t.id), only = null;
+    if (!o && alone.length) {
+      const seers = alone.map(s => ({ s, o: observe(w, side, [s], t, noise) })).filter(x => x.o);
+      if (seers.length) { o = seers.sort((a, b) => b.o.level - a.o.level || a.o.err - b.o.err)[0].o; only = seers.map(x => x.s.id); }
+    }
     if (!o) continue;
     const jitter = () => destination(t, w.rng() * 360, w.rng() * o.err * 0.6);
     if (!tr) {
@@ -82,6 +88,7 @@ export function updateTracks(w, side) {
     if (lost && side === w.player) note(w, `Se recupera ${tr.code}.`);
     const p = o.how === 'vista' ? { lon: t.lon, lat: t.lat } : jitter();
     Object.assign(tr, { lon: p.lon, lat: p.lat, hdg: t.hdg, kmh: o.how === 'escucha' ? null : t.kmh, seen: w.t, how: o.how, err: o.err });
+    if (only) tr.only = only; else delete tr.only;
     if (o.level > tr.level) {
       tr.level = o.level;
       if (side === w.player && o.level === 2) {

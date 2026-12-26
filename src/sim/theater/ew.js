@@ -2,7 +2,7 @@
 // Guerra electrónica: interferencia de ruido y silencio de radares (docs/taiwan/INVESTIGACION.md §9).
 // Ecuación de interferencia de apoyo (NAWCWD TP 8347 §4-9): J/S ∝ R_blanco⁴ / R_interferidor². Como el ruido
 // del interferidor se suma al del receptor, el alcance baja a R = R₀·(1 + J/N)^(−1/4), con J/N ∝ 1/R_interferidor².
-import { distKm, bearing } from '../../physics/geo.js';
+import { distKm, bearing, horizonKm } from '../../physics/geo.js';
 import { platform, note } from './world.js';
 import { WEAPONS } from '../../data/theater/weapons.js';
 
@@ -15,6 +15,18 @@ const gap = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 export const isJamming = u => !!u.jam && !u.dead && !!platform(u).jam;
 /** Interferidores de un bando en este momento. */
 export const jammers = (w, side) => w.war ? w.units.filter(u => u.side === side && isJamming(u)) : [];
+
+// --- comunicaciones ---
+// Un avión que corta comunicaciones deja a los buques y aviones que alcanza sin enlace: siguen viendo y tirando con lo
+// propio, pero no comparten lo que ven. Los sitios de tierra tienen línea fija y los submarinos no transmiten (diseño).
+export const isCutting = u => !!u.jam && !u.dead && !!platform(u).comms;
+/** Aviones de un bando que están cortando comunicaciones. */
+export const cutters = (w, side) => w.war ? w.units.filter(u => u.side === side && isCutting(u)) : [];
+/** El avión que le corta el enlace a `u`, o null. */
+export const cutBy = (list, u) => ['site', 'sub'].includes(platform(u).kind) ? null
+  : list.find(j => distKm(u, j) <= Math.min(platform(j).comms || 0, horizonKm(j.alt, u.alt || 3))) || null;
+/** ¿Puede usar `u` esta pista? Si solo la ven unidades sin enlace, nada más que ellas. */
+export const canUse = (tr, u) => !tr.only || tr.only.includes(u.id);
 
 /** Fracción del alcance que le queda al radar `s` mirando hacia `t` (1 = sin interferencia). */
 export function jamFactor(list, s, t) {
@@ -57,6 +69,8 @@ export function runEw(w) {
     if (u.side === w.player) note(w, `${u.name} apaga el radar: viene un antirradiación.`, 'alerta');
   }
   if (w.t % 600) return;
+  const cuts = cutters(w, w.player === 'tw' ? 'cn' : 'tw'), alone = cuts.length ? w.units.filter(u => u.side === w.player && !u.convoy && cutBy(cuts, u)) : [];
+  if (alone.length && w.t >= (w.cutNote || 0)) { w.cutNote = w.t + 7200; note(w, `Comunicaciones cortadas: ${alone.length} ${alone.length > 1 ? 'unidades ven y tiran solas, sin compartir contactos' : 'unidad ve y tira sola, sin compartir contactos'}.`, 'alerta'); }
   const hit = w.units.filter(u => u.side === w.player && platform(u).kind !== 'air' && (jamState(w, u)?.left ?? 1) < 0.6);
   if (hit.length && w.t >= (w.jamNote || 0)) { w.jamNote = w.t + 7200; note(w, `Interferencia electrónica: ${hit.length} radar${hit.length > 1 ? 'es ven' : ' ve'} mucho menos lejos (${hit.slice(0, 2).map(u => u.name.split(' (')[0]).join(', ')}).`, 'alerta'); }
 }

@@ -6,7 +6,7 @@
 const W = 'https://en.wikipedia.org/wiki/';
 
 /** @typedef {{name:string, kind:'air'|'sea'|'sub'|'site', role:string, kmh:number, max:number, h:number,
- *  radarKm:number, rcs:number, alt:number, esm?:boolean, sonarKm?:number, noise?:number, jam?:number, naval?:boolean, cap?:number, snorkel?:boolean, conf:Record<string,'pub'|'res'|'est'>, url?:string}} Platform */
+ *  radarKm:number, rcs:number, alt:number, esm?:boolean, sonarKm?:number, noise?:number, jam?:number, comms?:number, naval?:boolean, cap?:number, snorkel?:boolean, conf:Record<string,'pub'|'res'|'est'>, url?:string}} Platform */
 
 /** @type {Record<string, Platform>} */
 export const PLATFORMS = {
@@ -60,6 +60,11 @@ export const PLATFORMS = {
   fa18: { name: 'F/A-18E/F', kind: 'air', role: 'caza', kmh: 893, max: 1908, h: 2.6, radarKm: 150, rcs: 2, alt: 10000, naval: true, conf: { kmh: 'pub', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Boeing_F/A-18E/F_Super_Hornet' },
   ea18g: { name: 'EA-18G Growler', kind: 'air', role: 'guerra electrónica', kmh: 893, max: 1900, h: 2.6, radarKm: 150, rcs: 3, alt: 10000, naval: true, esm: true, jam: 300, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est', jam: 'est' }, url: W + 'Boeing_EA-18G_Growler' },
   e2d: { name: 'E-2D Hawkeye', kind: 'air', role: 'alerta temprana', kmh: 474, max: 650, h: 6, radarKm: 470, rcs: 25, alt: 8500, naval: true, esm: true, conf: { kmh: 'res', max: 'res', h: 'res', radarKm: 'est' }, url: W + 'Northrop_Grumman_E-2_Hawkeye' },
+  // interferencia de comunicaciones (comms, km): ninguna fuente publica el alcance; 250 es del juego e igual para los tres
+  ea37: { name: 'EA-37B Compass Call', kind: 'air', role: 'guerra electrónica', kmh: 850, max: 1012, h: 9, radarKm: 0, rcs: 25, alt: 12500, esm: true, comms: 250, conf: { kmh: 'est', max: 'pub', h: 'est', comms: 'est' }, url: 'https://www.airandspaceforces.com/weapons/ea-37b/' },
+  y9lg: { name: 'Y-9LG', kind: 'air', role: 'guerra electrónica', kmh: 550, max: 650, h: 9, radarKm: 0, rcs: 50, alt: 8000, esm: true, comms: 250, conf: { kmh: 'est', max: 'est', h: 'est', comms: 'est' }, url: 'https://www.janes.com/osint-insights/defence-news/defence/chinese-y-9lg-electronic-warfare-aircraft-breaks-cover' },
+  // cuatro previstos; vuela en pruebas desde marzo de 2026 y entra en servicio en 2027: acá llega justo
+  ec2: { name: 'EC-2 (Japón)', kind: 'air', role: 'guerra electrónica', kmh: 850, max: 917, h: 8, radarKm: 0, rcs: 60, alt: 11000, esm: true, comms: 250, conf: { kmh: 'est', max: 'est', h: 'est', comms: 'est' }, url: 'https://theaviationist.com/2026/03/18/japan-ec-2-flight/' },
   shandong: { name: 'Portaaviones Shandong', kind: 'sea', role: 'portaaviones', kmh: 37, max: 57, h: 30, radarKm: 300, rcs: 20000, alt: 40, esm: true, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Chinese_aircraft_carrier_Shandong' },
   fujian: { name: 'Portaaviones Fujian', kind: 'sea', role: 'portaaviones', kmh: 37, max: 56, h: 30, radarKm: 350, rcs: 22000, alt: 40, esm: true, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Chinese_aircraft_carrier_Fujian' },
   cvn: { name: 'Portaaviones de EE. UU.', kind: 'sea', role: 'portaaviones', kmh: 37, max: 56, h: 90, radarKm: 350, rcs: 25000, alt: 40, esm: true, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Nimitz-class_aircraft_carrier' },

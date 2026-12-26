@@ -25,7 +25,7 @@ const GREY = '#98a6a8';
 function model(type) {
   const p = type === 'misil' ? { kind: 'misil', role: '' } : platform({ type });
   if (p.kind === 'air') {
-    const big = ['alerta temprana', 'patrulla marítima', 'bombardero', 'civil'].includes(p.role);
+    const big = ['alerta temprana', 'patrulla marítima', 'bombardero', 'civil'].includes(p.role) || ['ea37', 'y9lg', 'ec2'].includes(type);
     const s = big ? 2.2 : 1, c = type === 'avion' ? '#d8d8d0' : GREY;
     const faces = [
       { c, p: [[10 * s, 0, 0], [-8 * s, -1.2 * s, 0], [-8 * s, 1.2 * s, 0]] },

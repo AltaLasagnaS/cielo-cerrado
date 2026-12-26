@@ -40,7 +40,7 @@ export function launch(w, baseId, type, n = 2, role) {
   for (const [k, v] of Object.entries(b.arms && load || {})) if (k in b.arms && b.arms[k] < v * n) return null;
   for (const [k, v] of Object.entries(b.arms && load || {})) if (k in b.arms) b.arms[k] -= v * n;
   b.air[type] -= n; b.fuel -= n;
-  const u = addUnit(w, type, b.side, b, { n, home: b.id, ally: !!b.ally, hdg: b.side === 'tw' ? 270 : 110, ammo: Object.fromEntries(Object.entries(load).map(([k, v]) => [k, v * n])), role: role || Object.keys(loads)[0] || 'aire', ...(platform({ type }).jam && w.war ? { jam: true } : {}) });
+  const u = addUnit(w, type, b.side, b, { n, home: b.id, ally: !!b.ally, hdg: b.side === 'tw' ? 270 : 110, ammo: Object.fromEntries(Object.entries(load).map(([k, v]) => [k, v * n])), role: role || Object.keys(loads)[0] || 'aire', ...((platform({ type }).jam || platform({ type }).comms) && w.war ? { jam: true } : {}) });
   u.name = `${platform(u).name} ×${n} (${b.name})`;
   if (b.side === 'tw') w.stats.sorties += n;
   return u;

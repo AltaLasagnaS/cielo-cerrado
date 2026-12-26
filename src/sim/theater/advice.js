@@ -5,7 +5,7 @@ import { distKm } from '../../physics/geo.js';
 import { platform, unitById } from './world.js';
 import { available } from './orders.js';
 import { ammoLeft } from './logistics.js';
-import { jamState } from './ew.js';
+import { jamState, cutters, cutBy } from './ew.js';
 import { isCarrier } from './carriers.js';
 
 /** @typedef {{text:string, label?:string, data?:Record<string,string|number>}} Advice */
@@ -53,7 +53,9 @@ export function advice(w) {
   if (cv && !w.auto.wing) add(`${cv.name} no tiene quién maneje sus aviones.`, 'Grupo aéreo solo', { auto: 'wing' });
   if (cv && foe && w.t - foe[1].seen < 900) add(`${foe[1].code} es un portaaviones y se sabe dónde está ahora.`, 'Ataque aéreo', { cmd: 'ataque', id: foe[0] });
   const jam = own.find(u => platform(u).kind !== 'air' && (jamState(w, u)?.left ?? 1) < 0.6);
-  if (jam) { const j = /** @type {{left:number, brg:number}} */ (jamState(w, jam)); add(`${jam.name.split(' (')[0]} está interferido desde el rumbo ${j.brg}°: ve al ${Math.round(j.left * 100)} %. Un caza hacia ahí obliga al interferidor a irse.`, 'Ver el radar', { sel: `unit:${jam.id}` }); }
+  if (jam) { const j = /** @type {{left:number, brg:number}} */ (jamState(w, jam)); add(`${jam.name.split(' (')[0]} está interferido desde el rumbo ${j.brg}°: ve al ${Math.round(j.left * 100)} %. Mandá cazas hacia ahí para derribar al interferidor.`, 'Ver el radar', { sel: `unit:${jam.id}` }); }
+  const cuts = cutters(w, 'cn'), alone = cuts.length ? own.filter(u => !u.convoy && cutBy(cuts, u)) : [];
+  if (alone.length) { const c = cutBy(cuts, alone[0]), tr = tracks.find(([id]) => id === c.id); add(`Un avión corta las comunicaciones de ${alone.length} ${alone.length > 1 ? 'unidades: ven y tiran solas, sin compartir contactos' : 'unidad: ve y tira sola'}. Derribalo o alejate.`, tr ? 'Ver el avión' : 'Ver la unidad', { sel: tr ? `track:${tr[0]}` : `unit:${alone[0].id}` }); }
   if (w.salvos.some(s => s.weapon === 'yj91' && s.seen) && !w.auto.emcon) add('Vienen misiles que siguen a los radares encendidos.', 'Apagado automático', { auto: 'emcon' });
   // --- munición ---
   const dry = w.war && own.find(u => platform(u).kind === 'sea' && !u.convoy && !u.ally && u.type !== 'mcm' && u.full && ammoLeft(u) < 0.2 && u.order?.kind !== 'volver' && !u.rearm);

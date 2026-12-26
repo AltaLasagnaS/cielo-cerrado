@@ -63,7 +63,7 @@ export function strikeWave(w, list = targets(w).slice(0, w.t < 600 ? 10 : 5)) { 
 /** Paquete contra buques: bombarderos y cazas con antibuque que tiran a la vez, con escolta aérea. */
 export function navalPackage(w) {
   // solo contra lo que sus sensores están viendo; los mercantes y lo grande primero
-  const seen = [...w.tracks.cn].filter(([, t]) => t.kind === 'sea' && t.side === 'tw' && w.t - t.seen < 1800);
+  const seen = [...w.tracks.cn].filter(([, t]) => t.kind === 'sea' && t.side === 'tw' && !t.only && w.t - t.seen < 1800);
   const cargo = seen.filter(([id]) => w.convoy?.ids.includes(id)), list = cargo.length ? cargo : seen;
   if (!list.length) return;
   const [id, tr] = list[Math.floor(w.rng() * list.length)];
@@ -126,6 +126,8 @@ export function runPlan(w) {
   // alerta temprana siempre en el aire: es la que ve a los buques
   if (w.t >= p.nextCap) {
     p.nextCap = w.t + 1800;
+    // en el desembarco, un avión que corta las comunicaciones acompaña desde el lado chino
+    if (w.landing && !w.units.some(u => u.side === 'cn' && u.type === 'y9lg' && u.order?.kind !== 'volver')) { const u = launch(w, 'shantou', 'y9lg', 1); if (u) patrol(u, { lon: 119.0, lat: 25.3 }, 25); }
     if (!w.units.some(u => u.side === 'cn' && u.type === 'kj500' && u.order?.kind !== 'volver')) { const u = launch(w, 'shantou', 'kj500', 1); if (u) patrol(u, { lon: 118.3, lat: 23.6 + (w.landing ? 1.2 : 0) }, 30); }
   }
   // una escolta que se queda sin a quién cuidar vuelve
