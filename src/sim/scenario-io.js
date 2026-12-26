@@ -20,7 +20,7 @@ const EDGE_KM = 1;
 /** Tope de elementos por lista, para no colgar el navegador con un archivo absurdo. */
 const MAX_ITEMS = 500;
 /** Armas programadas en total (todas las salvas): cota del trabajo de una corrida. Con 3.000 amenazas un
- *  paso de simulación tardó como mucho ≈11 ms (experimentos/auditoria-interacciones/ROUND2.md). */
+ *  paso de simulación tardó como mucho ≈11 ms. */
 export const MAX_THREATS = 5000;
 const SIDES = ['ataque', 'defensa'];
 const GOAL_KINDS = ['destroy', 'damage', 'protect', 'survive', 'killUnit', 'keepUnit'];

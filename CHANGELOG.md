@@ -6,6 +6,11 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### Limpieza del repositorio
+- La lógica de la campaña de Odesa pasó de `experimentos/` a `src/sim/odesa/` y `src/data/odesa/`, y sus pruebas corren con `npm test`.
+- Se retiraron demos, evidencias de auditorías, lectores de bases de otro juego, mediciones crudas y dos flujos de CI que ya no hacían falta. Siguen en el historial (commit `db447cf`).
+- Estrecho 2027, jugando como China: el parte ya no muestra avisos internos de Taiwán.
+
 ### Agregado: campaña «Estrecho 2027» (etapas 1 a 8)
 - Modo aparte con consola propia: carta táctica con costas reales y las tres cadenas de islas, vista en perspectiva, fichas y órdenes (mover, patrullar, seguir, volver, radar).
 - Bases y puertos con aviones, combustible y tiempo entre salidas; patrullas fijas que se relevan solas.

@@ -1,6 +1,6 @@
 # Continuación opcional de Odesa
 
-`experimentos/catalogo-presupuesto/data/port-campaign-extended.mjs` exporta
+`src/data/odesa/port-campaign-extended.js` exporta
 `extendedPortCampaignDefinition(selection)`. Usa las mismas elecciones y el mismo
 contrato de `portCampaignDefinition`; no modifica esa fábrica ni el controlador
 de campaña de `src/ui/`. Desde #69, la ventana de Campaña del juego ofrece elegir
@@ -31,8 +31,7 @@ guardias y comprobación de que ni los daños ni cuatro disparos consumidos se
 restauran. No se usa un parte inventado para avanzar entre batallas.
 
 ```sh
-node --test experimentos/catalogo-presupuesto/tests/port-campaign-extended.test.mjs
-node experimentos/catalogo-presupuesto/tests/port-extended.browser.mjs
+node --test tests/odesa-port-campaign-extended.test.js
 ```
 
 La prueba de Chromium carga la partida de tres guardias por la pantalla nativa,

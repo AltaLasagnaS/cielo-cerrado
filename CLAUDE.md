@@ -11,6 +11,7 @@ Simulador táctico de defensa aérea para el navegador (JS vanilla, módulos ES,
 
 ## Reglas de arquitectura
 - Capas: `util → data → physics → sim → render → ui`. Solo se importa hacia la izquierda.
+- Dos campañas aparte del simulador: Odesa (`data/odesa/`, `sim/odesa/`, `ui/campaign.js`) y Estrecho 2027 (`*/theater/`, con su propio estado `w` y su propio azar `w.rng`).
 - `data/`, `physics/` y `sim/` no tocan el DOM. La simulación avisa a la interfaz por `sim/hooks.js`.
 - Todo el azar pasa por `util/rng.js#rnd()` y los ids por `util/ids.js`. El orden de las llamadas importa para la reproducibilidad.
 - `BANDS` (`data/bands.js`) es la única fuente de bandas. Los parámetros con incertidumbre viven en `UNC` (`data/uncertainty.js`) con fuentes en `SRC`.

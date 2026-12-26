@@ -37,7 +37,7 @@ En Kiev no apareció el mismo mecanismo de bloqueo ajeno en las ventanas IRIS-T/
 
 ## Fuentes y trazabilidad
 
-Textos/PDF completos leídos el 5-oct-2026. Registro de acceso sin redistribuir publicaciones: [`accesos-coordinacion.json`](../../experimentos/auditoria-64/data/accesos-coordinacion.json). Los documentos técnicos públicos se citan; no se incluyen copias completas en el repositorio.
+Textos/PDF completos leídos el 5-oct-2026. Registro de acceso sin redistribuir publicaciones: [`accesos-coordinacion.json`](https://github.com/AltaLasagnaS/cielo-cerrado/blob/db447cf/experimentos/auditoria-64/data/accesos-coordinacion.json). Los documentos técnicos públicos se citan; no se incluyen copias completas en el repositorio.
 
 - **[C1] Primaria técnica:** William Robertson y Peter Ross, DSTO (Australia), *Extending the Wireshark Network Protocol Analyser to Decode Link 16 Tactical Data Link Messages*, **DSTO-TN-1257**, enero-2014. Copia pública alojada por el autor; portada «Approved for public release», contenido no clasificado. [PDF](https://willrobertson.id.au/resources/wireshark/DSTO-TN-1257.pdf), §1 y apéndice B pp. 15–16. El apéndice implementa identificación de mensajes para análisis de simulaciones; no es un manual operativo completo.
 - **[C2] Primaria normativa de simulación:** SISO, *Standard for Link 16 Simulation*, **SISO-STD-002-2021**, versión 2.0, 8-nov-2021. [PDF oficial](https://cdn.ymaws.com/www.sisostandards.org/resource/resmgr/standards_products/siso-std-002-2021_link_16.pdf), introducción p. 6. Es interoperabilidad de simulaciones, no certificación de una batería real ni de un gateway nacional.

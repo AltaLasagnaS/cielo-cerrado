@@ -55,7 +55,6 @@ El juego es una página web estática hecha con **JavaScript moderno (módulos E
 - `contacts.js`: lo que sabe cada bando: la defensa de cada amenaza (última detección, posición estimada, edad; pistas por radar y por red en `th.obs`) y el atacante de cada defensa (`attackerKnows`). Lo usan las vistas y la solución de tiro.
 - `ew.js`: guerra electrónica de la defensa (triangulación de jammers, home-on-jam). `weather-now.js`: clima vigente (plan de cambios, día y noche).
 - `goals.js`, `debrief.js`: evaluación de metas y análisis final.
-- `mission.js`: informe de fin de misión para la campaña (`missionReport(bando)`): metas de ese bando, sus medios (vida, componentes, munición, si el enemigo los ubicó), el registro como lo conoce y lo gastado. La continuidad entra por el armado: `defs[].hp`, `dmgRadar`, `dmgLauncher`, `mag`, `reserve` y `objectives[].hpNow`.
 - `pace.js`: fases del modo de velocidad Auto.
 - `hooks.js`: enganches hacia la interfaz.
 
@@ -154,9 +153,9 @@ Una defensa se traslada en tres fases: replegando, en tránsito y desplegando. M
 
 ## Campaña (`ui/campaign.js`)
 
-Botón **Campaña** (arriba): la campaña experimental de Odesa, con la lógica de Codex en `experimentos/catalogo-presupuesto/` (PR #61; guía en su `docs/OPERACIONES-Y-CAMPANA.md`). `lib/operations.mjs` lleva la campaña (etapas, presupuesto, pedidos con plazo, reparaciones, continuidad, guardado) y `lib/logistics.mjs` el **libro de recursos, la única autoridad de munición**. `ui/campaign.js` es la pantalla: asignación inicial, preparación (pedir, esperar, cargar, reparar), parte de cierre y continuar, más descargar y cargar la partida. La guardia se juega en el mapa del juego en vista del defensor: `lib/port-combat.mjs` arma el escenario y el bucle (`ui/loop.js`) llama a su paso (`campaignStep`) en lugar de `engine.step`, para que cada disparo, recarga y daño se asiente en el libro. El motor no cambia.
+Botón **Campaña** (arriba): la campaña experimental de Odesa, con la lógica en `sim/odesa/` y las guardias en `data/odesa/`. `operations.js` lleva la campaña (etapas, presupuesto, pedidos con plazo, reparaciones, continuidad, guardado) y `logistics.js` el **libro de recursos, la única autoridad de munición**. `ui/campaign.js` es la pantalla: asignación inicial, preparación (pedir, esperar, cargar, reparar), parte de cierre y continuar, más descargar y cargar la partida. La guardia se juega en el mapa del juego en vista del defensor: `port-combat.js` arma el escenario y el bucle (`ui/loop.js`) llama a su paso (`campaignStep`) en lugar de `engine.step`, para que cada disparo, recarga y daño se asiente en el libro. El motor no cambia.
 
-Es la única parte de `src/` que importa de `experimentos/`. Esos módulos importan el motor como `../../../src/…`: el empaquetado lo resuelve solo; el servidor de desarrollo y el de pruebas de navegador reescriben esas rutas a `/…` para que el navegador use la misma copia del estado (`scripts/dev.mjs`, `tests/browser/serve.mjs`). No se restaura una guardia a mitad de camino: se guarda en preparación o en el parte.
+Se puede guardar en preparación, en el parte o a mitad de una guardia (se guardan la semilla y las órdenes, y al cargar se vuelve a correr hasta ese momento).
 
 ## Cuadro que se mira y vista 3D
 

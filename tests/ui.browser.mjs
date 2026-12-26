@@ -215,7 +215,7 @@ try {
   await page.evaluate(() => { window.__dbg.startSim(); const u = window.__S.units.find(v => v.type === 'nasams'); window.__S.sel = { kind: 'def', id: u.id }; window.__dbg.renderAll(); });
   assert.equal(await page.locator('#sMove').count(), 1, 'con el supuesto se puede trasladar');
   await page.evaluate(() => window.__dbg.resetSim());
-  // campaña (lógica de Codex, experimentos/catalogo-presupuesto): asignar, pedir y cargar munición, jugar la
+  // campaña de Odesa (sim/odesa/): asignar, pedir y cargar munición, jugar la
   // guardia en el mapa y llegar al parte de cierre y a la guardia siguiente
   page.on('dialog', d => d.accept());
   await page.click('#campBtn'); await page.selectOption('#cLen', '3'); await page.click('#cCreate');

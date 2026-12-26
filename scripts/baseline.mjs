@@ -1,5 +1,5 @@
 // Línea de base: ambos modos de Monte Carlo, semillas explícitas y resultados por corrida.
-// npm run baseline -- --runs 40 --seed 1 --jobs 2 --out docs/mediciones/baseline.json
+// npm run baseline -- --runs 40 --seed 1 --jobs 2 --out baseline.json
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readFile, readdir, mkdir, writeFile, rename } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -16,7 +16,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const PLAYABLE = Object.keys(SCENARIOS).filter(key => SCENARIOS[key].goals?.length);
 
 export function parseArgs(args) {
-  const config = { runs: 40, seed: 1, jobs: 2, out: 'docs/mediciones/baseline.json', scenarios: [...PLAYABLE] };
+  const config = { runs: 40, seed: 1, jobs: 2, out: 'baseline.json', scenarios: [...PLAYABLE] };
   for (let i = 0; i < args.length; i++) {
     const flag = args[i], value = args[++i];
     if (!['--runs', '--seed', '--jobs', '--out', '--scenarios'].includes(flag) || !value) throw new Error(`Opción inválida o sin valor: ${flag}`);
