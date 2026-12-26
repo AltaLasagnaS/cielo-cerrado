@@ -2,6 +2,8 @@
 
 Corte: 26 de diciembre de 2026. Todo sale de fuentes públicas. Marcas de confianza: **[A]** documento primario leído; **[B]** prensa o enciclopedia leída; **[C]** resumen de un buscador, sin leer la nota (verificar antes de usar en el juego).
 
+El wargame de invasión y el informe del Pentágono se leyeron desde copias ([naval.com.br](https://www.naval.com.br/blog/wp-content/uploads/2023/01/Wargaming-a-chinese-invasion-of-Taiwan.pdf), [andrewerickson.com](http://www.andrewerickson.com/wp-content/uploads/2025/12/China-Military-Power-Report_20251223.pdf)) porque los sitios oficiales rechazaron la descarga.
+
 ## 1. Qué significa «2027»
 
 - Es un objetivo de **capacidad**, no una fecha de invasión anunciada. El informe del Pentágono de 2025 dice que el ejército chino avanza hacia poder lograr en 2027 una «victoria estratégica decisiva» sobre Taiwán, contrapeso nuclear y disuasión regional [A, CMPR p. 6].
