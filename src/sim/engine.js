@@ -4,7 +4,7 @@
 // Cada paso: lanzamientos → movimiento/señuelos/GNSS → barridos de sensores → decisiones de tiro
 // → resolución de interceptores → fin de corrida. Ver docs/ARQUITECTURA.md.
 import { liveRules, playOrders } from './orders.js';
-import { D, JAMMERS, JAM_MODES, TARGET_STATUS, UNIT_TARGET, UNIT_DAMAGE, UNIT_COMP_AT, datalinksOf } from '../data/index.js';
+import { D, JAMMERS, JAM_MODES, TARGET_STATUS, UNIT_TARGET, UNIT_DAMAGE, FATIGUE, UNIT_COMP_AT, datalinksOf } from '../data/index.js';
 import { classify, classifyGain, classifyTau } from '../physics/decoys.js';
 import { money } from '../util/format.js';
 import { nextId } from '../util/ids.js';
@@ -15,7 +15,7 @@ import { buildThreat, posAt, speedAt } from '../physics/kinematics.js';
 import { trackVel, predictAt, lastSeen } from '../physics/track.js';
 import { gnssNavError, crpaOverwhelmed } from '../physics/navigation.js';
 import { profileOf, timeTo } from '../physics/interceptor.js';
-import { RADAR_GUID, GUIDED, isTBM, trackOK, reactionStart, solve, arrivalReach, trackKeys, ownKey, calcPk, effectiveC2, unitC2, netPk, cpOf, netKey } from '../physics/engagement.js';
+import { RADAR_GUID, GUIDED, isTBM, trackOK, reactionStart, solve, arrivalReach, trackKeys, ownKey, calcPk, ewOnShot, effectiveC2, unitC2, netPk, cpOf, netKey } from '../physics/engagement.js';
 import { C2_LEVELS } from '../data/index.js';
 import { damageAt, targetStatus } from '../physics/damage.js';
 import { azOf } from '../util/math.js';
@@ -34,7 +34,7 @@ export function startSim() {
   S.units = S.setup.defs.map(d => ({ ...d, moves: d.moves ? structuredClone(d.moves) : undefined, mob: null, alive: true, hp: d.hp ?? UNIT_TARGET.hp, dmgRadar: !!d.dmgRadar, dmgLauncher: !!d.dmgLauncher, magLeft: d.mag, reserveLeft: d.reserve ?? 0, reloadUntil: null, nextScan: rnd() * 2, avail: {}, active: 0, nextEval: 0 }));
   S.jamsLive = S.setup.jams.map(j => ({ ...j, _losMap: {}, hp: UNIT_TARGET.hp })); S.hoj = []; S.ewNext = 0; wxReset();
   S.objs = S.setup.objs.map(g => { const hp = g.hpNow ?? g.maxHp; return { ...g, hp, status: targetStatus(hp, g.maxHp), hits: 0, dmgBy: {} }; });
-  S.threats = []; S.ints = []; S.fx = []; S.impacts = []; S.stats = newStats(); S.log = []; S.events = []; S.arrivals = []; S.diag = {};
+  S.threats = []; S.ints = []; S.fx = []; S.impacts = []; S.stats = newStats(); S.log = []; S.events = []; S.arrivals = []; S.diag = {}; S.ewTally = {};
   S.pending = []; recReset();
   S.orders = []; S.script = null; S.startRules = liveRules();
   for (const sv of S.setup.salvos) {
@@ -220,13 +220,15 @@ export function step(dt) {
     const reach = arrivalReach(u, th, t, it.kin ?? null);
     if (!reach.ok) { log('x', it.shot + ' de ' + uLabel(u) + ' no alcanza a ' + label(th) + ': el blanco no estaba donde se lo esperaba.', 'def', it.shot + ' de ' + uLabel(u) + ' no alcanza a la ' + pista(th) + ': no estaba donde se la esperaba.'); S.fx.push({ x: it.px, y: it.py, rt: performance.now(), c: '#8a9aac' }); continue; }
     const pk = calcPk(u, th, t, S.jamsLive, it.f == null ? null : reach.f) * (it.remote ? C2_LEVELS[it.c2].remotePk * (it.gw ?? 1) : 1);   // error de posición de la pista de red (y de la pasarela)
-    if (rnd() < pk) {
+    const ew = ewOnShot(u, th, S.jamsLive), hit = rnd() < pk;
+    for (const e of ew) { const r = S.ewTally[e.name] ??= { shots: 0, fails: 0, lost: 0 }; r.shots++; if (!hit) r.fails++; r.lost += pk / e.f - pk; }
+    if (hit) {
       th.alive = false; th.killed = true; th.tEnd = t; th.lostAt = t; S.stats.killed++; if (th.isDecoy) S.stats.decoysKilled++;
       const p = th.p || it; S.fx.push({ x: p.x, y: p.y, rt: performance.now(), c: '#6fd08c' });
       log('k', uLabel(u) + ' derriba ' + label(th) + (th.isDecoy ? ' (era señuelo)' : '') + ' — Pk ' + Math.round(pk * 100) + '%.', 'def', uLabel(u) + ' derriba la ' + pista(th) + ' — Pk ' + Math.round(pk * 100) + '%.');
       event('Primer derribo: ' + uLabel(u) + ' derriba ' + label(th), 'firstKill');
     } else {
-      log('x', it.shot + ' de ' + uLabel(u) + ' falla contra ' + label(th) + ' (Pk ' + Math.round(pk * 100) + '%).', 'def', it.shot + ' de ' + uLabel(u) + ' falla contra la ' + pista(th) + ' (Pk ' + Math.round(pk * 100) + '%).');
+      log('x', it.shot + ' de ' + uLabel(u) + ' falla contra ' + label(th) + ' (Pk ' + Math.round(pk * 100) + '%' + (ew.length ? ', bajada por ' + ew.map(e => e.name).join(' y ') : '') + ').', 'def', it.shot + ' de ' + uLabel(u) + ' falla contra la ' + pista(th) + ' (Pk ' + Math.round(pk * 100) + '%).');
       S.fx.push({ x: it.px, y: it.py, rt: performance.now(), c: '#8a9aac' });
     }
   }
@@ -259,7 +261,7 @@ function canEngage(u, th, t, c2, probe) {
   if (!trackOK(u, th, t, c2, S.gateways)) { if (!probe) delete u.avail[th.id]; return no('track'); }
   let av = u.avail[th.id];
   if (av === undefined) { av = reactionStart(th, t, c2, u); if (!probe) u.avail[th.id] = av; }
-  if (t - av < sm.react * (u.dmgRadar ? UNIT_DAMAGE.react : 1)) return no('reaction');   // radar de tiro dañado: reacción más lenta
+  if (t - av < sm.react * (u.dmgRadar ? UNIT_DAMAGE.react : 1) * (FATIGUE[S.fatigue]?.reactMul ?? 1)) return no('reaction');   // radar de tiro dañado: reacción más lenta
   const flying = (th.fly || []).filter(i => !i.done);
   if (C2_LEVELS[c2].deconf ? flying.some(i => cpOf(i.u) === cpOf(u)) : flying.some(i => i.u === u)) return no('taken');   // la coordinación es dentro del puesto de mando
   // doctrina de señuelos: la de la unidad (u.decoyDoc) o, si hereda, la general; decide con la clasificación

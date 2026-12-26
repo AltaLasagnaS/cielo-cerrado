@@ -1,7 +1,7 @@
 // @ts-check
 // ---------------- ARMADO DEL ESCENARIO ----------------
 // Funciones para agregar defensas, salvas y jammers a S.setup (antes de iniciar la corrida).
-import { DEFENSES, THREATS, JAMMERS, TARGET_TYPES, C2_LEVELS, c2FromNet, WEATHER, WEATHER_DEFAULT, TIMES_OF_DAY, TOD_DEFAULT, GATEWAYS, JAM_MODES, UNIT_TARGET } from '../data/index.js';
+import { DEFENSES, THREATS, JAMMERS, TARGET_TYPES, C2_LEVELS, c2FromNet, WEATHER, WEATHER_DEFAULT, TIMES_OF_DAY, TOD_DEFAULT, FATIGUE, FATIGUE_DEFAULT, GATEWAYS, JAM_MODES, UNIT_TARGET } from '../data/index.js';
 import { azOf } from '../util/math.js';
 import { nextId } from '../util/ids.js';
 import { S } from './state.js';
@@ -38,7 +38,7 @@ export function defaultAz(x, y) {
  */
 export function addSalvo(o) {
   const T = THREATS[o.type];
-  const sv = { id: nextId(), type: o.type, count: o.count || 1, interval: o.interval ?? 20, tStart: o.tStart || 0, sync: !!o.sync, tArrive: o.tArrive || 0, agl: o.agl ?? T.agl, launchDist: o.launchDist ?? T.launchDist, maneuver: o.maneuver ?? T.maneuver, decoys: !!o.decoys, link: !!o.link, crpa: o.crpa ?? 0, pts: o.pts, targetUnit: null, targetObj: null };
+  const sv = { id: nextId(), type: o.type, count: o.count || 1, interval: o.interval ?? 20, tStart: o.tStart || 0, sync: !!o.sync, tArrive: o.tArrive || 0, agl: o.agl ?? T.agl, launchDist: o.launchDist ?? T.launchDist, maneuver: o.maneuver ?? T.maneuver, decoys: !!o.decoys, link: !!o.link, ecm: !!(o.ecm && T.ecmPk), crpa: o.crpa ?? 0, pts: o.pts, targetUnit: null, targetObj: null };
   const find = (list, ref) => list.find(v => v.name === ref || v.id === ref);
   if (o.targetUnit) { const u = find(S.setup.defs, o.targetUnit); if (u) { sv.targetUnit = u.id; sv.pts[sv.pts.length - 1] = [u.x, u.y]; } }
   else if (o.targetObj) { const g = find(S.setup.objs, o.targetObj); if (g) { sv.targetObj = g.id; sv.pts[sv.pts.length - 1] = [g.x, g.y]; } }
@@ -87,6 +87,7 @@ export function applyScenario(sc) {
   S.wind = { v: sc.rules?.wind?.v ?? 0, from: sc.rules?.wind?.from ?? 0 };   // viento del escenario: sin dato, calma
   S.gateways = (sc.rules?.gateways || []).filter(k => GATEWAYS[k]);   // pasarelas entre redes: sin dato, ninguna
   S.tod = TIMES_OF_DAY[sc.rules?.tod] ? sc.rules.tod : TOD_DEFAULT;   // momento del día: sin dato, noche
+  S.fatigue = FATIGUE[sc.rules?.fatigue] ? sc.rules.fatigue : FATIGUE_DEFAULT;   // operadores: sin dato, descansados
   S.wxPlan = (sc.rules?.wxPlan || []).filter(c => WEATHER[c.weather]).map(c => ({ t: c.t, weather: c.weather }));   // cambios de tiempo
   S.wxZones = (sc.rules?.wxZones || []).filter(z => WEATHER[z.weather]).map(z => ({ x: z.x, y: z.y, r: z.r, weather: z.weather }));   // zonas de clima: sin dato, ninguna
   S.ignoreDecoys = !!sc.rules?.ignoreDecoys;   // el clima es del escenario: sin dato, despejado

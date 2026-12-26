@@ -771,6 +771,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     gs_kh101: ["GlobalSecurity: Kh-101", "https://www.globalsecurity.org/wmd/world/russia/kh-101.htm"],
     twz_flares: ["TWZ: Kh-101 filmado lanzando bengalas", "https://www.twz.com/russian-kh-101-cruise-missile-filmed-firing-off-decoy-flares"],
     twz_2wh: ["TWZ: Kh-101 con dos ojivas", "https://www.twz.com/air/russia-now-firing-kh-101-cruise-missiles-modified-with-two-warheads-at-ukraine"],
+    mod_sp504: ["Ministerio de Defensa de Ucrania (11/05/2026): cuatro modernizaciones del Kh-101; el canal activo del SP-504 perturba radares y sistemas de tiro", "https://mod.gov.ua/en/news/russia-modified-kh-101-missiles-four-times-to-strengthen-its-aerial-terror-campaign-ukraine-still-intercepts-88"],
     ep_sp504: ["Ukrainska Pravda (MoD Ucrania, may-2026): Kh-101 con SP-504", "https://www.pravda.com.ua/eng/news/2026/05/11/8034192/"],
     csis_kalibr: ["CSIS Missile Threat: SS-N-30A (3M-14 Kalibr)", "https://missilethreat.csis.org/missile/ss-n-30a/"],
     // balísticos rusos
@@ -968,6 +969,8 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       prof: "cruise",
       lo: true,
       ir: true,
+      ecm: "SP-504",
+      ecmPk: 0.8,
       v: 200,
       agl: 50,
       aglRange: [30, 6e3],
@@ -989,8 +992,8 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       guidance: "INS + GLONASS + correlación óptica del terreno + buscador terminal TV/IR",
       engine: "Turbofán TRDD-50A",
       profile: "Crucero a 700–720 km/h y 30–70 m sobre el terreno en la fase final, siguiendo valles para esconderse del radar. Forma de baja firma.",
-      notes: ["Lanzado desde Tu-95MS y Tu-160 fuera del alcance ucraniano.", "Desde fines de 2023 lleva dispensador de bengalas (módulo L-504, activo a 3–5 km del blanco); en 2026 se reportó además el sistema SP-504 de autoprotección electrónica.", "A 50 m de altura, el horizonte de un radar con mástil de 10 m es de ~42 km: por eso importan los mástiles altos y los AEW."],
-      sources: [SRC.csis_kh101, SRC.twz_flares, SRC.twz_2wh, SRC.ep_sp504, SRC.costs_leak]
+      notes: ["Lanzado desde Tu-95MS y Tu-160 fuera del alcance ucraniano.", "Desde fines de 2023 lleva dispensador de bengalas (módulo L-504, activo a 3–5 km del blanco); en 2026 se reportó además el sistema SP-504 de autoprotección electrónica. Es opcional en cada salva: no se sabe cuántos misiles lo llevan.", "A 50 m de altura, el horizonte de un radar con mástil de 10 m es de ~42 km: por eso importan los mástiles altos y los AEW."],
+      sources: [SRC.csis_kh101, SRC.twz_flares, SRC.twz_2wh, SRC.mod_sp504, SRC.ep_sp504, SRC.costs_leak]
     },
     kalibr: {
       name: "3M-14 Kalibr (crucero naval)",
@@ -1788,6 +1791,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     cost: ["Costo unitario", "M US$"],
     decoys: ["Señuelos por misil", ""],
     manPk: ["Efecto de su maniobra terminal sobre la Pk", "×"],
+    ecmPk: ["Efecto de su interferidor de a bordo sobre la Pk guiada por radar (si la salva lo lleva)", "×"],
     "info.rangeKm": ["Alcance", "km"],
     "info.warheadKg": ["Ojiva", "kg"],
     "radar.R1": ["Radar: detección contra 1 m²", "km"],
@@ -1881,6 +1885,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       kh101: {
         v: U(195, 200, 270, "alta", S_("csis_kh101"), "Mach 0,58 crucero, 0,78 máx."),
         agl: U(30, 50, 70, "alta", S_("csis_kh101"), "30–70 m en la fase final; tramos de crucero más altos"),
+        ecmPk: U(0.6, 0.8, 1, "baja", S_("mod_sp504"), "est de juego: el Ministerio dice que el SP-504 perturba radares y sistemas de tiro, sin cifra de eficacia ni proporción de misiles que lo llevan. En 2026 se siguió derribando ≈88% de los Kh-101/55/555, así que el efecto no puede ser enorme; 1 = no sirve"),
         seekerKm: U(1, 2, 4, "baja", S_("csis_kh101"), "est: buscador TV/IR terminal y correlación óptica de la escena; revisa unos pocos km alrededor del punto previsto"),
         rcs: U(98e-6, 17e-4, 0.1, "baja", S_("gs_rcs", "cmo_db3k"), "est por forma/OSINT 0,03 m²; CMO (DB3K, AS-23A Kodiak [Kh-101]): −40,1 dBsm ≈ 0,000098 m² de frente. Probable = media geométrica"),
         rcsSide: U(19e-5, 75e-4, 1, "baja", S_("cmo_db3k"), "est por forma/OSINT 0,3 m²; CMO (DB3K, AS-23A Kodiak [Kh-101]): −37,3 dBsm ≈ 0,00019 m² de costado. Probable = media geométrica"),
@@ -3947,6 +3952,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       agl: sv.agl ?? T2.agl,
       maneuver: !!sv.maneuver,
       link: !!(sv.link && T2.datalink),
+      ecm: !!(sv.ecm && T2.ecmPk),
       crpa: sv.crpa ?? 0,
       decoyRel: sv.decoys ? T2.decoys || 0 : 0,
       released: false,
@@ -5042,6 +5048,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     const ok = inRange && p.z - surf(p.x, p.y) >= sm.altMin && p.z - lz <= sm.altMax && speedAt(th, t) <= sm.vmaxT;
     return { ok, f: r / kin };
   }
+  var jamsGuidance = (th, guid) => !!(th.ecm && th.T.ecmPk) && ["activo", "TVM", "SARH", "mando"].includes(guid);
   function calcPk(u, th, t, jams, f = null, est = false) {
     const sm = D(u).sam;
     let pk = sm.pk[th.cls] || 0;
@@ -5056,6 +5063,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       const J = jamJ(u, azOf(p.x - u.x, p.y - u.y), jams);
       if (J > 1) pk *= Math.max(0.5, 1 / (1 + 0.08 * J));
     }
+    if (!est && jamsGuidance(th, sm.guid)) pk *= th.T.ecmPk;
     const v = est ? trackVel(th)?.v ?? speedAt(th, t) : speedAt(th, t);
     if (v > 0.8 * sm.vmaxT) pk *= 0.8;
     if (f !== null && usesEnergy(sm.guid)) pk *= energyPk(sm, f, isTBM(th)) * altitudePk(sm, f, isTBM(th), p.z, man);
@@ -5664,7 +5672,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
         log("k", uLabel(u) + " derriba " + label(th) + (th.isDecoy ? " (era señuelo)" : "") + " — Pk " + Math.round(pk * 100) + "%.", "def", uLabel(u) + " derriba la " + pista(th) + " — Pk " + Math.round(pk * 100) + "%.");
         event("Primer derribo: " + uLabel(u) + " derriba " + label(th), "firstKill");
       } else {
-        log("x", it.shot + " de " + uLabel(u) + " falla contra " + label(th) + " (Pk " + Math.round(pk * 100) + "%).", "def", it.shot + " de " + uLabel(u) + " falla contra la " + pista(th) + " (Pk " + Math.round(pk * 100) + "%).");
+        log("x", it.shot + " de " + uLabel(u) + " falla contra " + label(th) + " (Pk " + Math.round(pk * 100) + "%" + (jamsGuidance(th, D(u).sam.guid) ? ", bajada por su interferidor " + th.T.ecm : "") + ").", "def", it.shot + " de " + uLabel(u) + " falla contra la " + pista(th) + " (Pk " + Math.round(pk * 100) + "%).");
         S.fx.push({ x: it.px, y: it.py, rt: performance.now(), c: "#8a9aac" });
       }
     }
@@ -6016,7 +6024,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
   }
   function addSalvo(o) {
     const T2 = THREATS[o.type];
-    const sv = { id: nextId(), type: o.type, count: o.count || 1, interval: o.interval ?? 20, tStart: o.tStart || 0, sync: !!o.sync, tArrive: o.tArrive || 0, agl: o.agl ?? T2.agl, launchDist: o.launchDist ?? T2.launchDist, maneuver: o.maneuver ?? T2.maneuver, decoys: !!o.decoys, link: !!o.link, crpa: o.crpa ?? 0, pts: o.pts, targetUnit: null, targetObj: null };
+    const sv = { id: nextId(), type: o.type, count: o.count || 1, interval: o.interval ?? 20, tStart: o.tStart || 0, sync: !!o.sync, tArrive: o.tArrive || 0, agl: o.agl ?? T2.agl, launchDist: o.launchDist ?? T2.launchDist, maneuver: o.maneuver ?? T2.maneuver, decoys: !!o.decoys, link: !!o.link, ecm: !!(o.ecm && T2.ecmPk), crpa: o.crpa ?? 0, pts: o.pts, targetUnit: null, targetObj: null };
     const find = (list4, ref) => list4.find((v) => v.name === ref || v.id === ref);
     if (o.targetUnit) {
       const u = find(S.setup.defs, o.targetUnit);
@@ -9178,7 +9186,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       group: "Enfrentamiento",
       title: "Pk (probabilidad de derribo)",
       body: () => `<p>Es la probabilidad de que <b>un</b> interceptor que llega al punto de encuentro destruya el blanco. Por eso se dispara en salva: con n interceptores independientes,</p><p class="formula">P(derribo) = 1 − (1 − Pk)ⁿ</p><p>Con Pk 0,7 y 2 misiles: 1 − 0,3² = 0,91.</p><p>Las tasas que publican los gobiernos no son una Pk: mezclan cobertura, munición y saturación (ver "Calibración de Pk" en el Catálogo).</p>`,
-      engine: () => `<p>${code("calcPk()")}: Pk base por clase (${Object.keys(CLS_NAME).join(", ")}) desde ${code("sam.pk")}, calibrada contra episodios reales. Se multiplica por la maniobra terminal (${code("T.manPk")}, o ×0,85 contra cañones), por las bengalas contra IR (×0,85), por la baja firma (×0,85 con buscador activo, ×0,75 con guiado desde tierra), por la interferencia por blancos a más del 80% de ${code("vmaxT")} (×0,8) y por la energía del misil en el punto de encuentro (${code("energyPk()")}, ver "Energía del interceptor"). Tope 0,98.</p>`
+      engine: () => `<p>${code("calcPk()")}: Pk base por clase (${Object.keys(CLS_NAME).join(", ")}) desde ${code("sam.pk")}, calibrada contra episodios reales. Se multiplica por la maniobra terminal (${code("T.manPk")}, o ×0,85 contra cañones), por las bengalas contra IR (×0,85), por la baja firma (×0,85 con buscador activo, ×0,75 con guiado desde tierra), por la interferencia sobre el radar, por el interferidor que lleve el propio blanco (${code("T.ecmPk")}, solo contra guiado por radar), por blancos a más del 80% de ${code("vmaxT")} (×0,8) y por la energía del misil en el punto de encuentro (${code("energyPk()")}, ver "Energía del interceptor"). Tope 0,98.</p>`
     },
     {
       id: "c2",
@@ -9422,7 +9430,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       h += `</div><p>${esc(d.range || "")}${d.interceptor ? " · " + esc(d.interceptor) : ""}</p>`;
       if (r) h += `<p class="hint">${esc(BANDS[r.band].note)}</p>`;
       h += `<div><h3>Notas</h3><ul>${d.notes.map((n2) => `<li>${esc(n2)}</li>`).join("")}</ul></div>`;
-      if (s) h += `<div><h3>Pk por clase de blanco (modelo del simulador) ${infoBtn("pk")}</h3><div class="tblwrap"><table class="t"><thead><tr><th>Clase</th><th>Pk base</th></tr></thead><tbody>${Object.entries(s.pk).map(([c, v]) => `<tr><td>${esc(CLS_NAME[c])}</td><td>${Math.round(v * 100)}%</td></tr>`).join("")}</tbody></table></div><p class="hint">Es la Pk de un interceptor que llega al punto de encuentro. Se reduce con maniobra terminal (×0,6–0,85 según el arma; ×0,85 para cañones), bengalas contra IR (×0,85), blancos furtivos (×0,85 con buscador activo, ×0,75 con mando/TVM/semiactivo), interferencia sobre su radar y blancos cerca de su velocidad máxima. <button class="btn sm" id="fCal">Ver calibración</button></p></div>`;
+      if (s) h += `<div><h3>Pk por clase de blanco (modelo del simulador) ${infoBtn("pk")}</h3><div class="tblwrap"><table class="t"><thead><tr><th>Clase</th><th>Pk base</th></tr></thead><tbody>${Object.entries(s.pk).map(([c, v]) => `<tr><td>${esc(CLS_NAME[c])}</td><td>${Math.round(v * 100)}%</td></tr>`).join("")}</tbody></table></div><p class="hint">Es la Pk de un interceptor que llega al punto de encuentro. Se reduce con maniobra terminal (×0,6–0,85 según el arma; ×0,85 para cañones), bengalas contra IR (×0,85), blancos furtivos (×0,85 con buscador activo, ×0,75 con mando/TVM/semiactivo), interferencia sobre su radar, interferidor a bordo del blanco y blancos cerca de su velocidad máxima. <button class="btn sm" id="fCal">Ver calibración</button></p></div>`;
       if (s && usesEnergy(s.guid)) h += energyTable(s);
       if (r && r.band !== "ACU") {
         h += `<div><h3>Detección de cada amenaza por este sensor</h3><div class="tblwrap"><table class="t"><thead><tr><th>Amenaza</th><th>RCS de frente en ${r.band}</th><th>Por señal</th><th>De costado</th><th>Horizonte</th><th>Detección</th></tr></thead><tbody>${Object.values(THREATS).map((t) => {
@@ -10156,6 +10164,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       ${off ? `<div class="field"><label for="aDist">Distancia real de lanzamiento (km)</label><input id="aDist" class="inp" type="number" min="20" max="1500" value="${a.launchDist}"></div>` : ""}
       ${(T2.maneuver || T2.prof === "ballistic" || T2.cls === "crucero") && T2.prof !== "glide" ? `<label class="check"><input type="checkbox" id="aMan" ${a.maneuver ? "checked" : ""}> Maniobra evasiva terminal</label>` : ""}
       ${T2.decoys ? `<label class="check"><input type="checkbox" id="aDec" ${a.decoys ? "checked" : ""}> Liberar ${T2.decoys} señuelos en fase terminal</label>` : ""}
+      ${T2.ecmPk ? `<label class="check" title="Engaña a los radares y a los misiles guiados por radar; no afecta a los infrarrojos ni a los cañones. El efecto es una estimación"><input type="checkbox" id="aEcm" ${a.ecm ? "checked" : ""}> Interferidor de a bordo ${esc(T2.ecm)} (Pk guiada por radar ×${String(T2.ecmPk).replace(".", ",")})</label>` : ""}
       ${T2.datalink ? `<label class="check" title="${esc(T2.datalink)}: el operador ve la posición real y descarta el engaño GNSS, salvo dentro del radio de un antidrón que corta enlaces (Bukovel-AD)"><input type="checkbox" id="aLink" ${a.link ? "checked" : ""}> Enlace de datos (${esc(T2.datalink)})</label>` : ""}
       ${T2.gnss < 1 ? `<div class="field" title="Una antena CRPA de N elementos anula hasta N − 1 interferidores GNSS que lleguen desde direcciones distintas. Con más fuentes, el arma pierde el satélite."><label for="aCrpa">Antena GNSS ${infoBtn("gnss")}</label><select id="aCrpa" class="sel">${CRPA_SIZES.map((n2) => `<option value="${n2}" ${(a.crpa ?? 0) === n2 ? "selected" : ""}>${n2 ? "CRPA de " + n2 + " elementos (anula " + (n2 - 1) + ")" : "Común (sin CRPA)"}</option>`).join("")}</select></div>` : ""}
       <button class="btn pri" id="aRoute">${S.mode === "route" ? "Trazando…" : "Trazar ruta en el mapa"}</button>
@@ -10198,6 +10207,9 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     };
     if ($("#aDec")) $("#aDec").onchange = (e) => {
       a.decoys = e.target.checked;
+    };
+    if ($("#aEcm")) $("#aEcm").onchange = (e) => {
+      a.ecm = e.target.checked;
     };
     if ($("#aLink")) $("#aLink").onchange = (e) => {
       a.link = e.target.checked;
@@ -10260,7 +10272,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
   }
   function defaultAtk(type, prev) {
     const T2 = THREATS[type];
-    return { type, count: prev ? prev.count : T2.cls === "dron" ? 8 : 2, interval: T2.cls === "dron" ? 20 : 10, tStart: 0, sync: prev ? prev.sync : false, tArrive: prev ? prev.tArrive : 900, agl: T2.agl ?? 0, launchDist: T2.launchDist, maneuver: !!T2.maneuver, decoys: !!T2.decoys, link: false, crpa: prev && THREATS[prev.type].gnss < 1 ? prev.crpa ?? 0 : 0 };
+    return { type, count: prev ? prev.count : T2.cls === "dron" ? 8 : 2, interval: T2.cls === "dron" ? 20 : 10, tStart: 0, sync: prev ? prev.sync : false, tArrive: prev ? prev.tArrive : 900, agl: T2.agl ?? 0, launchDist: T2.launchDist, maneuver: !!T2.maneuver, decoys: !!T2.decoys, link: false, ecm: false, crpa: prev && THREATS[prev.type].gnss < 1 ? prev.crpa ?? 0 : 0 };
   }
   function removeObj(id2) {
     S.setup.objs = S.setup.objs.filter((g) => g.id !== id2);
@@ -10602,7 +10614,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
       const T2 = THREATS[sv.type];
       const probe = aside(() => buildThreat(sv, 0, 0, S.wind));
       releaseId();
-      el.innerHTML = `<h3>Selección</h3><b style="font-size:15px">${sv.count}× ${esc(T2.name)}</b><dl class="kv"><dt>Blanco</dt><dd>${esc(targetName(sv) || "punto del mapa")}</dd><dt>Ojiva</dt><dd>${warheadKg(T2) ? warheadKg(T2) + " kg · " + Math.round(directDamage(T2)) + " HP por impacto directo" : "sin ojiva"}</dd><dt>Recorrido</dt><dd>${probe.L.toFixed(0)} km</dd><dt>Tiempo de vuelo</dt><dd>${fmtT(probe.ft).slice(2)}</dd><dt>${sv.sync ? "Llegada" : "Lanzamiento"}</dt><dd>T+${sv.sync ? sv.tArrive : sv.tStart} s</dd>${T2.aglRange ? "<dt>Altura</dt><dd>" + sv.agl + " m AGL</dd>" : ""}<dt>Maniobra</dt><dd>${sv.maneuver ? "sí" : "no"}</dd><dt>Costo salva</dt><dd>${money(T2.cost * sv.count)}</dd>${sv.crpa ? `<dt>Antena GNSS</dt><dd>CRPA de ${sv.crpa} elementos: anula hasta ${sv.crpa - 1} interferidores</dd>` : ""}</dl>
+      el.innerHTML = `<h3>Selección</h3><b style="font-size:15px">${sv.count}× ${esc(T2.name)}</b><dl class="kv"><dt>Blanco</dt><dd>${esc(targetName(sv) || "punto del mapa")}</dd><dt>Ojiva</dt><dd>${warheadKg(T2) ? warheadKg(T2) + " kg · " + Math.round(directDamage(T2)) + " HP por impacto directo" : "sin ojiva"}</dd><dt>Recorrido</dt><dd>${probe.L.toFixed(0)} km</dd><dt>Tiempo de vuelo</dt><dd>${fmtT(probe.ft).slice(2)}</dd><dt>${sv.sync ? "Llegada" : "Lanzamiento"}</dt><dd>T+${sv.sync ? sv.tArrive : sv.tStart} s</dd>${T2.aglRange ? "<dt>Altura</dt><dd>" + sv.agl + " m AGL</dd>" : ""}<dt>Maniobra</dt><dd>${sv.maneuver ? "sí" : "no"}</dd>${sv.ecm ? `<dt>Interferidor</dt><dd>${esc(T2.ecm)}</dd>` : ""}<dt>Costo salva</dt><dd>${money(T2.cost * sv.count)}</dd>${sv.crpa ? `<dt>Antena GNSS</dt><dd>CRPA de ${sv.crpa} elementos: anula hasta ${sv.crpa - 1} interferidores</dd>` : ""}</dl>
       <div class="row"><button class="btn sm" id="vInfo">Ficha</button>${!S.started ? '<button class="btn sm danger" id="vDel">Eliminar</button>' : ""}</div>`;
       $("#vInfo").onclick = () => openFicha("thr", sv.type);
       if ($("#vDel")) $("#vDel").onclick = () => {
@@ -11766,9 +11778,10 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
     <li><b>Relieve propio:</b> "Archivo → Cargar relieve .hgt" acepta tiles SRTM descomprimidos (por ejemplo N50E030.hgt para Kyiv), de 1201×1201 o 3601×3601 muestras.</li>
   </ul>
   <h3>Qué modela y qué no</h3>
-  <p>Línea de vista radar sobre el relieve con refracción estándar (Tierra 4/3); ecuación del radar simplificada (R ∝ σ<sup>¼</sup>); RCS por banda; sectores de antena; interferencia de ruido con lóbulo principal/lateral y margen ECCM; red de mando integrada o baterías autónomas; tiempo de reacción, canales de tiro, emisiones para guiar, munición, cinemática de intercepción y Pk por clase con modificadores; señuelos; desvío por GNSS; costos estimados.</p>
+  <p>Línea de vista radar sobre el relieve con refracción estándar (Tierra 4/3); ecuación del radar simplificada (R ∝ σ<sup>¼</sup>); RCS por banda; sectores de antena; interferencia de ruido con lóbulo principal/lateral y margen ECCM; red de mando integrada o baterías autónomas; tiempo de reacción, canales de tiro, emisiones para guiar, munición y recarga desde la reserva, cinemática de intercepción y Pk por clase con modificadores; señuelos; desvío por GNSS; costos estimados.</p>
   <p>Datos: cada parámetro del catálogo tiene un rango (mín / probable / máx) con nivel de confianza y fuentes; la simulación usa el probable. Las Pk están calibradas contra tasas reportadas en Ucrania (pestaña Catálogo → Calibración de Pk).</p>
-  <p>No modela: multitrayecto, fatiga de operadores, recarga, ni guerra electrónica ofensiva contra buscadores. Es un juego educativo con datos públicos aproximados, no una herramienta de planificación.</p>
+  <p><b>Guerra electrónica contra los misiles defensores</b> (que el atacante engañe o ciegue al interceptor que va a derribarlo): está simplificada. Las bengalas bajan la Pk de los misiles infrarrojos; el interferidor de a bordo (SP-504 del Kh-101, opcional en la pestaña Ataque) baja la de los guiados por radar; los señuelos hacen gastar interceptores. No se simula cada buscador por separado.</p>
+  <p><b>No modela:</b> multitrayecto (el eco de un blanco muy bajo que rebota en el suelo o el mar y le llega duplicado al radar) ni fatiga de operadores. Es un juego educativo con datos públicos aproximados, no una herramienta de planificación.</p>
 </div>`, () => $("#helpBtn").click());
   }
 
@@ -11822,7 +11835,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
   };
   var OBJ_KEYS = ["id", "type", "x", "y", "name", "short", "maxHp", "desc", "cp", "hpNow"];
   var DEF_KEYS = ["id", "type", "x", "y", "name", "az", "mast", "alt", "mag", "salvo", "noDrones", "link", "reserve", "c2", "cp", "decoyDoc", "owner", "emcon", "hp", "dmgRadar", "dmgLauncher", "moves", "mobAssume"];
-  var SALVO_KEYS = ["id", "type", "count", "interval", "tStart", "sync", "tArrive", "agl", "launchDist", "maneuver", "decoys", "link", "crpa", "pts", "targetUnit", "targetObj"];
+  var SALVO_KEYS = ["id", "type", "count", "interval", "tStart", "sync", "tArrive", "agl", "launchDist", "maneuver", "decoys", "link", "ecm", "crpa", "pts", "targetUnit", "targetObj"];
   var JAM_KEYS = ["id", "type", "x", "y", "alt", "on", "mode", "target"];
   var META_KEYS = ["name", "player", "time", "description", "forces", "conditions", "rulesText", "goals", "success", "failure"];
   var baseKey = (sc2) => sc2 ? sc2.base ?? Object.keys(SCENARIOS).find((k) => SCENARIOS[k] === sc2) ?? null : null;
@@ -12041,6 +12054,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
         maneuver: bool(w + " · maneuver", sv.maneuver),
         decoys: bool(w + " · decoys", sv.decoys),
         link: bool(w + " · link", sv.link),
+        ecm: bool(w + " · ecm", sv.ecm),
         crpa: CRPA_SIZES.includes(sv.crpa ?? 0) ? sv.crpa : (err(`${w} · crpa: ${JSON.stringify(sv.crpa)} no es una antena válida (${CRPA_SIZES.join(", ")} elementos).`), void 0)
       };
     });

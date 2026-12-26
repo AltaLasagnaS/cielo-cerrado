@@ -62,6 +62,9 @@ export const SRC = {
   gs_kh101: ['GlobalSecurity: Kh-101', 'https://www.globalsecurity.org/wmd/world/russia/kh-101.htm'],
   twz_flares: ['TWZ: Kh-101 filmado lanzando bengalas', 'https://www.twz.com/russian-kh-101-cruise-missile-filmed-firing-off-decoy-flares'],
   twz_2wh: ['TWZ: Kh-101 con dos ojivas', 'https://www.twz.com/air/russia-now-firing-kh-101-cruise-missiles-modified-with-two-warheads-at-ukraine'],
+  mil_geranew: ['Militarnyi (25/08/2026): un Geran con interferidor contra el video de los drones interceptores (5,8 GHz; análisis de un solo aparato)', 'https://militarnyi.com/en/news/russia-equips-geran-kamikaze-drones-with-ew-systems-to-counter-interceptors/'],
+  pvt_noche: ['Anvekar et al., PLoS One 2021: 15 médicos, turnos de noche de ~12 h; tiempo de reacción mediano 291,7 → 330,1 ms (+13%)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7808639'],
+  mod_sp504: ['Ministerio de Defensa de Ucrania (11/05/2026): cuatro modernizaciones del Kh-101; el canal activo del SP-504 perturba radares y sistemas de tiro', 'https://mod.gov.ua/en/news/russia-modified-kh-101-missiles-four-times-to-strengthen-its-aerial-terror-campaign-ukraine-still-intercepts-88'],
   ep_sp504: ['Ukrainska Pravda (MoD Ucrania, may-2026): Kh-101 con SP-504', 'https://www.pravda.com.ua/eng/news/2026/05/11/8034192/'],
   csis_kalibr: ['CSIS Missile Threat: SS-N-30A (3M-14 Kalibr)', 'https://missilethreat.csis.org/missile/ss-n-30a/'],
   // balísticos rusos

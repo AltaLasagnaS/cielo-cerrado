@@ -20,7 +20,7 @@ export const DEFENSES = {
     name: 'Patriot (PAC-3 MSE)', short: 'Patriot', side: 'UA', kind: 'sam', color: '#62b6ff',
     datalinks: ['l16'],
     radar: { name: 'AN/MPQ-65', agile: true, slb: true, slc: 1, discrim: 4, band: 'C', mti: 'pd', R1: 100, mast: 4, mastRange: [4, 4], mastNote: 'Fija: la antena va sobre el semirremolque M860, inclinada a 67,5°. El mástil de ≈30 m de la batería (AMG) es de comunicaciones, no del radar (FM 3-01.85).', sector: 90, eccm: 10, tracks: 100, scan: 2 },
-    sam: { dthrust: true, maxR: 100, maxRtbm: 40, minR: 3, altMin: 50, altMax: 36000, vInt: 1300, vmax: 1700, tb: 10, vmaxT: 3000, react: 9, ch: 8, mag: 16, reserve: 16, reloadS: 2400, salvo: 2, guid: 'activo', shot: 'PAC-3 MSE', noDrones: true, cost: 4.2, pk: { dron: 0.9, crucero: 0.9, supersonico: 0.6, balistico: 0.7, hiper: 0.5 } },
+    sam: { dthrust: true, maxR: 100, maxRtbm: 40, minR: 3, altMin: 50, altMax: 36000, vInt: 1300, vmax: 1700, tb: 10, vmaxT: 3000, react: 9, ch: 8, mag: 16, reserve: 16, reloadS: 2400, salvo: 2, guid: 'activo', seekBand: 'Ka', shot: 'PAC-3 MSE', noDrones: true, cost: 4.2, pk: { dron: 0.9, crucero: 0.9, supersonico: 0.6, balistico: 0.7, hiper: 0.5 } },
     range: '≈40 km vs balísticos (estimado), ≈100 km vs aeronaves', interceptor: 'PAC-3 MSE: hit-to-kill, buscador activo, motor de doble pulso, techo ≈36 km',
     notes: ['El AN/MPQ-65 busca en un sector de ~90° (sigue en ~120°): hay que orientarlo hacia la amenaza. El LTAMDS nuevo tiene 3 paneles y 360°.', 'El radar guía hasta ~9 misiles a la vez.', 'Lanzador M903: hasta 12 MSE (o 16 CRI); una batería tiene 6–8 lanzadores.', 'Costo: US$4,19 M por misil en el presupuesto FY2025; el contrato plurianual de 2025 da ≈4,97 M con costos asociados.'],
     sources: [WP('MIM-104_Patriot'), SRC.csis_patriot, SRC.rt_mpq53, SRC.army_jb25, SRC.bd_pac3]
@@ -38,7 +38,7 @@ export const DEFENSES = {
     name: 'SAMP/T (Aster 30 B1)', short: 'SAMP/T', side: 'UA', kind: 'sam', color: '#62b6ff',
     datalinks: [],
     radar: { name: 'Arabel', agile: true, lowSL: true, slb: true, slc: 1, band: 'X', mti: 'pd', R1: 80, mast: 5, mastRange: [5, 5], mastNote: 'Fija: Arabel montado sobre camión (altura estimada).', sector: 360, eccm: 10, tracks: 100, scan: 1 },
-    sam: { dthrust: true, maxR: 100, maxRtbm: 25, minR: 3, altMin: 50, altMax: 20000, vInt: 1050, vmax: 1400, tb: 6, vmaxT: 2500, react: 8, ch: 10, mag: 32, reserve: 16, reloadS: 2400, salvo: 2, guid: 'activo', shot: 'Aster 30', noDrones: true, cost: 2, pk: { dron: 0.85, crucero: 0.88, supersonico: 0.6, balistico: 0.6, hiper: 0.4 } },
+    sam: { dthrust: true, maxR: 100, maxRtbm: 25, minR: 3, altMin: 50, altMax: 20000, vInt: 1050, vmax: 1400, tb: 6, vmaxT: 2500, react: 8, ch: 10, mag: 32, reserve: 16, reloadS: 2400, salvo: 2, guid: 'activo', seekBand: 'Ku', shot: 'Aster 30', noDrones: true, cost: 2, pk: { dron: 0.85, crucero: 0.88, supersonico: 0.6, balistico: 0.6, hiper: 0.4 } },
     range: '≈100 km vs aeronaves (50 km por debajo de 3 km de altura), 20–35 km vs balísticos', interceptor: 'Aster 30: 1,4 km/s, buscador activo, control "PIF-PAF" (toberas laterales para maniobra final)',
     notes: ['Radar Arabel en banda X, giratorio a 60 rpm (refresco 1 s), ~100 km de alcance.', '8 misiles por lanzador vertical, 4–6 lanzadores por batería; 10 blancos simultáneos.', 'En Ucrania tuvo problemas de software contra algunos balísticos y escasez de misiles (2025). La afirmación de que superó al Patriot contra Iskander es de baja confianza.'],
     sources: [WP('SAMP/T'), SRC.csis_sampt, SRC.at_aster, SRC.ar_samp_pat]
@@ -47,7 +47,7 @@ export const DEFENSES = {
     name: 'IRIS-T SLM', short: 'IRIS-T', side: 'UA', kind: 'sam', color: '#62b6ff',
     datalinks: ['l16'],
     radar: { name: 'Hensoldt TRML-4D', agile: true, lowSL: true, slb: true, slc: 2, band: 'C', mti: 'pd', R1: 100, mast: 6, mastRange: [4, 12], mastNote: 'Mástil hidráulico sobre el camión: la antena llega hasta 12 m (Hensoldt). Retraído ≈4 m (estimado).', sector: 360, eccm: 10, tracks: 1500, scan: 1 },
-    sam: { hFull: 10000, maxR: 40, maxRtbm: 0, minR: 1, altMin: 10, altMax: 20000, vInt: 750, vmax: 1000, tb: 6, vmaxT: 1200, react: 6, ch: 8, mag: 24, reserve: 8, reloadS: 1200, salvo: 1, guid: 'IR', shot: 'IRIS-T SL', cost: 0.5, pk: { dron: 0.9, crucero: 0.88, supersonico: 0.2, balistico: 0, hiper: 0 } },
+    sam: { hFull: 10000, maxR: 40, maxRtbm: 0, minR: 1, altMin: 10, altMax: 20000, vInt: 750, vmax: 1000, tb: 6, vmaxT: 1200, react: 6, ch: 8, mag: 24, reserve: 8, reloadS: 1200, salvo: 1, guid: 'IR', flarePk: 0.95, irGen: 'de imagen, dos colores', shot: 'IRIS-T SL', cost: 0.5, pk: { dron: 0.9, crucero: 0.88, supersonico: 0.2, balistico: 0, hiper: 0 } },
     range: '40 km, techo 20 km (SLX: 80 km)', interceptor: 'IRIS-T SL: guiado inercial + datalink, buscador IR de imagen terminal, ≈Mach 3',
     notes: ['El TRML-4D es banda C (G OTAN): 250 km instrumentados, cazas a más de 120 km, misiles supersónicos a más de 60 km, 1.500 pistas.', 'Diehl y operadores ucranianos reclaman "casi 100%" (≈240 derribos a jun-2024), sobre todo contra crucero y drones. No hay datos contra balísticos.', 'Al ser IR, puede atacar con pista de la red sin que el radar propio vea el blanco en el último tramo; las bengalas del Kh-101 son justamente contra este tipo de buscador.'],
     sources: [WP('IRIS-T_SL'), WP('TRML'), SRC.hensoldt, SRC.dm_iris]
@@ -56,7 +56,7 @@ export const DEFENSES = {
     name: 'NASAMS (AIM-120 AMRAAM)', short: 'NASAMS', side: 'UA', kind: 'sam', color: '#62b6ff',
     datalinks: ['l16'],
     radar: { name: 'AN/MPQ-64 Sentinel', agile: true, lowSL: true, band: 'X', mti: 'pd', R1: 60, mast: 4, mastRange: [4, 4], mastNote: 'Fija: Sentinel sobre remolque (altura estimada).', sector: 360, eccm: 8, tracks: 60, scan: 2 },
-    sam: { hFull: 10000, hoj: true, pkHoj: 0.5, maxR: 35, maxRtbm: 0, minR: 1, altMin: 30, altMax: 15000, vInt: 900, vmax: 1370, tb: 8, vmaxT: 1000, react: 6, ch: 6, mag: 18, reserve: 12, reloadS: 1800, salvo: 1, guid: 'activo', shot: 'AIM-120', cost: 1.07, pk: { dron: 0.85, crucero: 0.88, supersonico: 0.4, balistico: 0, hiper: 0 } },
+    sam: { hFull: 10000, hoj: true, pkHoj: 0.5, maxR: 35, maxRtbm: 0, minR: 1, altMin: 30, altMax: 15000, vInt: 900, vmax: 1370, tb: 8, vmaxT: 1000, react: 6, ch: 6, mag: 18, reserve: 12, reloadS: 1800, salvo: 1, guid: 'activo', seekBand: 'X', shot: 'AIM-120', cost: 1.07, pk: { dron: 0.85, crucero: 0.88, supersonico: 0.4, balistico: 0, hiper: 0 } },
     range: '≈35–40 km (AMRAAM-ER: 50–60 km)', interceptor: 'AIM-120: misil aire-aire adaptado, buscador radar activo',
     notes: ['Noruega reclamó 94% de éxito en Ucrania (feb-2025, ~900 AMRAAM); no se aclara si es por disparo o por blanco y ~60% de los blancos eran crucero.', 'Sentinel: banda X, 30 rpm (refresco 2 s); 40 km el modelo básico, 120 km el F1.', '3 lanzadores de 6 misiles por unidad de fuego. No sirve contra balísticos.'],
     sources: [WP('NASAMS'), SRC.crs_nasams, SRC.kongsberg, SRC.aw_nasams, SRC.dod_p1_25]
@@ -101,7 +101,7 @@ export const DEFENSES = {
     name: 'MANPADS (Stinger / Igla)', short: 'MANPADS', side: 'both', kind: 'sam', color: '#62b6ff',
     datalinks: [],
     radar: { name: 'Visual / IR', band: 'OPT', R1: 7, mast: 2, mastRange: [2, 2], mastNote: 'Fija: el tirador.', sector: 360, eccm: 99, scan: 1 },
-    sam: { hFull: 2000, maxR: 4.8, maxRtbm: 0, minR: 0.2, altMin: 10, altMax: 3800, vInt: 550, vmaxT: 400, react: 6, ch: 1, mag: 4, reserve: 4, reloadS: 60, salvo: 1, guid: 'IR', shot: 'FIM-92 Stinger', cost: 0.45, pk: { dron: 0.5, crucero: 0.4, supersonico: 0.05, balistico: 0, hiper: 0 } },
+    sam: { hFull: 2000, maxR: 4.8, maxRtbm: 0, minR: 0.2, altMin: 10, altMax: 3800, vInt: 550, vmaxT: 400, react: 6, ch: 1, mag: 4, reserve: 4, reloadS: 60, salvo: 1, guid: 'IR', flarePk: 0.75, irGen: 'calor y ultravioleta, sin imagen', shot: 'FIM-92 Stinger', cost: 0.45, pk: { dron: 0.5, crucero: 0.4, supersonico: 0.05, balistico: 0, hiper: 0 } },
     range: '≈4,8 km, techo ≈3,8 km', interceptor: 'Misil portátil con buscador infrarrojo (Stinger Mach 2,2; Igla ≈570 m/s)',
     notes: ['Stinger: más de US$400k; Igla: ~US$60–80k (dato viejo).', 'Se usan en grupos móviles y contra helicópteros. Las bengalas los degradan.'],
     sources: [WP('FIM-92_Stinger'), WP('9K38_Igla')]

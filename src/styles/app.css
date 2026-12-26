@@ -335,3 +335,6 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
   .th-3d{height:34vh;flex:none;order:2}.th-tac{height:52vh;flex:none;order:1}.th-unit{flex:none;max-height:45vh;order:3}.th-side{flex:none;height:40vh;order:4}.th-mini{height:30vh;flex:none;order:5}
   .th-top{position:sticky;top:0;z-index:3;order:0}.th-sub,.th-clock{margin-left:0}
 }
+
+/* tablas de guerra electrónica: texto largo, se parte en renglones */
+table.t td.ewc { white-space: normal; min-width: 130px; vertical-align: top; }

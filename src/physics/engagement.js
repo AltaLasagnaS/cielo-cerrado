@@ -1,10 +1,10 @@
 // @ts-check
 // ---------------- ENFRENTAMIENTO ----------------
 // Seguimiento, solución de tiro y probabilidad de derribo (Pk). Ver docs/FISICA.md §6–§7.
-import { D, C2_LEVELS, C2_ORDER, C2_NODES, datalinksOf, gatewaysInto } from '../data/index.js';
-import { azOf, clamp } from '../util/math.js';
-import { surf } from './terrain.js';
-import { jamJ } from './radar.js';
+import { D, JAMMERS, sideOf, headBand, C2_LEVELS, C2_ORDER, C2_NODES, datalinksOf, gatewaysInto } from '../data/index.js';
+import { azOf, angDiff, clamp } from '../util/math.js';
+import { surf, los } from './terrain.js';
+import { jamJ, jamPos, modeGain } from './radar.js';
 import { posAt, speedAt, termZone } from './kinematics.js';
 import { profileOf, hasProfile, timeTo, energyAt } from './interceptor.js';
 import { isaSigma } from './atmosphere.js';
@@ -284,12 +284,58 @@ export function arrivalReach(u, th, t, kinPlan = null) {
   return { ok, f: r / kin };
 }
 
+/** ¿El blanco lleva un interferidor de a bordo encendido (th.ecm) que afecta a este guiado (T.ecm.against)? */
+export const jamsGuidance = (th, guid) => !!(th.ecm && th.T.ecm?.against.includes(guid));
+
+/** Medio campo de visión de la cabeza del misil (°) y constantes del efecto (est de juego, docs/FISICA.md §4). */
+export const HEAD_FOV = 10, HEAD_K = 0.01, HEAD_MIN = 0.7;
+/**
+ * Interferencia a la CABEZA del misil de u en el encuentro con th: el buscador activo o el receptor que
+ * escucha el eco (TVM, SARH). Cuenta cada jammer del otro bando que cubra su banda (headBand), con línea de
+ * vista desde el encuentro y dentro de HEAD_FOV de la dirección de llegada del misil.
+ * → { f, name } con f = max(HEAD_MIN, 1/(1 + HEAD_K·Σ P·modo/d²)); f = 1 sin interferencia.
+ */
+export function headJam(u, th, jams) {
+  const d = D(u), band = headBand(d), p = th.p; let J = 0, name = '', top = 0;
+  if (!band || !p) return { f: 1, name };
+  const az = azOf(p.x - u.x, p.y - u.y);
+  for (const j of jams) {
+    const JJ = JAMMERS[j.type]; if (!j.on || j.dead || JJ.gnssJam || !JJ.bands.includes(band)) continue;
+    if (JJ.side !== 'both' && sideOf(u) !== 'both' && JJ.side === sideOf(u)) continue;
+    // el puntual va a la frecuencia de un radar: molesta al misil que escucha ese mismo radar, no a un buscador con radar propio
+    const mg = j.mode === 'spot' ? (d.sam.guid === 'activo' ? 0 : modeGain(j, u, d.radar)) : 1; if (!mg) continue;
+    const [x, y, z] = jamPos(j);
+    if (angDiff(azOf(x - p.x, y - p.y), az) > HEAD_FOV || !los(x, y, z, p.x, p.y, p.z)) continue;
+    const v = JJ.P * mg / (Math.hypot(x - p.x, y - p.y, (z - p.z) / 1000) + 1) ** 2;
+    J += v; if (v > top) { top = v; name = JJ.short; }
+  }
+  return { f: Math.max(HEAD_MIN, 1 / (1 + HEAD_K * J)), name };
+}
+
+/**
+ * Guerra electrónica del atacante sobre UN disparo de u contra th: lista de { f, name, kind } que multiplican
+ * la Pk. El ruido sobre el radar y sobre la cabeza del misil no se acumulan: cuenta el peor de los dos.
+ * est = lo que la defensa puede estimar antes de tirar (bengalas y ruido en su radar, nada más).
+ */
+export function ewOnShot(u, th, jams, est = false) {
+  const sm = D(u).sam, p = est ? (th.seen ?? th.p) : th.p, out = [];
+  if (th.T.ir && sm.guid === 'IR') out.push({ f: sm.flarePk ?? 0.85, name: 'bengalas', kind: 'flare' });
+  if (!est && jamsGuidance(th, sm.guid)) out.push({ f: th.T.ecmPk, name: th.T.ecm.name, kind: 'self' });
+  if (RADAR_GUID.includes(sm.guid) || sm.guid === 'activo') {
+    const J = jamJ(u, azOf(p.x - u.x, p.y - u.y), jams), radar = J > 1 ? Math.max(0.5, 1 / (1 + 0.08 * J)) : 1;
+    const head = est ? { f: 1, name: '' } : headJam(u, th, jams);
+    if (radar < 1 && radar <= head.f) out.push({ f: radar, name: 'ruido sobre el radar', kind: 'radar' });
+    else if (head.f < 1) out.push({ f: head.f, name: head.name, kind: 'head' });
+  }
+  return out;
+}
+
 /**
  * Probabilidad de derribo de un interceptor de u contra th en el instante t:
  *   Pk = Pk_base[clase] × modificadores, acotada a [0, 0,98]
  * Modificadores: maniobra terminal (×manPk del blanco, ×0,85 contra cañones), bengalas contra IR
- * (×0,85), blanco sin motor contra IR (×0,3, T.cold: planeadoras), baja firma (×0,85 buscador activo, ×0,75 guiado desde tierra), interferencia sobre el
- * radar de la batería (×1/(1+0,08·J), mín. ×0,5), blanco a más del 80% de vmaxT (×0,8) y energía
+ * (×sam.flarePk, según el buscador), blanco sin motor contra IR (×0,3, T.cold: planeadoras), baja firma (×0,85 buscador activo, ×0,75 guiado desde tierra), interferencia sobre el
+ * radar de la batería (×1/(1+0,08·J), mín. ×0,5), interferidor a bordo del blanco (×ecmPk) o sobre la cabeza del misil (headJam), todo junto en ewOnShot, blanco a más del 80% de vmaxT (×0,8) y energía
  * del misil en el punto de encuentro (×energyPk, solo si se pasa f = r / alcance cinemático de solve) y
  * maniobra en el aire fino de la altura (×altitudePk, misma condición).
  * jams = interferidores activos de la corrida. est = estimación de la defensa antes de disparar (reparto de
@@ -302,10 +348,9 @@ export function calcPk(u, th, t, jams, f = null, est = false) {
   const p = est ? (th.seen ?? th.p) : th.p; if (!p) return 0;
   const man = !est && !!th.maneuver && th.p.rem < termZone(th);
   if (man) pk *= sm.guid === 'cañón' ? 0.85 : (th.T.manPk ?? 0.7);
-  if (th.T.ir && (sm.guid === 'IR')) pk *= 0.85;
   if (th.T.cold && sm.guid === 'IR') pk *= 0.3;   // sin motor (planeadora): casi no hay calor para el buscador IR
   if (th.T.lo && sm.guid !== 'IR' && sm.guid !== 'cañón') pk *= sm.guid === 'activo' ? 0.85 : 0.75;
-  if (RADAR_GUID.includes(sm.guid) || sm.guid === 'activo') { const J = jamJ(u, azOf(p.x - u.x, p.y - u.y), jams); if (J > 1) pk *= Math.max(0.5, 1 / (1 + 0.08 * J)); }
+  for (const e of ewOnShot(u, th, jams, est)) pk *= e.f;
   const v = est ? (trackVel(th)?.v ?? speedAt(th, t)) : speedAt(th, t); if (v > 0.8 * sm.vmaxT) pk *= 0.8;
   if (f !== null && usesEnergy(sm.guid)) pk *= energyPk(sm, f, isTBM(th)) * altitudePk(sm, f, isTBM(th), p.z, man);
   return clamp(pk, 0, 0.98);

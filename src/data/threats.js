@@ -11,12 +11,14 @@ export const CLS_NAME = { dron: 'Dron de ataque / señuelo', crucero: 'Misil de 
 export const THREATS = {
   shahed: {
     name: 'Shahed-136 / Geran-2', short: 'Shahed', side: 'RU', cls: 'dron', prof: 'drone',
-    v: 51, agl: 2000, aglRange: [50, 5000], aglModes: [['Bajo (2022–23)', 1000], ['Alto (desde 2025)', 3000]], aglNote: 'Volaba a 700–2.000 m en 2022–23; desde 2025, 2–5 km con picada final (Forbes, Ukrainska Pravda). Por debajo de ~50 m choca con el terreno y los cables.', rcs: 0.02, rcsSide: 0.14, rcsRear: 0.03, rcsVHF: 0.064, datalink: 'módem 4G/mesh o Starlink en variantes de 2025–26', gnss: 0.5, cep: 15, warhead: '50 kg (BCh-50); 90 kg (BCh-90, 62 kg de explosivo)', range: '≈1.350–1.800 km típico; 2.500 km máx. declarado; ≈650 km con ojiva de 90 kg',
+    v: 51, agl: 2000, aglRange: [50, 5000], aglModes: [['Bajo (2022–23)', 1000], ['Alto (desde 2025)', 3000]], aglNote: 'Volaba a 700–2.000 m en 2022–23; desde 2025, 2–5 km con picada final (Forbes, Ukrainska Pravda). Por debajo de ~50 m choca con el terreno y los cables.', rcs: 0.02, rcsSide: 0.14, rcsRear: 0.03, rcsVHF: 0.064, ecmPk: 0.5,
+    ecm: { name: 'antivideo 5,8 GHz', against: ['operador'], contra: 'El video de los drones interceptores.', cuando: 'Cuando detecta cerca el transmisor de video del interceptor (en una prueba tardó unos 3 s en encenderse).', porque: 'Emite en la misma frecuencia unas 5 veces más fuerte: el piloto se queda sin imagen justo al final.' },
+    datalink: 'módem 4G/mesh o Starlink en variantes de 2025–26', gnss: 0.5, cep: 15, warhead: '50 kg (BCh-50); 90 kg (BCh-90, 62 kg de explosivo)', range: '≈1.350–1.800 km típico; 2.500 km máx. declarado; ≈650 km con ojiva de 90 kg',
     cost: 0.035, costNote: 'Producción rusa US$20–80k (CSIS usa 35k); el precio de importación iraní era US$193k', maneuver: false,
     guidance: 'INS + GNSS con antena CRPA "Kometa-M" de 4–16 elementos', engine: 'Motor de pistón MD-550 (copia del Limbach L550E), hélice propulsora',
     profile: 'Vuela lento (≈185 km/h). Desde 2025 crucero a 2–5 km de altura para quedar fuera del alcance de ametralladoras y luego pica casi vertical sobre el blanco.',
-    notes: ['Se lanzan en oleadas de cientos por noche: 54.538 drones tipo Shahed en 2025, ~40% señuelos (ISIS).', 'Neutralización mensual 83–93% entre ago-2025 y may-2026, sumando derribos y "pérdidas" por guerra electrónica (ISIS).', 'Red acústica Sky Fortress (~10.000 micrófonos) para detectarlos a baja cota.', 'RCS: el único estudio técnico (Járkov, 2023) da mediana 0,23 m² en todos los aspectos y ~0,05 m² de frente; la base de CMO estima mucho menos (~0,008 de frente). El juego usa el punto medio: 0,02 de frente, 0,14 de costado y 0,03 de cola.'],
-    sources: [WP('HESA_Shahed_136'), SRC.csis_geran, SRC.kharkiv_rcs]
+    notes: ['Se lanzan en oleadas de cientos por noche: 54.538 drones tipo Shahed en 2025, ~40% señuelos (ISIS).', 'Neutralización mensual 83–93% entre ago-2025 y may-2026, sumando derribos y "pérdidas" por guerra electrónica (ISIS).', 'Red acústica Sky Fortress (~10.000 micrófonos) para detectarlos a baja cota.', 'RCS: el único estudio técnico (Járkov, 2023) da mediana 0,23 m² en todos los aspectos y ~0,05 m² de frente; la base de CMO estima mucho menos (~0,008 de frente). El juego usa el punto medio: 0,02 de frente, 0,14 de costado y 0,03 de cola.', 'En agosto de 2026 se analizó un Geran con un interferidor propio contra el video de 5,8 GHz de los drones interceptores. Es un solo aparato: no se sabe cuántos lo llevan, y en el juego es opcional por salva.'],
+    sources: [SRC.mil_geranew, WP('HESA_Shahed_136'), SRC.csis_geran, SRC.kharkiv_rcs]
   },
   geran3: {
     name: 'Geran-3 (Shahed a reacción)', short: 'Geran-3', side: 'RU', cls: 'dron', prof: 'drone',
@@ -37,13 +39,14 @@ export const THREATS = {
     sources: [WP('Gerbera_(drone)'), SRC.isis_decoy, SRC.kp_gerbera]
   },
   kh101: {
-    name: 'Kh-101 (misil de crucero aéreo)', short: 'Kh-101', side: 'RU', cls: 'crucero', prof: 'cruise', lo: true, ir: true,
+    name: 'Kh-101 (misil de crucero aéreo)', short: 'Kh-101', side: 'RU', cls: 'crucero', prof: 'cruise', lo: true, ir: true, ecmPk: 0.8,
+    ecm: { name: 'SP-504', against: ['activo', 'TVM', 'SARH', 'mando'], contra: 'Radares y misiles guiados por radar.', cuando: 'Según lo publicado, cuando detecta que un radar lo ilumina. El juego lo cuenta en cada tiro.', porque: 'Devuelve señales falsas, así el radar o el misil siguen un blanco que no está ahí.' },
     v: 200, agl: 50, aglRange: [30, 6000], aglModes: [['Rasante', 50], ['Crucero alto', 6000]], aglNote: '30–70 m siguiendo el terreno; también puede cruzar a ≈6.000 m (Wikipedia, CSIS). Alto ahorra combustible pero lo ve cualquier radar.', rcs: 0.0017, rcsSide: 0.0075, rcsRear: 0.0024, rcsVHF: 0.022, navFix: 'correlación óptica del terreno', seekerKm: 2, gnss: 0.7, cep: 15, warhead: '400–480 kg; ≈800 kg en la variante de dos ojivas', range: '≈2.500–2.800 km (CSIS); hasta 3.500 km según otras fuentes',
     cost: 2.2, costNote: 'Contratos rusos filtrados: US$2,0 M (2024) y 2,0–2,4 M (2025). Forbes Ukraine estimaba US$13 M', maneuver: false,
     guidance: 'INS + GLONASS + correlación óptica del terreno + buscador terminal TV/IR', engine: 'Turbofán TRDD-50A',
     profile: 'Crucero a 700–720 km/h y 30–70 m sobre el terreno en la fase final, siguiendo valles para esconderse del radar. Forma de baja firma.',
-    notes: ['Lanzado desde Tu-95MS y Tu-160 fuera del alcance ucraniano.', 'Desde fines de 2023 lleva dispensador de bengalas (módulo L-504, activo a 3–5 km del blanco); en 2026 se reportó además el sistema SP-504 de autoprotección electrónica.', 'A 50 m de altura, el horizonte de un radar con mástil de 10 m es de ~42 km: por eso importan los mástiles altos y los AEW.'],
-    sources: [SRC.csis_kh101, SRC.twz_flares, SRC.twz_2wh, SRC.ep_sp504, SRC.costs_leak]
+    notes: ['Lanzado desde Tu-95MS y Tu-160 fuera del alcance ucraniano.', 'Desde fines de 2023 lleva dispensador de bengalas (módulo L-504, activo a 3–5 km del blanco); en 2026 se reportó además el sistema SP-504 de autoprotección electrónica. Es opcional en cada salva: no se sabe cuántos misiles lo llevan.', 'A 50 m de altura, el horizonte de un radar con mástil de 10 m es de ~42 km: por eso importan los mástiles altos y los AEW.'],
+    sources: [SRC.csis_kh101, SRC.twz_flares, SRC.twz_2wh, SRC.mod_sp504, SRC.ep_sp504, SRC.costs_leak]
   },
   kalibr: {
     name: '3M-14 Kalibr (crucero naval)', short: 'Kalibr', side: 'RU', cls: 'crucero', prof: 'cruise',

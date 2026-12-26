@@ -36,6 +36,8 @@
  * @property {number} cost    Costo unitario (M US$)
  * @property {boolean} maneuver Maniobra terminal por defecto
  * @property {number} [manPk]  Factor de Pk por su maniobra terminal
+ * @property {number} [ecmPk]  Factor de Pk de su interferidor de a bordo contra los guiados de ecm.against (opcional por salva: sv.ecm)
+ * @property {{name:string, against:string[], contra:string, cuando:string, porque:string}} [ecm] Ese interferidor: guiados a los que afecta y textos de la ficha
  * @property {number} [decoys] Señuelos que libera por misil
  * @property {boolean} [decoy] Es un señuelo (sin ojiva)
  * @property {number} [dmgMult] Multiplicador de daño (por defecto 1)
@@ -95,6 +97,9 @@
  * @property {number} mag      Munición
  * @property {number} salvo    Interceptores por blanco (doctrina de salva)
  * @property {'activo'|'TVM'|'SARH'|'mando'|'IR'|'cañón'|'operador'} guid
+ * @property {string} [seekBand] Banda del buscador activo (AIM-120 y Aster: est, sin fuente leída que la confirme; PAC-3: Ka)
+ * @property {number} [flarePk] Factor de Pk contra un blanco con bengalas (buscadores IR)
+ * @property {string} [irGen]  Tipo de buscador IR, para las fichas
  * @property {string} shot     Nombre del interceptor
  * @property {boolean} [noDrones] No gastar en drones por defecto
  * @property {number} cost     Costo por disparo (M US$)

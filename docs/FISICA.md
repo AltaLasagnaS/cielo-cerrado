@@ -236,6 +236,30 @@ ubicado si error ≤ 5 km
 
 Con el jammer ubicado, una batería con modo **home-on-jam** (`sam.hoj`: por ahora solo el AIM-120 del NASAMS. El manual del Patriot describe un misil contra jammers stand-off, el MIM-104B/SOJC, y la triangulación de jammers de la batería (FM 3-01.85 §5-31), pero eso no se generaliza al PAC-2 GEM-T; del I-Hawk solo hay un modo "potencial". Ver docs/investigacion/datos-fisica-guerra-electronica.md), cuyo radar oye ese ruido y que lo tiene dentro de su alcance y techo, le dispara un misil que se guía a la emisión. Pk `sam.pkHoj` (0,5; estimada, con rango en UNC: el guiado solo angular no sabe la distancia y la espoleta trabaja peor). Un jammer derribado deja de interferir. Solo contra jammers aéreos: los terrestres quedan para cuando haya artillería o misiles antirradiación. El mapa muestra el círculo de error del jammer ubicado y una cruz si cae.
 
+### Contra el misil defensor
+
+`physics/engagement.js#ewOnShot` junta lo que el atacante le hace a **un** disparo; cada efecto multiplica la Pk. Todos los valores son **estimaciones de juego** con rango en UNC salvo que se diga otra cosa.
+
+**Interferidor de a bordo** (`T.ecm`, `T.ecmPk`): opcional en cada salva (`sv.ecm`), apagado por defecto porque no se sabe qué proporción lo lleva y las Pk base están calibradas sin él. La defensa no lo sabe antes de tirar: su Pk estimada no cambia.
+
+| Arma | Contra | Factor | Qué dice la fuente |
+|---|---|---|---|
+| Kh-101, SP-504 | guiado activo, TVM, SARH y mando | 0,8 (0,6–1) | El Ministerio de Defensa ucraniano (may-2026): el canal activo perturba radares y sistemas de tiro. Sin cifras |
+| Shahed, antivideo 5,8 GHz | drones interceptores | 0,5 (0,2–0,9) | Militarnyi (ago-2026), análisis de un solo aparato: señal ≈5 veces la del video. Sin tasa de éxito |
+
+**Jammer aparte sobre la cabeza del misil** (`headJam`): F-16, Il-22PP, Krasukha. Escuchan en una banda (`headBand`) los buscadores activos (`sam.seekBand`) y los receptores TVM y SARH (la de su radar). El jammer entra si es del otro bando, cubre esa banda, tiene línea de vista desde el encuentro y queda a menos de 10° de la dirección en que llega el misil:
+
+```
+J = Σ P · modo / d²        d = distancia jammer–blanco + 1 km
+factor = max(0,7; 1/(1 + 0,01·J))
+```
+
+No se multiplica con el efecto sobre el radar de la batería (§7): cuenta **el peor de los dos**, para no castigar dos veces. El ruido puntual va a la frecuencia de un radar, así que no molesta a un buscador activo. El buscador del PAC-3 es de banda Ka y ningún jammer del catálogo la cubre. Las bandas del AIM-120 (X) y el Aster (Ku) son las que se les atribuyen habitualmente; las fuentes leídas no las confirman.
+
+**Bengalas** (`T.ir`, solo Kh-101) contra buscadores IR, según el buscador (`sam.flarePk`): IRIS-T 0,95 (imagen de dos colores), MANPADS 0,75 (calor y ultravioleta, sin imagen). Antes era 0,85 para todos.
+
+Simplificaciones: ninguno cambia con el momento exacto del encendido, y los señuelos 9B899 del Iskander, que también emiten, no suman un factor aparte porque su caso está calibrado con ellos. Los textos de cada modelo salen de `data/ew-info.js`.
+
 ### GNSS
 
 Las armas con `T.gnss` < 1 (dependencia del satélite: 1 = inmune) que entran en el radio de un anti-GNSS acumulan un error de navegación que se suma a la dispersión de la caída (§10):
@@ -398,6 +422,10 @@ La dirección del blanco sale de su posición 0,5 s antes del punto evaluado (3D
 
 ---
 
+### Fatiga de operadores
+
+`S.fatigue` (`data/crew.js`) multiplica `sam.react` de todas las defensas: descansados ×1, cansados ×1,13, agotados ×1,3. El 1,13 es lo que subió el tiempo de reacción de 15 médicos al final de un turno de noche (291,7 → 330,1 ms, PLoS One 2021); llevarlo a una batería es una extrapolación, porque `react` también incluye tiempos de la máquina. El 1,3 es estimación de juego. En la campaña de Odesa sube un nivel por guardia y no se recupera. No modela lapsos, errores de identificación ni relevos.
+
 ## §7 Probabilidad de derribo
 
 ```
@@ -407,10 +435,12 @@ Pk = sam.pk[clase] × modificadores, acotada a [0; 0,98]           (physics/enga
 | Condición | Factor |
 |---|---|
 | Maniobra terminal dentro de `termZone` | `T.manPk` (o 0,7); 0,85 contra cañones |
-| Bengalas (`T.ir`) contra guiado IR | 0,85 |
+| Bengalas (`T.ir`) contra guiado IR | `sam.flarePk` (IRIS-T 0,95; MANPADS 0,75) |
 | Baja firma (`T.lo`) contra buscador activo | 0,85 |
 | Baja firma contra mando, TVM o semiactivo | 0,75 |
 | Interferencia sobre el radar de la batería (J > 1) | 1/(1 + 0,08·J), mínimo 0,5 |
+| Jammer sobre la cabeza del misil (§4; no se acumula con el anterior: el peor de los dos) | hasta 0,7 |
+| Interferidor a bordo del blanco (salva con `ecm`, §4) | `T.ecmPk` |
 | Blanco a más del 80% de `vmaxT` | 0,8 |
 | Energía del misil en el encuentro (no cañones ni drones interceptores) | `energyPk(f)`, hasta 1,25 |
 | Maniobra en el aire fino de la altura (misma condición) | `altitudePk`, hasta 1 (abajo) |

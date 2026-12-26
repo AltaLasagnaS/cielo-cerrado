@@ -13,6 +13,7 @@ import { builtinMap, MAP } from '../physics/terrain.js';
 import { PORT_CHOICES, PORT_BUDGET, portCampaignDefinition } from '../data/odesa/port-campaign.js';
 import { extendedPortCampaignDefinition } from '../data/odesa/port-campaign-extended.js';
 import { createOperations, operationView, operationMission, applyOperationResourceCommand, continueOperations, saveOperations, loadOperations } from '../sim/odesa/operations.js';
+import { FATIGUE, campaignFatigue } from '../data/index.js';
 import { startPortCombat } from '../sim/odesa/port-combat.js';
 import { $ } from './dom.js';
 import { openModal, closeModal } from './fichas.js';
@@ -97,6 +98,7 @@ export function openCampaign() {
   const v = operationView(operation);
   const goals = v.briefing.objectives.map(g => `<li>${esc(g.text)}</li>`).join('');
   let body = `<p><b>${esc(v.title)}</b> · ${PHASE[v.phase] || v.phase} · Fondos: <b>${v.resources.balance}</b> créditos · Tiempo de campaña: ${hms(v.atSeconds)}</p><ul>${goals}</ul>`;
+  if (v.phase === 'planning') { const F = FATIGUE[campaignFatigue(operation.history.length)]; body += `<p class="hint">Dotaciones: <b>${esc(F.name)}</b>${F.reactMul > 1 ? ` · tardan ${Math.round((F.reactMul - 1) * 100)}% más en reaccionar` : ''}. El cansancio se acumula de una guardia a la otra.</p>`; }
   if (v.phase === 'planning') body += planning(v);
   if (v.debrief) body += `<h3>Parte de cierre</h3><p><b>${RESULT[v.debrief.result] || esc(v.debrief.result)}</b>. ${esc(v.debrief.summary || '')}</p><ul>${v.assets.map(a => `<li>${esc(a.engineName)}: ${a.hp}/${a.maxHp} HP</li>`).join('')}</ul>`;
   const btns = [];
