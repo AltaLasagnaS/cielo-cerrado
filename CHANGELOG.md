@@ -6,6 +6,14 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### Estrecho 2027: manejo de comandante
+- **Selección múltiple:** recuadro con el botón izquierdo, o Mayúsculas y clic. El grupo se mueve en formación.
+- **Clic derecho da la orden:** en el mar mueve, sobre un contacto sigue (o ataca, en guerra), sobre un buque propio escolta. También se puede arrastrar una unidad a su destino. La carta se mueve con el botón derecho o, en pantalla táctil, con el dedo.
+- **Vista 3D sin saltos:** se dibuja la posición intermedia entre los cálculos del motor, que siguen siendo cada 10 s. Los resultados no cambian.
+- **Paneles ajustables:** el 3D va arriba, abajo, chico u oculto, y la barra del medio cambia el tamaño. Se recuerda.
+- **Tiempo más claro:** velocidad nueva de 10×, reloj con segundos y texto con la escala. Espacio arranca en 10×.
+- **Tutorial** de siete pasos que avanzan solos.
+
 ### Menú único y pantalla más limpia
 - **Menú de entrada:** simulador, campaña de Odesa, Estrecho 2027, Academia y ayuda. Salir de Estrecho vuelve al menú. También se entra directo con `#ucrania`, `#odesa` o `#estrecho`.
 - **Mismo estilo en todo el juego:** el simulador usa los colores y la tipografía de Estrecho 2027.

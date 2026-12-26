@@ -304,7 +304,7 @@ body:not(.hints) .tabbody .hint:not(#covInfo):not(.keep){display:none}
 
 /* ---------- Campaña (teatro): consola propia, paleta grafito y ámbar ---------- */
 #theater{position:fixed;inset:0;z-index:60;background:#14120f;color:#d8d2c2;font:12px/1.45 var(--f-mono);display:grid;gap:2px;padding:2px;
-  grid-template-columns:minmax(220px,330px) minmax(0,1fr) minmax(250px,340px);grid-template-rows:auto minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"top top top" "v3 v3 unit" "mini tac side"}
+  grid-template-columns:minmax(220px,330px) minmax(0,1fr) minmax(250px,340px);grid-template-rows:auto minmax(0,var(--a,53fr)) 5px minmax(0,var(--b,47fr));grid-template-areas:"top top top" "v3 v3 unit" ". . ." "mini tac side"}
 .th-top{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:5px 10px;background:#24221c;border:2px solid;border-color:#6b6555 #1c1a15 #1c1a15 #6b6555}
 .th-title{color:#f2b84b;letter-spacing:.18em;text-transform:uppercase}.th-sub{color:#8f8872}.th-clock{margin-left:auto;font-size:14px;color:#eee6d0}
 .th-rates{display:flex;gap:3px}.th-check{display:flex;align-items:center;gap:5px;color:#b9b29c}
@@ -374,3 +374,12 @@ body:not(.started) .right .card:has(#stats),body:not(.started) .right .card:has(
 .homebox button:hover,.homebox button:focus-visible{background:#4a4636}
 .homebox footer{display:flex;gap:10px} .homebox footer button{flex:1;text-align:center;padding:7px}
 .th-data{margin-top:8px}.th-data summary{cursor:pointer;color:#f2b84b}.th-data a{color:#63d8cf}
+/* dónde va la vista 3D; la barra entre filas se arrastra */
+.th-split{grid-row:3;grid-column:1/-1;background:#6b6555;cursor:row-resize;touch-action:none} .th-split:hover{background:#f2b84b}
+#theater[data-layout=abajo]{grid-template-areas:"top top top" "mini tac side" ". . ." "v3 v3 unit"}
+#theater[data-layout=chico]{grid-template-areas:"top top top" "v3 tac unit" ". tac ." "mini tac side"}
+#theater[data-layout=oculto]{grid-template-areas:"top top top" "mini tac unit" "mini tac ." "mini tac side"}
+#theater[data-layout=chico] .th-split{grid-column:1} #theater[data-layout=oculto] .th-split{grid-column:3} #theater[data-layout=oculto] .th-3d{display:none}
+.th-tut{position:absolute;left:50%;top:52px;transform:translateX(-50%);z-index:1;width:min(440px,calc(100% - 24px));background:#24221c;border:2px solid #f2b84b;padding:8px 12px;box-shadow:0 6px 24px #000a}
+.th-tut h5{margin:0;color:#f2b84b;font-size:13px}.th-tut p{margin:4px 0 8px}
+@media (max-width:900px){ .th-split{display:none} }

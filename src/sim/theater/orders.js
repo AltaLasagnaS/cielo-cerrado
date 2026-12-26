@@ -5,6 +5,12 @@ import { platform, baseById, unitById, addUnit, note, closedFor } from './world.
 import { LOADS, WEAPONS } from '../../data/theater/weapons.js';
 
 export const moveTo = (u, p) => { if (platform(u).kind !== 'site') u.order = { kind: 'mover', lon: p.lon, lat: p.lat }; };
+/** Mueve varias unidades juntas: conservan su lugar en la formación si están a menos de 60 km del centro; si no, van al mismo punto. */
+export function moveGroup(units, p) {
+  const c = { lon: units.reduce((s, u) => s + u.lon, 0) / units.length, lat: units.reduce((s, u) => s + u.lat, 0) / units.length };
+  const keep = units.every(u => distKm(u, c) < 60);
+  for (const u of units) moveTo(u, keep ? { lon: p.lon + u.lon - c.lon, lat: p.lat + u.lat - c.lat } : p);
+}
 export const patrol = (u, p, radius = 40) => { if (platform(u).kind !== 'site') u.order = { kind: 'patrulla', lon: p.lon, lat: p.lat, radius, a: 0 }; };
 export const escort = (u, targetId) => { if (platform(u).kind !== 'site') u.order = { kind: 'escoltar', target: targetId }; };
 /** Ataque a un radar o batería: acercarse interfiriendo y tirar los antirradiación mientras emita. */
