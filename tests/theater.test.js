@@ -10,7 +10,7 @@ import { baseById, addUnit } from '../src/sim/theater/world.js';
 import { engage } from '../src/sim/theater/combat.js';
 import { WEAPONS, LOADS } from '../src/data/theater/weapons.js';
 import { sonarRange } from '../src/sim/theater/sensors.js';
-import { canHit } from '../src/sim/theater/combat.js';
+import { canHit, fire } from '../src/sim/theater/combat.js';
 import { evaluate } from '../src/sim/theater/mission.js';
 import { newCampaign, carryOver, decide, pendingDecision } from '../src/sim/theater/campaign.js';
 import { PLATFORMS } from '../src/data/theater/platforms.js';
@@ -246,4 +246,25 @@ test('todas las misiones terminan y dan objetivos, de los dos lados', () => {
     assert.ok(evaluate(w).goals.length > 0, m);
     if (w.player === 'cn') assert.ok(w.units.some(u => u.side === 'cn'));
   }
+});
+
+test('pistas: con un corte despegan los cazas pero no los aviones grandes; con dos, nadie', () => {
+  const salvo = (w, id, aim, n) => { const b = baseById(w, id); fire(w, { side: 'cn', from: { lon: b.lon - 0.05, lat: b.lat }, weapon: 'df15', n, target: { kind: 'base', id, lon: b.lon, lat: b.lat, aim } }); for (let i = 0; i < 20 && w.salvos.length; i++) advance(w, 10); };
+  const quiet = s => { const w = newGame(s, 'guerra'); w.rules = { ...w.rules, raids: false, strikes: false, bombers: false }; w.units = []; return w; };
+  let partial = 0, ground = { pista: 0, aviones: 0 }, cuts = { pista: 0, aviones: 0 };
+  for (let s = 1; s <= 30; s++) {
+    const w = quiet(s); salvo(w, 'pingtung', 'pista', 3); const b = baseById(w, 'pingtung');
+    if ((b.cutUntil || 0) > w.t && b.closedUntil <= w.t) { partial++; assert.equal(launch(w, 'pingtung', 'p3c', 1), null); if (b.air.e2k >= 1) assert.ok(launch(w, 'pingtung', 'e2k', 1)); }
+    for (const aim of /** @type {const} */ (['pista', 'aviones'])) { const v = quiet(s); salvo(v, 'chiayi', aim, 8); ground[aim] += v.losses.tw.ground; cuts[aim] += (baseById(v, 'chiayi').cutUntil || 0) > v.t ? 1 : 0; }
+  }
+  assert.ok(partial > 3, `${partial}`);
+  assert.ok(ground.aviones > ground.pista * 1.4, JSON.stringify(ground));
+  assert.ok(cuts.pista > cuts.aviones, JSON.stringify(cuts));
+});
+
+test('con Japón en la guerra aparece su escuadra; sin Japón, no', () => {
+  const jp = c => newGame(3, 'm10', { ...newCampaign(), ...c }).units.filter(u => ['maya', 'mogami', 'taigei'].includes(u.type));
+  assert.equal(jp({ usIn: true, japan: true }).length, 3);
+  assert.equal(jp({ usIn: true }).length, 0);
+  assert.ok(jp({ usIn: true, japan: true }).every(u => u.ally && u.side === 'tw'));
 });

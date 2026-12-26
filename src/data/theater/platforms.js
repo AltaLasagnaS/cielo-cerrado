@@ -66,5 +66,9 @@ export const PLATFORMS = {
   burke: { name: 'Destructor clase Arleigh Burke', kind: 'sea', role: 'destructor', kmh: 37, max: 56, h: 15, radarKm: 400, rcs: 3500, alt: 32, esm: true, sonarKm: 12, conf: { kmh: 'pub', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Arleigh_Burke-class_destroyer' },
   // --- Civiles (tráfico neutral: hay que distinguirlos) ---
   avion: { name: 'Avión de pasajeros', kind: 'air', role: 'civil', kmh: 850, max: 900, h: 8, radarKm: 0, rcs: 50, alt: 11000, conf: { kmh: 'est' } },
+  // Japón: entra con EE. UU. si presta bases
+  maya: { name: 'Destructor Aegis clase Maya', kind: 'sea', role: 'destructor', kmh: 37, max: 56, h: 15, radarKm: 400, rcs: 3500, alt: 32, esm: true, sonarKm: 12, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est' }, url: W + 'Maya-class_destroyer' },
+  mogami: { name: 'Fragata clase Mogami', kind: 'sea', role: 'fragata', kmh: 33, max: 56, h: 12, radarKm: 200, rcs: 400, alt: 25, esm: true, sonarKm: 11, conf: { kmh: 'est', max: 'pub', h: 'est', radarKm: 'est', rcs: 'est' }, url: W + 'Mogami-class_frigate' },
+  taigei: { name: 'Submarino clase Taigei', kind: 'sub', role: 'submarino diésel', kmh: 15, max: 37, h: 60, radarKm: 0, rcs: 1, alt: 0, sonarKm: 38, noise: 0.35, snorkel: true, conf: { kmh: 'est', max: 'pub', h: 'est', sonarKm: 'est', noise: 'est' }, url: W + 'Taigei-class_submarine' },
   carguero: { name: 'Buque mercante', kind: 'sea', role: 'civil', kmh: 26, max: 40, h: 40, radarKm: 25, rcs: 8000, alt: 25, conf: { kmh: 'est' } },
 };

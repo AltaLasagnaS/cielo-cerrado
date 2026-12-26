@@ -3,7 +3,7 @@
 // Simplificaciones: el interceptor resuelve en el momento en que se lanza (no vuela aparte) y el
 // misil atacante busca su blanco al llegar (si el dato era viejo y el blanco se movió, lo pierde).
 import { distKm, destination, bearing, horizonKm } from '../../physics/geo.js';
-import { WEAPONS, CIWS, SOFT_KILL, SHIP_DEFENSE as SD, RUNWAY, HULL } from '../../data/theater/weapons.js';
+import { WEAPONS, CIWS, SOFT_KILL, SHIP_DEFENSE as SD, RUNWAY, SHELTER, PARKED, HULL } from '../../data/theater/weapons.js';
 import { platform, unitById, baseById, note, emit } from './world.js';
 import { goHome } from './orders.js';
 import { jammers, jamFactor } from './ew.js';
@@ -135,24 +135,34 @@ export function sink(w, u, by, cause = '') {
   }
 }
 
-function hitBase(w, b, wp, hits) {
+function hitBase(w, b, wp, hits, aim = 'pista') {
+  const H = RUNWAY.hours * 3600, spare = (b.road ? 0 : RUNWAY.strips - 1) * H;
   for (let i = 0; i < hits; i++) {
     b.hits++;
-    // no todo impacto corta la pista; cada corte se repara después del anterior
-    if (w.rng() < RUNWAY.cut) b.closedUntil = Math.min(Math.max(b.closedUntil, w.t) + (b.ally || b.id === 'guam' ? RUNWAY.alliedHours : RUNWAY.hours) * 3600, w.t + RUNWAY.maxHours * 3600);
+    // no todo impacto corta la pista; cada corte se repara después del anterior. Los cazas se arreglan con el tramo
+    // sano hasta que hay RUNWAY.strips cortes sin reparar; los aviones grandes no.
+    if (w.rng() < (wp.cut ?? RUNWAY.cut) * (aim === 'aviones' ? PARKED.cut : 1)) {
+      b.cutUntil = Math.min(Math.max(b.cutUntil || 0, w.t) + H, w.t + RUNWAY.maxHours * 3600);
+      b.closedUntil = Math.max(b.closedUntil, b.cutUntil - spare);
+    }
     b.fuel = Math.max(0, b.fuel - 3);
-    // avión en tierra destruido: los refugios excavados (Chiashan) protegen mucho más
-    const types = Object.keys(b.air).filter(t => b.air[t] > 0);
-    if (types.length && w.rng() < (b.id === 'hualien' ? 0.1 : 0.45)) { const t = types[Math.floor(w.rng() * types.length)]; b.air[t]--; w.losses[b.side].ground++; w.kills.push({ t: w.t, side: b.side, type: t, name: `en tierra, ${b.name}`, n: 1, by: wp.name, troops: 0, ground: true, home: b.id }); }
+    // aviones en tierra: solo cuentan los que están fuera de los refugios
+    for (let k = 0; k < PARKED[aim]; k++) {
+      const types = Object.keys(b.air).filter(t => b.air[t] > 0);
+      if (!types.length || w.rng() >= PARKED.kill * (1 - (SHELTER[b.id] || 0))) continue;
+      const t = types[Math.floor(w.rng() * types.length)];
+      b.air[t]--; w.losses[b.side].ground++;
+      w.kills.push({ t: w.t, side: b.side, type: t, name: `en tierra, ${b.name}`, n: 1, by: wp.name, troops: 0, ground: true, home: b.id });
+    }
   }
-  if (b.side === w.player) { note(w, `${b.name}: ${hits} impacto${hits > 1 ? 's' : ''}. ${b.closedUntil > w.t ? `Pista cortada por ${Math.ceil((b.closedUntil - w.t) / 3600)} h.` : 'La pista sigue operativa.'}`, 'alerta'); emit(w, 'base', `Impactos en ${b.name}`, b.id); }
+  if (b.side === w.player) { note(w, `${b.name}: ${hits} impacto${hits > 1 ? 's' : ''}. ${b.closedUntil > w.t ? `Pista cortada por ${Math.ceil((b.closedUntil - w.t) / 3600)} h.` : (b.cutUntil || 0) > w.t ? 'Pista dañada: despegan los cazas, no los aviones grandes.' : 'La pista sigue operativa.'}`, 'alerta'); emit(w, 'base', `Impactos en ${b.name}`, b.id); }
 }
 
 function arrive(w, s) {
   const wp = WEAPONS[s.weapon];
   if (s.target.kind === 'base') {
     let hits = 0; for (let i = 0; i < s.n; i++) if (w.rng() > SOFT_KILL * 0.5) hits++;
-    if (hits) hitBase(w, baseById(w, s.target.id), wp, hits);
+    if (hits) hitBase(w, baseById(w, s.target.id), wp, hits, s.target.aim);
     return;
   }
   const u = unitById(w, s.target.id);

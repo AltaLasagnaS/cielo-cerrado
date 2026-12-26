@@ -6,6 +6,14 @@ Cuando un cambio **altera los resultados de la simulación** (física o datos), 
 
 ## [Sin publicar]
 
+### «Estrecho 2027»: fuentes nuevas y armada japonesa
+- **Japón:** destructor Aegis Maya, fragata Mogami y submarino Taigei. Aparecen desde la misión 8 si EE. UU. entró en la guerra y Japón prestó bases; un Maya acompaña al portaaviones en la práctica del Pacífico.
+- **Pistas:** cada corte lleva 8 h (antes 4 h en Taiwán). Con uno despegan los cazas pero no los aviones grandes; con dos, nadie.
+- **Pista o aviones:** los misiles pueden buscar la pista o los aviones estacionados, y los refugios protegen distinto en cada base. China elige según lo que cree; jugando como China elegís vos.
+- **Cohetes PCH-191** contra aeródromos.
+- **Misión 8:** nueva batería móvil y nuevo objetivo (perder como mucho 20 aviones en tierra): conviene mandar los cazas a los refugios de Hualien. **Misión 10:** 18 batallones en vez de 20.
+- Mercantes, torpedos y salidas de portaaviones ajustados. Las fichas de cada estudio están en `docs/taiwan/fuentes/`.
+
 ### «Estrecho 2027»: portaaviones, guerra electrónica y fuentes
 - **Portaaviones:** Shandong, Fujian y uno de EE. UU., con grupo aéreo, misiles en pañoles y cubierta que se daña. Si se hunde, se pierden los aviones a bordo. Aparecen en la misión 13 si EE. UU. entró en la guerra.
 - **Guerra electrónica:** J-16D, J-15D y EA-18G acortan el alcance de los radares que tienen enfrente; misiles que siguen al radar encendido; apagado automático para esquivarlos.

@@ -60,7 +60,9 @@ Pantalla fija en paneles, como los simuladores de fines de los 90:
 
 **Tercera tanda (fuentes, portaaviones y guerra electrónica):** la defensa de buques, las pistas y el LRASM se recalibraron con fuentes; hay portaaviones de los tres lados que importan (Shandong, Fujian, uno de EE. UU.), interferencia, misiles antirradiación, dos pistas de ruta, tres misiones chinas más (cegar la isla, bloqueo, duelo de portaaviones) y un duelo del lado estadounidense en práctica libre. El cruce de estudios y la lista de páginas por leer están en [INVESTIGACION.md §9](INVESTIGACION.md). **Contra CSIS, tercera medición:** misión 11 en automático con EE. UU. y Japón, 5 corridas: la invasión fracasa en las 5 y se hunden de 21 a 23 de los 24 transportes (93 %, contra ~90 % en CSIS). Sigue siendo un ajuste buscado, no una validación.
 
-**Falta:** pérdidas aliadas en tierra comparables a las de CSIS (allá son la mayoría; acá, muy pocas, porque las misiones duran horas y Kadena recibe pocos misiles), ciberataques, reabastecimiento en vuelo y leer las fuentes pendientes.
+**Cuarta tanda (fuentes leídas en navegador y Japón):** pistas con dos umbrales, misiles contra la pista o contra los aviones, refugios por base, cohetes PCH-191 y escuadra japonesa. Lo adoptado y lo descartado está en `INVESTIGACION.md` §9.
+
+**Falta:** pérdidas aliadas en tierra comparables a las de CSIS (mejoró, pero las misiones duran horas y Kadena recibe pocos misiles), material de reparación que se agota, reserva china de misiles, ciberataques y reabastecimiento en vuelo.
 
 Cada etapa termina en algo que se puede abrir y probar.
 

@@ -1,7 +1,7 @@
 // @ts-check
 // Órdenes del jugador (y de la IA): mover, patrullar, seguir, volver, lanzar. Las misiones se relevan solas.
 import { distKm, bearing } from '../../physics/geo.js';
-import { platform, baseById, unitById, addUnit, note } from './world.js';
+import { platform, baseById, unitById, addUnit, note, closedFor } from './world.js';
 import { LOADS, WEAPONS } from '../../data/theater/weapons.js';
 
 export const moveTo = (u, p) => { if (platform(u).kind !== 'site') u.order = { kind: 'mover', lon: p.lon, lat: p.lat }; };
@@ -26,7 +26,7 @@ export const available = (w, base, type) => (base.air[type] || 0) - base.ready.f
  * @param {string} [role] 'aire' o 'antibuque' */
 export function launch(w, baseId, type, n = 2, role) {
   const b = baseById(w, baseId);
-  if (!b || available(w, b, type) < n || b.fuel < n || b.closedUntil > w.t) return null;
+  if (!b || available(w, b, type) < n || b.fuel < n || closedFor(b, type) > w.t) return null;
   const loads = LOADS[type] || {}, load = loads[role || 'aire'] || Object.values(loads)[0] || {};
   // los Harpoon de los aviones salen del depósito (vuelven si no se tiran)
   if (w.war && b.side === 'tw' && !b.ally && load.harpoon) { if (w.depot.harpoon < load.harpoon * n) return null; w.depot.harpoon -= load.harpoon * n; }
