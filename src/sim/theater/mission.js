@@ -1,6 +1,7 @@
 // @ts-check
 // Misiones: preparación, convoyes, inspecciones, automatismos propios y evaluación final.
 import { knownSites } from './plan.js';
+import { DIRECT } from '../../data/theater/missions.js';
 import { distKm } from '../../physics/geo.js';
 import { addUnit, platform, unitById, note, emit } from './world.js';
 import { moveTo, patrol, shadow, escort, goHome, launch, available, strike } from './orders.js';
@@ -178,7 +179,14 @@ function autopilot(w) {
   }
 }
 
+/** Automatismos que cuentan en esta misión: los que el jugador ve y puede apagar. */
+export const autoKeys = w => ['qra', 'escort', 'asw', ...(w.war ? ['strike', 'emcon'] : []), ...(w.landing ? ['reserve'] : []), ...(w.bases.some(b => b.ship && b.side === w.player) ? ['wing'] : [])];
+
+/** ¿La misión ofrece «Mando directo» y todavía se puede ganar? null = no se ofrece. */
+export const direct = w => DIRECT.missions.includes(w.mission) ? !w.stats.usedAuto : null;
+
 export function runMission(w, dt) {
+  if (w.t > DIRECT.grace && !w.stats.usedAuto && autoKeys(w).some(k => w.auto[k])) w.stats.usedAuto = true;
   if (w.convoy) { convoy(w, dt); if (w.mission === 'm2' || w.mission === 'c1') quarantine(w, dt); }
   if (w.allies && w.t >= w.allies.next) allyStrike(w);
   if (w.mission === 'c3' && w.bases.filter(b => b.side === 'tw' && !b.port && !b.road && b.closedUntil > w.t).length >= 3) w.stats.threeClosed = true;

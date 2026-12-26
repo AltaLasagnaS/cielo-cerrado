@@ -46,6 +46,9 @@ export const MISSIONS = {
     brief: 'China lanza sus DF-26 contra Guam, el apoyo de toda la coalición. Sacá aviones a la pista dispersa de Tinian y que la defensa antimisil aguante.',
     goals: ['Perder como mucho 12 aviones en Guam', 'Que la batería de Guam sobreviva'] },
 };
+/** Distinción «Mando directo»: cumplir la misión sin automatismos. En la 8, la 9 y la 14 no se ofrece, porque ahí
+ *  los automatismos no deciden nada. GRACE: segundos simulados del comienzo para apagarlos. */
+export const DIRECT = { missions: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm10', 'm11', 'm12', 'm13'], grace: 1800 };
 /** Jugando como China. player: el bando que manejás. */
 export const CHINA = {
   c1: { n: 0, player: 'cn', title: 'China: cuarentena', hours: 24, war: false, raids: false, strikes: false, bombers: false,
